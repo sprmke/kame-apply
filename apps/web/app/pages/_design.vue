@@ -281,12 +281,12 @@ const opts = [
         </FnDialog>
         <FnDialog
           v-model:open="sheetOpen"
-          variant="sheet"
-          title="Sheet title"
-          description="Bottom sheet on phones, side sheet on larger screens."
+          title="Large dialog"
+          description="Same modal pattern for longer content."
+          size="lg"
           close-label="Close"
         >
-          <p class="text-sm">Sheet body.</p>
+          <p class="text-sm">Dialog body.</p>
         </FnDialog>
         <FnCommandBar
           v-model:open="cmdOpen"

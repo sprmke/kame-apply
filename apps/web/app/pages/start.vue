@@ -1146,7 +1146,6 @@ onBeforeUnmount(() => {
 
     <FnDialog
       v-model:open="seeAllOpen"
-      variant="sheet"
       :title="t('setup.seeAllTitle')"
       :description="t('setup.seeAllBody')"
       :close-label="t('setup.close')"
@@ -1176,7 +1175,6 @@ onBeforeUnmount(() => {
 
     <FnDialog
       v-model:open="editOpen"
-      variant="sheet"
       :title="t('setup.editSearchTitle')"
       :description="t('setup.editSearchBody')"
       :close-label="t('setup.close')"

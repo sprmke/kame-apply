@@ -213,12 +213,7 @@ function payloadLabel(p: ProposalRead): string {
 </script>
 
 <template>
-  <FnDialog
-    v-model:open="open"
-    variant="sheet"
-    :title="t('career.interview')"
-    :close-label="t('common.close')"
-  >
+  <FnDialog v-model:open="open" :title="t('career.interview')" :close-label="t('common.close')">
     <div class="flex flex-col gap-4">
       <FnSkeletonGroup
         v-if="loading || (streaming && !typed)"

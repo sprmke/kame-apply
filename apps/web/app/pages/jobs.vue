@@ -20,6 +20,8 @@ import {
   useToast,
 } from "@kame/ui";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { groupByFoundDay, type FoundDayKey } from "~/lib/jobs-found";
+import { statusFromQuery } from "~/lib/jobs-status";
 import { useWorkspaceStore } from "~/stores/workspace";
 
 const { t, te } = useI18n();
@@ -44,7 +46,7 @@ const sortValue = computed({
     sort.value = value as typeof sort.value;
   },
 });
-const statusFilter = ref("");
+const statusFilter = ref(statusFromQuery(route.query.status));
 const salaryOnly = ref(false);
 const remoteOnly = ref(false);
 const moreOpen = ref(false);
@@ -54,6 +56,32 @@ const statusChips = computed(() => [
   { value: "shortlisted", label: t("jobs.filtersShortlisted") },
   { value: "applied", label: t("jobs.filtersApplied") },
 ]);
+const filteringNew = computed(() => statusFilter.value === "new");
+const findJobsTo = computed(() => (trackFilter.value ? `/tracks/${trackFilter.value}` : "/tracks"));
+
+function foundHeading(key: FoundDayKey): string {
+  if (key === "today") return t("jobs.foundToday");
+  if (key === "yesterday") return t("jobs.foundYesterday");
+  if (key === "unknown") return t("jobs.foundUnknown");
+  return t("jobs.foundOn", { date: key });
+}
+
+watch(
+  () => route.query.status,
+  (value) => {
+    const next = statusFromQuery(value);
+    if (next !== statusFilter.value) statusFilter.value = next;
+  },
+);
+
+watch(statusFilter, (value) => {
+  const current = statusFromQuery(route.query.status);
+  if (value === current) return;
+  const query = { ...route.query } as Record<string, string | string[] | undefined>;
+  if (value) query.status = value;
+  else delete query.status;
+  void router.replace({ query });
+});
 const selectedId = ref<string | null>(null);
 const helpOpen = ref(false);
 const skipOpen = ref(false);
@@ -188,6 +216,7 @@ const rows = computed(() =>
     return true;
   }),
 );
+const foundGroups = computed(() => groupByFoundDay(rows.value));
 const initialJob = computed(() => (route.query.job as string) || null);
 const loading = computed(
   () => !ws.loaded || board.isPending.value || (board.isFetching.value && !board.data.value),
@@ -469,6 +498,7 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
                 : 'text-ink-600 hover:text-ink-900'
             "
             :aria-selected="statusFilter === chip.value"
+            :title="chip.value === 'new' ? t('jobs.filtersNewHelp') : undefined"
             @click="statusFilter = chip.value"
           >
             {{ chip.label }}
@@ -483,6 +513,7 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
           {{ t("jobs.moreFilters") }}
         </button>
       </div>
+      <p v-if="filteringNew" class="text-sm text-ink-600">{{ t("jobs.filtersNewHelp") }}</p>
 
       <div
         v-if="moreOpen"
@@ -519,6 +550,14 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
         class="rounded-lg border border-rule bg-paper-2 px-3 py-2 text-sm text-ink-600"
       >
         {{ t("jobs.shortcutsLine") }}
+      </p>
+
+      <p
+        v-if="filteringNew && rows.length"
+        class="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-ink-900"
+        role="status"
+      >
+        {{ t("jobs.newBanner") }}
       </p>
     </header>
 
@@ -611,14 +650,30 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
     </FnSkeletonGroup>
 
     <FnEmptyState
+      v-else-if="!rows.length && filteringNew"
+      :title="t('jobs.emptyNewTitle')"
+      :body="t('jobs.emptyNewBody')"
+    >
+      <FnButton tone="primary" size="sm" @click="router.push(findJobsTo)">{{
+        t("jobs.emptyFindNow")
+      }}</FnButton>
+      <FnButton tone="quiet" size="sm" @click="statusFilter = ''">{{
+        t("jobs.emptyViewAll")
+      }}</FnButton>
+    </FnEmptyState>
+
+    <FnEmptyState
       v-else-if="!rows.length"
       :title="t('jobs.emptyTitle')"
       :body="t('jobs.emptyBody')"
     >
-      <FnButton tone="primary" size="sm" @click="router.push('/tracks')">{{
-        t("nav.tracks")
+      <FnButton tone="primary" size="sm" @click="router.push(findJobsTo)">{{
+        trackFilter ? t("jobs.emptyFindNow") : t("nav.tracks")
       }}</FnButton>
-      <ul v-if="relax.data.value?.length" class="flex flex-wrap gap-2 text-sm text-ink-600">
+      <ul
+        v-if="relax.data.value?.length"
+        class="flex flex-wrap items-center gap-2 text-sm text-ink-600"
+      >
         <li v-for="s in relax.data.value" :key="s.label" class="rounded-full bg-paper-2 px-3 py-1">
           {{ s.label }}: +{{ s.gained }}
         </li>
@@ -639,66 +694,82 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
           <span class="w-9 shrink-0 text-right">{{ t("jobs.colMatch") }}</span>
           <span class="flex-1">{{ t("jobs.colJob") }}</span>
         </div>
-        <ul
+        <div
           :aria-label="t('jobs.list')"
           class="min-h-0 flex-1 pb-20 lg:overflow-y-auto lg:pb-0"
           role="listbox"
         >
-          <li
-            v-for="row in rows"
-            :key="row.id"
-            role="option"
-            :aria-selected="row.id === selectedId"
-            class="cursor-pointer border-b border-rule transition-colors last:border-b-0"
-            :class="
-              row.id === selectedId
-                ? 'bg-brand-50 shadow-[inset_2px_0_0_0_var(--brand-500)]'
-                : 'hover:bg-paper-2'
-            "
-            @click="selectJob(row.id)"
-          >
-            <div class="flex items-start gap-3 px-3 py-3">
-              <span
-                class="w-9 shrink-0 pt-0.5 text-right text-sm font-semibold tabular-nums"
-                :class="row.id === selectedId ? 'text-brand-700' : 'text-ink-600'"
-                >{{ row.score != null ? Math.round(row.score) : "-" }}</span
+          <section v-for="group in foundGroups" :key="group.key">
+            <h2
+              class="sticky top-0 z-10 border-b border-rule bg-paper-1 px-4 py-2 text-[0.6875rem] font-semibold tracking-[0.12em] text-ink-400 uppercase"
+            >
+              {{ foundHeading(group.key) }}
+            </h2>
+            <ul>
+              <li
+                v-for="row in group.rows"
+                :key="row.id"
+                role="option"
+                :aria-selected="row.id === selectedId"
+                class="cursor-pointer border-b border-rule transition-colors last:border-b-0"
+                :class="
+                  row.id === selectedId
+                    ? 'bg-brand-50 shadow-[inset_2px_0_0_0_var(--brand-500)]'
+                    : 'hover:bg-paper-2'
+                "
+                @click="selectJob(row.id)"
               >
-              <div class="min-h-14 min-w-0 flex-1">
-                <p
-                  class="truncate text-sm font-semibold text-ink-900"
-                  :title="row.title ?? undefined"
-                >
-                  {{ row.title }}
-                </p>
-                <p class="mt-0.5 flex items-center gap-x-1.5 text-xs">
-                  <span class="min-w-0 truncate text-ink-600">{{ row.company_name }}</span>
-                  <span v-if="row.work_mode" class="shrink-0 text-ink-400"
-                    >· {{ workModeLabel(row.work_mode) }}</span
-                  >
+                <div class="flex items-start gap-3 px-3 py-3">
                   <span
-                    v-if="row.risk_level === 'red'"
-                    class="inline-flex shrink-0 items-center gap-1 font-semibold text-oxblood-600"
-                    ><span aria-hidden="true">✕</span>{{ t("jobs.highRisk") }}</span
+                    class="w-9 shrink-0 pt-0.5 text-right text-sm font-semibold tabular-nums"
+                    :class="row.id === selectedId ? 'text-brand-700' : 'text-ink-600'"
+                    >{{ row.score != null ? Math.round(row.score) : "-" }}</span
                   >
-                  <span
-                    v-else-if="row.risk_level === 'yellow'"
-                    class="inline-flex shrink-0 items-center gap-1 font-semibold text-saffron-600"
-                    ><span aria-hidden="true">!</span>{{ t("jobs.caution") }}</span
-                  >
-                  <span
-                    v-if="row.eligibility === 'not_eligible'"
-                    class="shrink-0 text-ink-400"
-                    :title="t('jobs.notEligibleReason')"
-                    >· {{ t("jobs.ineligible") }}</span
-                  >
-                </p>
-                <p v-if="payLabel(row.salary)" class="mt-0.5 text-xs tabular-nums text-ink-600">
-                  {{ payLabel(row.salary) }}
-                </p>
-              </div>
-            </div>
-          </li>
-        </ul>
+                  <div class="min-h-14 min-w-0 flex-1">
+                    <p
+                      class="truncate text-sm font-semibold text-ink-900"
+                      :title="row.title ?? undefined"
+                    >
+                      {{ row.title }}
+                    </p>
+                    <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs">
+                      <span
+                        v-if="row.status === 'new'"
+                        class="inline-flex shrink-0 items-center gap-1 font-semibold text-brand-700"
+                      >
+                        <span aria-hidden="true">{{ t("jobs.rowNewMark") }}</span>
+                        {{ t("jobs.rowNew") }}
+                      </span>
+                      <span class="min-w-0 truncate text-ink-600">{{ row.company_name }}</span>
+                      <span v-if="row.work_mode" class="shrink-0 text-ink-400"
+                        >· {{ workModeLabel(row.work_mode) }}</span
+                      >
+                      <span
+                        v-if="row.risk_level === 'red'"
+                        class="inline-flex shrink-0 items-center gap-1 font-semibold text-oxblood-600"
+                        ><span aria-hidden="true">✕</span>{{ t("jobs.highRisk") }}</span
+                      >
+                      <span
+                        v-else-if="row.risk_level === 'yellow'"
+                        class="inline-flex shrink-0 items-center gap-1 font-semibold text-saffron-600"
+                        ><span aria-hidden="true">!</span>{{ t("jobs.caution") }}</span
+                      >
+                      <span
+                        v-if="row.eligibility === 'not_eligible'"
+                        class="shrink-0 text-ink-400"
+                        :title="t('jobs.notEligibleReason')"
+                        >· {{ t("jobs.ineligible") }}</span
+                      >
+                    </p>
+                    <p v-if="payLabel(row.salary)" class="mt-0.5 text-xs tabular-nums text-ink-600">
+                      {{ payLabel(row.salary) }}
+                    </p>
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </section>
+        </div>
       </div>
 
       <section

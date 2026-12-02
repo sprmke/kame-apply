@@ -110,7 +110,7 @@ const primary = computed(() => {
     title: t("today.reviewMatchesTitle"),
     body: t("today.reviewMatchesBody", { n: matched, track: track.name }),
     label: t("today.reviewMatches"),
-    to: `/jobs?track=${track.id}`,
+    to: `/jobs?track=${track.id}&status=new`,
   };
 });
 
@@ -370,7 +370,7 @@ function trackLine(track: NonNullable<HomeBrief["tracks"]>[number]): string {
             {{ t("today.topMatches") }}
           </h2>
           <NuxtLink
-            :to="`/jobs?track=${firstTrack?.id}`"
+            :to="`/jobs?track=${firstTrack?.id}&status=new`"
             class="text-sm font-semibold text-brand-700 underline"
             >{{ t("today.viewAll") }}</NuxtLink
           >

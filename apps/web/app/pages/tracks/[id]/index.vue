@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import {
   client,
-  discoverNowApiV1TracksTrackIdDiscoverPost,
-  getDiscoveryRunApiV1DiscoveryRunsRunIdGet,
   getTrackApiV1TracksTrackIdGet,
   listJobsApiV1JobsGet,
   runHistoryApiV1TracksTrackIdRunsGet,
   type BoardJobRead,
   type CriteriaV1,
   type DiscoveryRunHistoryRead,
-  type DiscoveryRunRead,
   type TrackDetail,
 } from "@kame/api-client";
 import {
@@ -22,7 +19,9 @@ import {
   useToast,
 } from "@kame/ui";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useDiscoveryRun } from "~/composables/useDiscoveryRun";
 import { useExperience } from "~/composables/useExperience";
+import { groupByFoundDay, type FoundDayKey } from "~/lib/jobs-found";
 import { useWorkspaceStore } from "~/stores/workspace";
 
 const route = useRoute();
@@ -35,10 +34,7 @@ const fmt = useFormat();
 const exp = useExperience();
 
 const trackId = computed(() => String(route.params.id));
-const running = ref(false);
-const runProgress = ref<DiscoveryRunRead["progress"] | null>(null);
-const runSeconds = ref(0);
-let runTimer: ReturnType<typeof setInterval> | null = null;
+const searchingProxy = ref(false);
 
 const runs = useQuery({
   queryKey: computed(() => ["track-runs", ws.currentId, trackId.value]),
@@ -50,10 +46,13 @@ const runs = useQuery({
     return (data ?? []) as DiscoveryRunHistoryRead[];
   },
   enabled: computed(() => Boolean(ws.currentId && trackId.value)),
-  refetchInterval: computed(() => (running.value ? 5000 : 30_000)),
+  refetchInterval: computed(() => (searchingProxy.value ? 5000 : 30_000)),
 });
 const lastRun = computed(() => runs.data.value?.[0] ?? null);
-const lastRunNew = computed(() => Number(lastRun.value?.progress?.linked ?? 0));
+const lastRunNew = computed(() => {
+  const progress = lastRun.value?.progress as Record<string, unknown> | undefined;
+  return Number(progress?.linked ?? 0);
+});
 
 const detail = useQuery({
   queryKey: computed(() => ["track", ws.currentId, trackId.value]),
@@ -66,6 +65,27 @@ const detail = useQuery({
   },
   enabled: computed(() => Boolean(ws.currentId && trackId.value)),
 });
+const trackName = computed(() => detail.data.value?.name ?? "");
+
+const { phase, progress, errorMessage, seconds, searching, start, openSheet } = useDiscoveryRun({
+  trackId,
+  trackName,
+  lastRun,
+  onSettled: async () => {
+    await qc.invalidateQueries({ queryKey: ["track-runs", ws.currentId, trackId.value] });
+    await qc.invalidateQueries({ queryKey: ["track-match-preview", ws.currentId, trackId.value] });
+    await qc.invalidateQueries({ queryKey: ["jobs-board", ws.currentId] });
+    await qc.invalidateQueries({ queryKey: ["discovery-live-jobs", ws.currentId, trackId.value] });
+  },
+});
+
+watch(
+  searching,
+  (value) => {
+    searchingProxy.value = value;
+  },
+  { immediate: true },
+);
 const industry = computed(() => detail.data.value?.industry || exp.primary.value);
 const criteria = computed(() => detail.data.value?.criteria.structured as CriteriaV1 | undefined);
 const coverageCountry = computed(
@@ -79,8 +99,8 @@ type Coverage = { level: "strong" | "partial" | "thin" | "none" };
 type WhereLook = {
   queries: { keywords: string; location: string; country: string; category: string | null }[];
   adapters: { key: string; name: string; configured: boolean; terms_note: string }[];
-  boards: number;
   alerts: string[];
+  boards?: number;
 };
 
 const coverage = useQuery({
@@ -115,7 +135,7 @@ const jobs = useQuery({
       query: {
         track_id: trackId.value,
         include_not_eligible: false,
-        sort: "score",
+        sort: searching.value ? "newest" : "score",
         limit: 12,
       },
       throwOnError: true,
@@ -123,65 +143,38 @@ const jobs = useQuery({
     return (data ?? []) as BoardJobRead[];
   },
   enabled: computed(() => Boolean(ws.currentId && trackId.value)),
-});
-
-watch(running, (value) => {
-  if (runTimer) clearInterval(runTimer);
-  runTimer = null;
-  if (!value) return;
-  runSeconds.value = 0;
-  runTimer = setInterval(() => {
-    runSeconds.value += 1;
-  }, 1000);
-});
-
-onUnmounted(() => {
-  if (runTimer) clearInterval(runTimer);
+  refetchInterval: computed(() => (searching.value ? 2000 : false)),
 });
 
 async function runNow() {
-  running.value = true;
-  runProgress.value = null;
-  try {
-    const { data } = await discoverNowApiV1TracksTrackIdDiscoverPost({
-      path: { track_id: trackId.value },
-      throwOnError: true,
-    });
-    runProgress.value = data?.progress ?? null;
-    if (data && (data.status === "queued" || data.status === "running")) {
-      for (let i = 0; i < 60; i += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        try {
-          const { data: latest } = await getDiscoveryRunApiV1DiscoveryRunsRunIdGet({
-            path: { run_id: String(data.id) },
-            throwOnError: true,
-          });
-          runProgress.value = latest?.progress ?? runProgress.value;
-          if (latest && latest.status !== "queued" && latest.status !== "running") break;
-        } catch {
-          break;
-        }
-      }
-    }
-    await qc.invalidateQueries({ queryKey: ["track-runs", ws.currentId, trackId.value] });
-    await qc.invalidateQueries({ queryKey: ["track-match-preview", ws.currentId, trackId.value] });
-  } catch (e) {
-    toast.push({ title: apiError(e), tone: "danger" });
-  } finally {
-    running.value = false;
+  await start(apiError);
+  if (phase.value === "error" && errorMessage.value) {
+    toast.push({ title: errorMessage.value, tone: "danger" });
   }
 }
 
+const viewMatchesTo = computed(() =>
+  lastRunNew.value > 0 ? `/jobs?track=${trackId.value}&status=new` : `/jobs?track=${trackId.value}`,
+);
+
 const rows = computed(() => jobs.data.value ?? []);
+const foundGroups = computed(() => groupByFoundDay(rows.value));
+
+function foundHeading(key: FoundDayKey): string {
+  if (key === "today") return t("tracks.foundToday");
+  if (key === "yesterday") return t("tracks.foundYesterday");
+  if (key === "unknown") return t("tracks.foundUnknown");
+  return t("tracks.foundOn", { date: key });
+}
+
 const thinCoverage = computed(() =>
   Boolean(coverage.data.value && coverage.data.value.level !== "strong" && rows.value.length < 5),
 );
-// Nothing ran: every provider needs a key and this field has no employer boards yet.
 const noSourceReady = computed(() => {
   const where = whereLook.data.value;
   if (!where) return false;
   const anyReady = where.adapters.some((adapter) => adapter.configured);
-  return !anyReady && where.boards === 0 && where.queries.length > 0;
+  return !anyReady && (where.boards ?? 0) === 0 && where.queries.length > 0;
 });
 
 function workModeLabel(mode: string | null | undefined): string {
@@ -215,18 +208,22 @@ function salaryLine(s: unknown): string {
       <SetupDonePanel :track-id="trackId" />
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="min-w-0 text-sm text-ink-600">
-          <template v-if="running">
-            <span class="inline-flex items-center gap-2">
+          <template v-if="searching">
+            <button
+              type="button"
+              class="inline-flex min-h-11 items-center gap-2 text-left font-semibold text-ink-900 hover:text-brand-700"
+              @click="openSheet()"
+            >
               <span class="size-2 animate-pulse rounded-full bg-ink-600" aria-hidden="true" />
-              {{ t("tracks.searchingBoards") }} · {{ runSeconds }}s
-            </span>
-            <span v-if="runProgress" class="mt-1 block">
+              {{ t("tracks.searchingBoards") }} · {{ seconds }}s
+            </button>
+            <span v-if="progress" class="mt-1 block">
               {{
                 t("tracks.runProgress", {
-                  boards: runProgress.boards_checked ?? 0,
-                  found: runProgress.jobs_found ?? 0,
-                  new: runProgress.jobs_new ?? 0,
-                  linked: runProgress.linked ?? 0,
+                  boards: progress.boards_checked ?? 0,
+                  found: progress.jobs_found ?? 0,
+                  new: progress.jobs_new ?? 0,
+                  linked: progress.linked ?? 0,
                 })
               }}
             </span>
@@ -245,11 +242,11 @@ function salaryLine(s: unknown): string {
           <FnChip v-if="industry && industry !== 'general'" tone="neutral">{{
             exp.packLabel(industry)
           }}</FnChip>
-          <FnButton tone="primary" :disabled="running" @click="runNow">
-            {{ running ? t("tracks.running") : t("jobs.findNow") }}
+          <FnButton tone="primary" :disabled="searching" @click="runNow">
+            {{ searching ? t("tracks.running") : t("jobs.findNow") }}
           </FnButton>
           <FnButton as-child tone="quiet">
-            <NuxtLink :to="`/jobs?track=${trackId}`">{{ t("tracks.viewMatches") }}</NuxtLink>
+            <NuxtLink :to="viewMatchesTo">{{ t("tracks.viewMatches") }}</NuxtLink>
           </FnButton>
         </div>
       </div>
@@ -299,38 +296,45 @@ function salaryLine(s: unknown): string {
         :title="noSourceReady ? t('tracks.noSourceTitle') : t('tracks.noMatchesYet')"
         :body="noSourceReady ? t('tracks.noSourceBody') : t('tracks.noMatchesBody')"
       >
-        <FnButton tone="primary" :disabled="running" @click="runNow">
+        <FnButton tone="primary" :disabled="searching" @click="runNow">
           {{ t("jobs.findNow") }}
         </FnButton>
       </FnEmptyState>
 
-      <ul v-else class="flex flex-col gap-2">
-        <li v-for="job in rows" :key="job.id">
-          <NuxtLink
-            :to="`/jobs?track=${trackId}&job=${job.id}`"
-            class="flex items-start gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] transition-colors hover:border-brand-200 hover:bg-brand-50"
-          >
-            <span
-              class="grid min-w-10 place-items-center rounded-md bg-paper-2 px-1.5 py-1 text-sm font-bold tabular-nums text-brand-700"
-              >{{ job.score != null ? Math.round(job.score) : "-" }}</span
-            >
-            <span class="min-w-0 flex-1">
-              <span class="block font-semibold text-ink-900">{{ job.title }}</span>
-              <span class="block text-sm text-ink-600">
-                {{ job.company_name }}
-                <span v-if="job.work_mode"> · {{ workModeLabel(job.work_mode) }}</span>
-                <span v-if="salaryLine(job.salary)"> · {{ salaryLine(job.salary) }}</span>
-              </span>
-            </span>
-            <FnRiskSeal
-              v-if="job.risk_level === 'yellow' || job.risk_level === 'red'"
-              :level="sealLevel(job.risk_level)"
-              :label="sealLabel(job.risk_level)"
-            />
-            <NavIcon name="ph:caret-right" :size="16" class="mt-1 shrink-0 text-ink-400" />
-          </NuxtLink>
-        </li>
-      </ul>
+      <div v-else class="flex flex-col gap-5">
+        <section v-for="group in foundGroups" :key="group.key" class="flex flex-col gap-2">
+          <h2 class="text-xs font-semibold tracking-wide text-ink-400 uppercase">
+            {{ foundHeading(group.key) }}
+          </h2>
+          <ul class="flex flex-col gap-2">
+            <li v-for="job in group.rows" :key="job.id">
+              <NuxtLink
+                :to="`/jobs?track=${trackId}&job=${job.id}`"
+                class="flex items-start gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] transition-colors hover:border-brand-200 hover:bg-brand-50"
+              >
+                <span
+                  class="grid min-w-10 place-items-center rounded-md bg-paper-2 px-1.5 py-1 text-sm font-bold tabular-nums text-brand-700"
+                  >{{ job.score != null ? Math.round(job.score) : "-" }}</span
+                >
+                <span class="min-w-0 flex-1">
+                  <span class="block font-semibold text-ink-900">{{ job.title }}</span>
+                  <span class="block text-sm text-ink-600">
+                    {{ job.company_name }}
+                    <span v-if="job.work_mode"> · {{ workModeLabel(job.work_mode) }}</span>
+                    <span v-if="salaryLine(job.salary)"> · {{ salaryLine(job.salary) }}</span>
+                  </span>
+                </span>
+                <FnRiskSeal
+                  v-if="job.risk_level === 'yellow' || job.risk_level === 'red'"
+                  :level="sealLevel(job.risk_level)"
+                  :label="sealLabel(job.risk_level)"
+                />
+                <NavIcon name="ph:caret-right" :size="16" class="mt-1 shrink-0 text-ink-400" />
+              </NuxtLink>
+            </li>
+          </ul>
+        </section>
+      </div>
 
       <details
         class="rounded-xl border border-rule bg-paper-1 p-4 text-sm shadow-[var(--shadow-card)]"
