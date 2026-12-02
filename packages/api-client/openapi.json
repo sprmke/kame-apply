@@ -1834,6 +1834,18 @@
             "title": "Eligibility",
             "type": "string"
           },
+          "found_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found At"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -12896,6 +12908,18 @@
       },
       "SearchAdapterRead": {
         "properties": {
+          "application_route": {
+            "title": "Application Route",
+            "type": "string"
+          },
+          "candidate_access": {
+            "title": "Candidate Access",
+            "type": "string"
+          },
+          "commercial_use": {
+            "title": "Commercial Use",
+            "type": "string"
+          },
           "configured": {
             "title": "Configured",
             "type": "boolean"
@@ -12930,7 +12954,10 @@
           "terms_note",
           "terms_url",
           "configured",
-          "countries"
+          "countries",
+          "candidate_access",
+          "application_route",
+          "commercial_use"
         ],
         "title": "SearchAdapterRead",
         "type": "object"
@@ -14570,9 +14597,18 @@
             ],
             "title": "Last Success At"
           },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          },
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "paywall_rejections": {
+            "title": "Paywall Rejections",
+            "type": "integer"
           },
           "success_count": {
             "title": "Success Count",
@@ -14596,9 +14632,11 @@
           "success_count",
           "error_count",
           "jobs_ingested",
+          "paywall_rejections",
           "avg_latency_ms",
           "block_signals",
-          "terms_note"
+          "terms_note",
+          "meta"
         ],
         "title": "SourceHealthRead",
         "type": "object"
@@ -21499,6 +21537,81 @@
           }
         },
         "summary": "Get Discovery Run",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/v1/discovery-runs/{run_id}/cancel": {
+      "post": {
+        "operationId": "cancel_discovery_run_api_v1_discovery_runs__run_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-workspace-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Workspace-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryRunRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Cancel Discovery Run",
         "tags": [
           "sources"
         ]

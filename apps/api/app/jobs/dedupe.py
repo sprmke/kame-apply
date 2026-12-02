@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlparse
 
 from app.jobs.normalize import hamming64, normalize_title
 
@@ -79,12 +80,38 @@ _ATS_RANK = {
     "arbeitnow": 40,
     "jobicy": 40,
     "muse": 40,
+    "weworkremotely": 40,
 }
+
+_DIRECT_ATS_HOSTS = (
+    "boards.greenhouse.io",
+    "job-boards.greenhouse.io",
+    "jobs.lever.co",
+    "jobs.ashbyhq.com",
+    "apply.workable.com",
+    "jobs.smartrecruiters.com",
+    "recruitee.com",
+    "jobs.personio.com",
+    "jobs.personio.de",
+    "myworkdayjobs.com",
+    "bamboohr.com",
+    "breezy.hr",
+)
+
+
+def _apply_rank(source_key: str, url: str) -> int:
+    try:
+        host = (urlparse(url).hostname or "").lower()
+    except ValueError:
+        host = ""
+    if any(host == suffix or host.endswith(f".{suffix}") for suffix in _DIRECT_ATS_HOSTS):
+        return 110
+    return _ATS_RANK.get(source_key, 10)
 
 
 def prefer_apply_url(candidates: list[tuple[str, str]]) -> str:
     """candidates: list of (source_key, url). Prefer company ATS."""
     if not candidates:
         return ""
-    ranked = sorted(candidates, key=lambda c: _ATS_RANK.get(c[0], 10), reverse=True)
+    ranked = sorted(candidates, key=lambda c: _apply_rank(c[0], c[1]), reverse=True)
     return ranked[0][1]

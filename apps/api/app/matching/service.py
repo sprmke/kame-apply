@@ -599,6 +599,7 @@ async def list_board(
                 "ai_review_paused": tj.ai_review_paused,
                 "skip_reason": tj.skip_reason,
                 "seen_at": tj.seen_at,
+                "found_at": tj.created_at,
                 "title": job.title,
                 "company_name": company_name,
                 "company_id": job.company_id,

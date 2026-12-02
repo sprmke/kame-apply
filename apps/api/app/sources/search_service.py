@@ -19,13 +19,20 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from app.companies.ats_detect import detect_ats_url
 from app.core.config import Settings
 from app.core.security import WorkspaceContext
 from app.industries.schema import IndustryPack
 from app.industries.service import pack_for_track
+from app.jobs.application_access import (
+    CandidatePaywallError,
+    assess_candidate_url,
+    resolve_application_url,
+)
 from app.jobs.ingest import upsert_raw_job
 from app.jobs.link import link_track_job
 from app.jobs.models import DiscoveryRun
+from app.sources.metrics import record_usable_result
 from app.sources.models import Source, SourceQueryCache
 from app.tracks.criteria import CriteriaV1, LocationFilter, criteria_from_dict
 from app.tracks.models import Track, TrackCriteria
@@ -69,11 +76,16 @@ async def _ensure_source(session, meta: AdapterMeta) -> Source:
         kind=meta.layer,
         adapter=meta.key,
         terms_note=meta.terms_note,
-        enabled_global=True,
+        enabled_global=meta.auto_enabled,
         meta={
             "countries": list(meta.countries),
             "terms_verified": meta.terms_verified,
             "terms_url": meta.terms_url,
+            "candidate_access": meta.candidate_access,
+            "application_route": meta.application_route,
+            "commercial_use": meta.commercial_use,
+            "reviewed_at": meta.reviewed_at,
+            "evidence_url": meta.evidence_url,
         },
     )
     session.add(source)
@@ -168,6 +180,8 @@ def _supports_country(meta: AdapterMeta, country: str) -> bool:
 
 
 def _configured(meta: AdapterMeta, settings: Settings) -> bool:
+    if not meta.auto_enabled:
+        return False
     if meta.key == "search_jooble":
         has_key = bool(
             settings.jooble_api_key or settings.jooble_api_key_ph or settings.jooble_api_key_ae
@@ -221,6 +235,26 @@ def _raw_from_payload(data: dict[str, Any]) -> RawJob:
             except ValueError:
                 clean[key] = None
     return RawJob(**clean)
+
+
+async def _prepare_live_result(
+    raw: RawJob, meta: AdapterMeta, *, resolve_redirects: bool = True
+) -> RawJob | None:
+    """Resolve aggregator redirects, prefer a direct ATS route, and reject candidate paywalls."""
+    if not meta.candidate_usable:
+        return None
+    if resolve_redirects and meta.application_route == "aggregator_redirect" and raw.apply_url:
+        final_url = await resolve_application_url(raw.apply_url)
+        access = assess_candidate_url(final_url)
+        if not access.usable:
+            return None
+        if final_url:
+            raw.apply_url = final_url
+            detected = detect_ats_url(final_url)
+            if detected is not None:
+                raw.ats = detected.ats
+                raw.board_slug = detected.slug
+    return raw
 
 
 async def _cached(
@@ -291,7 +325,11 @@ async def run_search_sources(
     if not queries:
         return
     now = datetime.now(UTC)
-    for key in _adapter_keys(pack):
+    adapters = _adapter_keys(pack)
+    if not adapters:
+        progress["search_note"] = "no_search_adapters"
+        return
+    for key in adapters:
         meta = get_adapter(key).meta
         source = await _ensure_source(ctx.session, meta)
         if source.circuit_open or not source.enabled_global:
@@ -299,6 +337,11 @@ async def run_search_sources(
         configured = _configured(meta, settings)
         fixture_mode = fixture_root is not None and (fixture_root / key).is_dir()
         if not configured and not fixture_mode:
+            # Honest signal for the UI: Layer-4 search never ran (missing key or terms).
+            skipped = list(progress.get("search_unconfigured") or [])
+            if key not in skipped:
+                skipped.append(key)
+            progress["search_unconfigured"] = skipped
             continue
         kwargs = _adapter_kwargs(meta, settings, fixture_root)
         for query in queries:
@@ -311,6 +354,15 @@ async def run_search_sources(
                 collected: list[dict[str, Any]] = []
                 try:
                     async for raw in adapter.discover(query):
+                        raw = await _prepare_live_result(
+                            raw, meta, resolve_redirects=not fixture_mode
+                        )
+                        if raw is None:
+                            progress["paywall_rejected"] = (
+                                int(progress.get("paywall_rejected") or 0) + 1
+                            )
+                            source.paywall_rejections = (source.paywall_rejections or 0) + 1
+                            continue
                         collected.append(_raw_to_payload(raw))
                         if len(collected) >= 100:
                             break
@@ -344,10 +396,21 @@ async def run_search_sources(
                     raw = _raw_from_payload(item)
                     async with ctx.session.begin_nested():
                         job, created = await upsert_raw_job(ctx.session, raw)
+                except CandidatePaywallError:
+                    progress["paywall_rejected"] = int(progress.get("paywall_rejected") or 0) + 1
+                    source.paywall_rejections = (source.paywall_rejections or 0) + 1
+                    continue
                 except Exception:
                     progress["skipped"] = int(progress.get("skipped") or 0) + 1
                     continue
                 progress["jobs_found"] = int(progress.get("jobs_found") or 0) + 1
+                record_usable_result(
+                    progress,
+                    source_key=key,
+                    meta=meta,
+                    raw=raw,
+                    employer_id=job.company_id,
+                )
                 if created:
                     progress["jobs_new"] = int(progress.get("jobs_new") or 0) + 1
                 linked = await link_track_job(
@@ -383,6 +446,9 @@ def adapter_plan(pack: IndustryPack, settings: Settings) -> list[dict[str, Any]]
                 "terms_url": meta.terms_url,
                 "configured": _configured(meta, settings),
                 "countries": list(meta.countries),
+                "candidate_access": meta.candidate_access,
+                "application_route": meta.application_route,
+                "commercial_use": meta.commercial_use,
             }
         )
     return rows

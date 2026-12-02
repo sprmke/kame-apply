@@ -30,7 +30,7 @@ SETUP_GUIDES = [
         "title": "Gmail auto-forward",
         "steps": [
             "Open Gmail Settings → Filters and blocked addresses → Create a new filter.",
-            "From: linkedin.com OR indeed.com OR jobstreet.com OR glassdoor.com OR kalibrr.com",
+            "From: linkedin.com OR indeed.com OR jobstreet.com OR jobsdb.com OR glints.com OR kalibrr.com",
             "Create filter → Forward it to your Kame address (confirm the first mail).",
         ],
     },
@@ -39,7 +39,7 @@ SETUP_GUIDES = [
         "title": "Outlook rule",
         "steps": [
             "Settings → Mail → Rules → Add new rule.",
-            "Condition: sender contains linkedin.com / indeed.com / jobstreet.com.",
+            "Condition: sender contains linkedin.com / indeed.com / jobstreet.com / jobsdb.com / glints.com.",
             "Action: Forward to your Kame address.",
         ],
     },

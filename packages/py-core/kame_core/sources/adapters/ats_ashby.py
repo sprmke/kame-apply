@@ -28,6 +28,13 @@ class AshbyAdapter:
         name="Ashby",
         layer="ats",
         terms_note="Public job posting API; reviewed 2026-11-01.",
+        terms_verified=True,
+        terms_url="https://developers.ashbyhq.com/docs/public-job-posting-api",
+        candidate_access="free_account",
+        application_route="direct",
+        commercial_use="approved",
+        reviewed_at="2026-11-20",
+        evidence_url="https://developers.ashbyhq.com/docs/public-job-posting-api",
     )
 
     def __init__(self, *, fixture_dir: Path | None = None):

@@ -51,6 +51,13 @@ class CareerJsonLdAdapter:
         layer="career_page",
         terms_note="Structured JobPosting on public career pages; robots.txt required. Reviewed 2026-11-01.",
         rate_limit_per_minute=10,
+        terms_verified=True,
+        terms_url="https://schema.org/JobPosting",
+        candidate_access="free_account",
+        application_route="direct",
+        commercial_use="approved",
+        reviewed_at="2026-11-20",
+        evidence_url="https://schema.org/JobPosting",
     )
 
     def __init__(self, *, fixture_dir: Path | None = None):

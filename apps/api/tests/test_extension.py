@@ -50,7 +50,7 @@ async def test_brain_platform_policy_blocks():
     assert notes
 
 
-async def test_extension_token_clip_plan_and_policy(env):
+async def test_extension_token_clip_plan_and_policy(env, monkeypatch):
     c, _ = env
     me = await signup(c)
     h = me.h(me.personal)
@@ -89,10 +89,33 @@ async def test_extension_token_clip_plan_and_policy(env):
     assert sess.status_code == 200, sess.text
     assert sess.json()["workspace_id"] == me.personal
 
+    # A real link must promote an existing unverified directory candidate, not leave it dormant.
+    company_id = uuid.uuid4()
+    engine = create_async_engine(TEST_OWNER_URL)
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "INSERT INTO companies (id, name, normalized_name) "
+                "VALUES (:id, 'Clip Promotion Case', 'clip promotion case')"
+            ),
+            {"id": company_id},
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO company_boards "
+                "(company_id, ats, slug, url, status, poll_tier, validation_method) "
+                "VALUES (:company_id, 'greenhouse', 'clip-promotion-case', "
+                "'https://boards.greenhouse.io/clip-promotion-case', "
+                "'candidate', 'cold', 'seed_unverified')"
+            ),
+            {"company_id": company_id},
+        )
+    await engine.dispose()
+
     clip = await c.post(
         f"{E}/clip",
         json={
-            "url": "https://boards.greenhouse.io/acme/jobs/123",
+            "url": "https://boards.greenhouse.io/clip-promotion-case/jobs/123",
             "title": "Engineer",
             "company": "Acme",
             "description_text": "Build things",
@@ -104,6 +127,21 @@ async def test_extension_token_clip_plan_and_policy(env):
     assert clip.status_code == 201, clip.text
     job_id = clip.json()["job_id"]
     assert clip.json()["track_job_id"]
+
+    engine = create_async_engine(TEST_OWNER_URL)
+    async with engine.begin() as conn:
+        learned = (
+            await conn.execute(
+                text(
+                    "SELECT status, validation_method FROM company_boards "
+                    "WHERE ats = 'greenhouse' AND slug = 'clip-promotion-case'"
+                )
+            )
+        ).first()
+    await engine.dispose()
+    assert learned is not None
+    assert learned[0] == "active"
+    assert learned[1] == "observed_job_link"
 
     # The risk banner reads job_risk, not a job.meta field nothing writes.
     engine = create_async_engine(TEST_OWNER_URL)
@@ -120,7 +158,7 @@ async def test_extension_token_clip_plan_and_policy(env):
     again = await c.post(
         f"{E}/clip",
         json={
-            "url": "https://boards.greenhouse.io/acme/jobs/123",
+            "url": "https://boards.greenhouse.io/clip-promotion-case/jobs/123",
             "title": "Engineer",
             "company": "Acme",
             "track_id": tid,
@@ -135,7 +173,7 @@ async def test_extension_token_clip_plan_and_policy(env):
     structured = await c.post(
         f"{E}/clip",
         json={
-            "url": "https://boards.greenhouse.io/acme/jobs/structured",
+            "url": "https://boards.greenhouse.io/clip-promotion-case/jobs/structured",
             "title": "Engineer",
             "company": "Acme",
             "track_id": tid,
@@ -179,7 +217,7 @@ async def test_extension_token_clip_plan_and_policy(env):
             "track_id": tid,
             "job_id": job_id,
             "platform": "greenhouse",
-            "page_url": "https://boards.greenhouse.io/acme/jobs/123/application",
+            "page_url": "https://boards.greenhouse.io/clip-promotion-case/jobs/123/application",
             "fields": [
                 {"id": "fn#0", "label": "First Name", "name": "first_name", "type": "text"},
                 {"id": "ssn#1", "label": "SSN", "name": "ssn", "type": "text", "required": True},
@@ -201,6 +239,36 @@ async def test_extension_token_clip_plan_and_policy(env):
         headers=ext_h,
     )
     assert blocked.status_code == 422
+
+    paid = await c.post(
+        f"{E}/clip",
+        json={
+            "url": "https://www.flexjobs.com/remote-jobs/software/paid-only",
+            "title": "Paid-only listing",
+            "track_id": tid,
+        },
+        headers=ext_h,
+    )
+    assert paid.status_code == 422
+    assert paid.json()["error"]["code"] == "candidate_payment_required"
+
+    async def redirect_to_paid(url: str, **_kwargs) -> str:
+        if url == "https://redirect.example/jobs/paid":
+            return "https://www.jobleads.com/jobs/paid-only"
+        return url
+
+    monkeypatch.setattr("app.extension.service.resolve_application_url", redirect_to_paid)
+    redirected_paid = await c.post(
+        f"{E}/clip",
+        json={
+            "url": "https://redirect.example/jobs/paid",
+            "title": "Redirected paid listing",
+            "track_id": tid,
+        },
+        headers=ext_h,
+    )
+    assert redirected_paid.status_code == 422
+    assert redirected_paid.json()["error"]["code"] == "candidate_payment_required"
 
     # LinkedIn autofill off by default
     li = await c.post(

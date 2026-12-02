@@ -8,14 +8,17 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.companies.models import Company
+from app.companies.ats_detect import detect_ats_url
+from app.companies.models import Company, CompanyBoard
 from app.core.ssrf import is_public_http_url_literal
+from app.jobs.application_access import CandidatePaywallError, assess_candidate_url
 from app.jobs.classify import classify_job
 from app.jobs.dedupe import company_norm, prefer_apply_url, same_job
 from app.jobs.models import Job, JobSource
 from app.jobs.normalize import normalize_raw
 from app.sources.models import Source
 from kame_core.sources.base import RawJob
+from kame_core.sources.registry import get_adapter
 
 
 async def _get_source(session: AsyncSession, key: str) -> Source | None:
@@ -36,6 +39,93 @@ async def _resolve_company(session: AsyncSession, name: str, domain: str | None)
     return row
 
 
+async def _learn_company_board(
+    session: AsyncSession,
+    *,
+    company: Company,
+    raw: RawJob,
+    industries: list[str],
+) -> None:
+    """Remember a public company board observed in a job link.
+
+    Only adapters that satisfy the automatic-source contract become active. Detected platforms
+    without a documented adapter remain candidates and are never polled.
+    """
+    detected = detect_ats_url(raw.apply_url or raw.url)
+    if detected is None:
+        return
+    existing = (
+        await session.execute(
+            select(CompanyBoard).where(
+                CompanyBoard.ats == detected.ats,
+                CompanyBoard.slug == detected.slug,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        existing.industries = sorted(set(existing.industries or []) | set(industries))
+        try:
+            active = get_adapter(detected.ats).meta.auto_enabled
+        except KeyError:
+            active = False
+        if active:
+            existing.status = "active"
+            existing.poll_tier = "warm"
+            existing.validated_at = datetime.now(UTC)
+            if existing.validation_method not in {"seed_curated", "user_supported"}:
+                existing.validation_method = "observed_job_link"
+            existing.url = detected.url
+        return
+    try:
+        meta = get_adapter(detected.ats).meta
+        active = meta.auto_enabled
+    except KeyError:
+        active = False
+    session.add(
+        CompanyBoard(
+            company_id=company.id,
+            ats=detected.ats,
+            slug=detected.slug,
+            url=detected.url,
+            status="active" if active else "candidate",
+            poll_tier="warm" if active else "cold",
+            industries=industries,
+            validated_at=datetime.now(UTC) if active else None,
+            validation_method="observed_job_link" if active else "observed_unverified",
+        )
+    )
+
+
+async def learn_company_board_from_url(
+    session: AsyncSession,
+    *,
+    company_name: str,
+    url: str,
+    industries: list[str] | None = None,
+) -> Company:
+    """Learn an ATS board observed outside a source adapter, such as an extension clip."""
+    detected = detect_ats_url(url)
+    resolved_name = company_name or (
+        detected.slug.replace("-", " ").title() if detected else "Unknown"
+    )
+    company = await _resolve_company(session, resolved_name, None)
+    observed = RawJob(
+        external_id="observed-link",
+        source_key="observed_link",
+        title="Observed job",
+        company_name=resolved_name,
+        url=url,
+        apply_url=url,
+    )
+    await _learn_company_board(
+        session,
+        company=company,
+        raw=observed,
+        industries=industries or [],
+    )
+    return company
+
+
 async def upsert_raw_job(
     session: AsyncSession,
     raw: RawJob,
@@ -47,6 +137,9 @@ async def upsert_raw_job(
     for candidate in (raw.url, raw.apply_url):
         if candidate and not is_public_http_url_literal(candidate):
             raise ValueError(f"unsafe url from source {raw.source_key}")
+    access = assess_candidate_url(raw.apply_url or raw.url)
+    if not access.usable:
+        raise CandidatePaywallError(access.reason)
     norm = normalize_raw(raw)
     source = await _get_source(session, raw.source_key)
     if source is None:
@@ -68,6 +161,13 @@ async def upsert_raw_job(
         assert job is not None
         existing_js.last_seen_at = now
         existing_js.url = raw.url or existing_js.url
+        preferred = prefer_apply_url(
+            [(raw.source_key, job.apply_url), (raw.source_key, raw.apply_url)]
+        )
+        if preferred:
+            job.apply_url = preferred
+            if raw.ats:
+                job.canonical_url = preferred
         job.last_seen_at = now
         job.miss_streak = 0
         if not job.industry_hints and classification.industry_hints:
@@ -84,6 +184,14 @@ async def upsert_raw_job(
             job.description_text = norm["description_text"]
             job.description_html = norm["description_html"] or job.description_html
             job.content_hash = norm["content_hash"]
+        company = await session.get(Company, job.company_id)
+        if company is not None:
+            await _learn_company_board(
+                session,
+                company=company,
+                raw=raw,
+                industries=classification.industry_hints,
+            )
         await session.flush()
         return job, False
 
@@ -91,6 +199,12 @@ async def upsert_raw_job(
     if classification.industry_hints:
         merged = set(company.industries or []) | set(classification.industry_hints)
         company.industries = sorted(merged)
+    await _learn_company_board(
+        session,
+        company=company,
+        raw=raw,
+        industries=classification.industry_hints,
+    )
 
     # Fuzzy: same company + title + simhash
     candidates = (

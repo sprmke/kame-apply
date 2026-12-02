@@ -86,7 +86,13 @@ GENERAL = IndustryPack(
     seniority_ladder=STANDARD_LADDER,
     answer_keys=AnswerKeyPlan(),
     sources=SourcePlan(
-        adapters=("career_jsonld", "search_jooble", "search_adzuna"),
+        adapters=(
+            "personio",
+            "career_jsonld",
+            "weworkremotely",
+            "search_jooble",
+            "search_adzuna",
+        ),
         alert_sources=("indeed", "jobstreet", "linkedin"),
     ),
     matching=MatchingPlan(

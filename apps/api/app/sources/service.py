@@ -371,6 +371,27 @@ async def get_run(ctx: WorkspaceContext, run_id: uuid.UUID) -> DiscoveryRun:
     return run
 
 
+async def cancel_discovery(ctx: WorkspaceContext, run_id: uuid.UUID) -> DiscoveryRun:
+    """Mark a live discovery run stopped. The worker exits at the next board boundary."""
+    from datetime import UTC, datetime
+
+    run = await get_run(ctx, run_id)
+    if run.status not in ("queued", "running"):
+        return run
+    run.status = "cancelled"
+    run.finished_at = datetime.now(UTC)
+    run.error = "Stopped"
+    await audit.record(
+        ctx,
+        action="discovery.run_cancelled",
+        target_type="discovery_run",
+        target_id=str(run.id),
+        after={"track_id": str(run.track_id), "trigger": run.trigger},
+    )
+    await ctx.session.flush()
+    return run
+
+
 async def list_track_jobs(ctx: WorkspaceContext, track_id: uuid.UUID) -> list[dict]:
     track = await ctx.session.get(track_models.Track, track_id)
     if track is None or track.workspace_id != ctx.workspace_id:

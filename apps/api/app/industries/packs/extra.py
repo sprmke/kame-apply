@@ -73,7 +73,13 @@ def _pack(
         ),
         answer_keys=AnswerKeyPlan(hide=("github_url",)),
         sources=SourcePlan(
-            adapters=("career_jsonld", "search_jooble", "search_adzuna"),
+            adapters=(
+                "personio",
+                "career_jsonld",
+                "weworkremotely",
+                "search_jooble",
+                "search_adzuna",
+            ),
             alert_sources=("indeed", "linkedin"),
             employer_tags=(key,),
         ),

@@ -396,6 +396,7 @@ export const zBoardJobRead = z.object({
     company_id: z.string().uuid().nullish(),
     company_name: z.string().nullish(),
     eligibility: z.string(),
+    found_at: z.string().datetime().nullish(),
     id: z.string().uuid(),
     job_id: z.string().uuid(),
     locations: z.array(z.unknown()).optional(),
@@ -3135,6 +3136,9 @@ export const zScoreResultRead = z.object({
  * SearchAdapterRead
  */
 export const zSearchAdapterRead = z.object({
+    application_route: z.string(),
+    candidate_access: z.string(),
+    commercial_use: z.string(),
     configured: z.boolean(),
     countries: z.array(z.string()),
     key: z.string(),
@@ -3486,7 +3490,9 @@ export const zSourceHealthRead = z.object({
     last_error: z.string().nullable(),
     last_error_at: z.string().datetime().nullable(),
     last_success_at: z.string().datetime().nullable(),
+    meta: z.record(z.unknown()),
     name: z.string(),
+    paywall_rejections: z.number().int(),
     success_count: z.number().int(),
     terms_note: z.string()
 });
@@ -5162,6 +5168,20 @@ export const zGetDiscoveryRunApiV1DiscoveryRunsRunIdGetPath = z.object({
  * Successful Response
  */
 export const zGetDiscoveryRunApiV1DiscoveryRunsRunIdGetResponse = zDiscoveryRunRead;
+
+export const zCancelDiscoveryRunApiV1DiscoveryRunsRunIdCancelPostHeaders = z.object({
+    'x-workspace-id': z.string().nullish(),
+    authorization: z.string().nullish()
+});
+
+export const zCancelDiscoveryRunApiV1DiscoveryRunsRunIdCancelPostPath = z.object({
+    run_id: z.string().uuid()
+});
+
+/**
+ * Successful Response
+ */
+export const zCancelDiscoveryRunApiV1DiscoveryRunsRunIdCancelPostResponse = zDiscoveryRunRead;
 
 export const zDiscoveryEventsApiV1DiscoveryRunsRunIdEventsGetHeaders = z.object({
     'x-workspace-id': z.string().nullish(),

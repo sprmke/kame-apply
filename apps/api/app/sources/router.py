@@ -106,6 +106,11 @@ async def get_discovery_run(run_id: uuid.UUID, ctx: WorkspaceContext = Read):
     return await service.get_run(ctx, run_id)
 
 
+@router.post("/discovery-runs/{run_id}/cancel", response_model=s.DiscoveryRunRead)
+async def cancel_discovery_run(run_id: uuid.UUID, ctx: WorkspaceContext = Write):
+    return await service.cancel_discovery(ctx, run_id)
+
+
 @router.get("/tracks/{track_id}/jobs", response_model=list[s.TrackJobRead])
 async def track_jobs(track_id: uuid.UUID, ctx: WorkspaceContext = Read):
     return await service.list_track_jobs(ctx, track_id)

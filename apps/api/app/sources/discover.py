@@ -10,19 +10,27 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit import service as audit
+from app.companies.ats_detect import detect_ats_url
 from app.companies.models import CompanyBoard
 from app.core.errors import AppError
 from app.core.rls import set_request_context
 from app.core.security import WorkspaceContext
+from app.core.ssrf import assert_public_http_url
 from app.industries import service as industries_service
 from app.industries.schema import IndustryPack
+from app.jobs.application_access import (
+    CandidatePaywallError,
+    assess_candidate_url,
+    resolve_application_url,
+)
 from app.jobs.ingest import mark_missed_jobs, upsert_raw_job
 from app.jobs.link import rule_match
 from app.jobs.models import DiscoveryRun, TrackJob
+from app.sources.metrics import finalize_run_metrics, record_usable_result
 from app.sources.models import Source, TrackSource
 from app.tracks import models as track_models
 from kame_core.sources import get_adapter
@@ -42,6 +50,12 @@ def _enabled_source_keys(
     }
 
 
+# Boards with these validation methods are confirmed and eligible for automatic polling.
+POLLABLE_BOARD_METHODS = frozenset(
+    {"seed_curated", "api", "user", "user_supported", "observed_job_link"}
+)
+
+
 def board_params(board: Any) -> dict[str, str]:
     """What a board adapter needs: the slug for ATS APIs and the URL for career pages."""
     return {"slug": board.slug, "url": board.url}
@@ -54,9 +68,11 @@ async def _boards_for_run(
     from sqlalchemy import or_
 
     tags = list(pack.sources.employer_tags) if pack is not None else []
+    # user_supported / observed_job_link are actively validated boards learned from the user,
+    # alerts, or clips. They must participate even when curated boards already fill the limit.
     q = select(CompanyBoard).where(
         CompanyBoard.status == "active",
-        CompanyBoard.validation_method.in_(("seed_curated", "api", "user")),
+        CompanyBoard.validation_method.in_(tuple(POLLABLE_BOARD_METHODS)),
     )
     if tags:
         q = q.where(
@@ -65,14 +81,36 @@ async def _boards_for_run(
                 CompanyBoard.industries == [],
             )
         )
+    tier_priority = case(
+        (CompanyBoard.poll_tier == "hot", 0),
+        (CompanyBoard.poll_tier == "warm", 1),
+        else_=2,
+    )
+    validation_priority = case(
+        (CompanyBoard.validation_method == "user_supported", 0),
+        (CompanyBoard.validation_method == "observed_job_link", 1),
+        else_=2,
+    )
     rows = (
-        (await session.execute(q.order_by(CompanyBoard.poll_tier.asc()).limit(limit)))
+        (
+            await session.execute(
+                q.order_by(
+                    tier_priority.asc(),
+                    validation_priority.asc(),
+                    CompanyBoard.last_polled_at.asc(),
+                ).limit(limit)
+            )
+        )
         .scalars()
         .all()
     )
     if rows:
         return list(rows)
-    fallback = select(CompanyBoard).where(CompanyBoard.status == "active")
+    # Still require a confirmed validation method. Never poll unverified candidates as a fallback.
+    fallback = select(CompanyBoard).where(
+        CompanyBoard.status == "active",
+        CompanyBoard.validation_method.in_(tuple(POLLABLE_BOARD_METHODS)),
+    )
     if tags:
         fallback = fallback.where(
             or_(CompanyBoard.industries.overlap(tags), CompanyBoard.industries == [])
@@ -118,6 +156,8 @@ async def run_discover_track(
         ctx.session.add(run)
         await ctx.session.flush()
     else:
+        if run.status == "cancelled":
+            return run
         run.status = "running"
         run.started_at = datetime.now(UTC)
         run.progress = {"boards_checked": 0, "jobs_found": 0, "jobs_new": 0, "linked": 0}
@@ -170,9 +210,39 @@ async def run_discover_track(
                 ).scalars()
                 if s.key in allowed
             }
+        # Public feeds from the pack still run when they remain globally enabled. An operator or
+        # block-signal disable always wins over an old track configuration.
+        free_feeds = {
+            "remotive",
+            "remoteok",
+            "arbeitnow",
+            "jobicy",
+            "muse",
+            "himalayas",
+            "weworkremotely",
+        }
+        enabled_feeds = {
+            source.key
+            for source in (
+                await ctx.session.execute(
+                    select(Source).where(
+                        Source.key.in_(free_feeds),
+                        Source.enabled_global.is_(True),
+                        Source.circuit_open.is_(False),
+                    )
+                )
+            ).scalars()
+        }
+        adapter_keys |= enabled_feeds & allowed & set(pack.sources.adapters)
 
         boards = await _boards_for_run(ctx.session, limit=board_limit, pack=pack)
         for board in boards:
+            await ctx.session.refresh(run)
+            if run.status == "cancelled":
+                run.finished_at = datetime.now(UTC)
+                run.progress = dict(progress)
+                await publish_progress()
+                return run
             if board.ats not in adapter_keys:
                 continue
             source = (
@@ -182,6 +252,7 @@ async def run_discover_track(
                 continue
             t0 = time.perf_counter()
             try:
+                assert_public_http_url(board.url)
                 kwargs: dict[str, Any] = {}
                 if fixture_root is not None:
                     fd = fixture_root / board.ats
@@ -206,18 +277,49 @@ async def run_discover_track(
                     if cond_headers.get("last-modified"):
                         board.last_modified = cond_headers["last-modified"][:255]
                 adapter = get_adapter(board.ats, **kwargs)
+                adapter_meta = adapter.meta
                 seen: set[str] = set()
                 async for raw in adapter.discover(board_params(board)):
                     seen.add(raw.external_id)
+                    if (
+                        fixture_root is None
+                        and adapter_meta.application_route == "aggregator_redirect"
+                        and raw.apply_url
+                    ):
+                        final_url = await resolve_application_url(raw.apply_url)
+                        if not assess_candidate_url(final_url).usable:
+                            progress["paywall_rejected"] = (
+                                int(progress.get("paywall_rejected") or 0) + 1
+                            )
+                            source.paywall_rejections = (source.paywall_rejections or 0) + 1
+                            continue
+                        raw.apply_url = final_url
+                        detected = detect_ats_url(final_url)
+                        if detected is not None:
+                            raw.ats = detected.ats
+                            raw.board_slug = detected.slug
                     try:
                         # A savepoint isolates one bad record; a full rollback would discard the
                         # run row and every job already ingested in this run.
                         async with ctx.session.begin_nested():
                             job, created = await upsert_raw_job(ctx.session, raw, board_id=board.id)
+                    except CandidatePaywallError:
+                        progress["paywall_rejected"] = (
+                            int(progress.get("paywall_rejected") or 0) + 1
+                        )
+                        source.paywall_rejections = (source.paywall_rejections or 0) + 1
+                        continue
                     except Exception:
                         progress["skipped"] = int(progress.get("skipped") or 0) + 1
                         continue
                     progress["jobs_found"] = int(progress.get("jobs_found") or 0) + 1
+                    record_usable_result(
+                        progress,
+                        source_key=board.ats,
+                        meta=adapter_meta,
+                        raw=raw,
+                        employer_id=job.company_id,
+                    )
                     if created:
                         progress["jobs_new"] = int(progress.get("jobs_new") or 0) + 1
                     if rule_match(job, crit.structured):
@@ -254,7 +356,8 @@ async def run_discover_track(
                 )
                 board.last_polled_at = datetime.now(UTC)
             except BlockSignalError as exc:
-                # One blocked board must not disable every board on that ATS host.
+                # A host-level block disables the adapter. Later boards in this run see the open
+                # circuit and are skipped. Never rotate identity or continue hammering the host.
                 board.status = "inactive"
                 board.meta = {
                     **(board.meta or {}),
@@ -262,6 +365,7 @@ async def run_discover_track(
                     "blocked_at": datetime.now(UTC).isoformat(),
                 }
                 source.block_signals = (source.block_signals or 0) + 1
+                source.circuit_open = True
                 logger.warning("board_blocked ats=%s slug=%s", board.ats, board.slug)
             except Exception as exc:
                 source.last_error = str(exc)[:500]
@@ -273,7 +377,15 @@ async def run_discover_track(
         # Layer-2 boards without slug (remotive etc.) once per run
         feed_keys = [
             key
-            for key in ("remotive", "remoteok", "arbeitnow", "jobicy", "muse", "himalayas")
+            for key in (
+                "remotive",
+                "remoteok",
+                "arbeitnow",
+                "jobicy",
+                "muse",
+                "himalayas",
+                "weworkremotely",
+            )
             if key in adapter_keys and key in pack.sources.adapters
         ]
         for key in feed_keys:
@@ -282,23 +394,54 @@ async def run_discover_track(
             source = (
                 await ctx.session.execute(select(Source).where(Source.key == key))
             ).scalar_one_or_none()
-            if source is None or source.circuit_open:
+            if source is None or not source.enabled_global or source.circuit_open:
                 continue
             try:
                 kwargs = {}
                 if fixture_root is not None and (fixture_root / key).is_dir():
                     kwargs["fixture_dir"] = fixture_root / key
                 adapter = get_adapter(key, **kwargs)
+                adapter_meta = adapter.meta
                 feed_seen: set[str] = set()
                 async for raw in adapter.discover({}):
+                    if (
+                        fixture_root is None
+                        and adapter_meta.application_route == "aggregator_redirect"
+                        and raw.apply_url
+                    ):
+                        final_url = await resolve_application_url(raw.apply_url)
+                        if not assess_candidate_url(final_url).usable:
+                            progress["paywall_rejected"] = (
+                                int(progress.get("paywall_rejected") or 0) + 1
+                            )
+                            source.paywall_rejections = (source.paywall_rejections or 0) + 1
+                            continue
+                        raw.apply_url = final_url
+                        detected = detect_ats_url(final_url)
+                        if detected is not None:
+                            raw.ats = detected.ats
+                            raw.board_slug = detected.slug
                     try:
                         async with ctx.session.begin_nested():
                             job, created = await upsert_raw_job(ctx.session, raw)
+                    except CandidatePaywallError:
+                        progress["paywall_rejected"] = (
+                            int(progress.get("paywall_rejected") or 0) + 1
+                        )
+                        source.paywall_rejections = (source.paywall_rejections or 0) + 1
+                        continue
                     except Exception:
                         progress["skipped"] = int(progress.get("skipped") or 0) + 1
                         continue
                     feed_seen.add(raw.external_id)
                     progress["jobs_found"] = int(progress.get("jobs_found") or 0) + 1
+                    record_usable_result(
+                        progress,
+                        source_key=key,
+                        meta=adapter_meta,
+                        raw=raw,
+                        employer_id=job.company_id,
+                    )
                     if created:
                         progress["jobs_new"] = int(progress.get("jobs_new") or 0) + 1
                     if rule_match(job, crit.structured):
@@ -356,6 +499,15 @@ async def run_discover_track(
             fixture_root=fixture_root,
             settings=get_settings(),
         )
+        await finalize_run_metrics(progress=progress)
+        if (
+            int(progress.get("boards_checked") or 0) == 0
+            and int(progress.get("jobs_found") or 0) == 0
+            and progress.get("search_unconfigured")
+        ):
+            progress["empty_reason"] = "search_unconfigured"
+        elif int(progress.get("jobs_found") or 0) > 0 and int(progress.get("linked") or 0) == 0:
+            progress["empty_reason"] = "filtered"
         await publish_progress()
 
         # Phase 6: rank linked jobs for this Track
@@ -376,6 +528,12 @@ async def run_discover_track(
             ).scalar_one()
         )
         progress["linked"] = max(int(progress.get("linked") or 0), linked_after - linked_before)
+        await ctx.session.refresh(run)
+        if run.status == "cancelled":
+            run.finished_at = datetime.now(UTC)
+            run.progress = dict(progress)
+            await publish_progress()
+            return run
         run.status = "succeeded"
         run.finished_at = datetime.now(UTC)
         run.progress = dict(progress)

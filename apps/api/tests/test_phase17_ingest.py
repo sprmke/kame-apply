@@ -49,6 +49,8 @@ def test_detect_providers():
     assert detect_provider("jobalerts@linkedin.com", "jobs") == "linkedin"
     assert detect_provider("alert@indeed.com", "x") == "indeed"
     assert detect_provider("noreply@jobstreet.com", "x") == "jobstreet"
+    assert detect_provider("alerts@jobsdb.com", "x") == "jobsdb"
+    assert detect_provider("jobs@glints.com", "x") == "glints"
 
 
 def test_parse_linkedin_fixture():

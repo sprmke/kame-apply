@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 
 from app.core.errors import AppError
-from app.core.ssrf import assert_public_http_url, is_safe_outbound_url
+from app.core.ssrf import assert_public_http_url, is_safe_outbound_url, resolve_public_http_url
 
 
 def test_rejects_non_http():
@@ -39,6 +39,16 @@ def test_allows_public_ip():
         "app.core.ssrf.socket.getaddrinfo", return_value=[(0, 0, 0, "", ("93.184.216.34", 443))]
     ):
         assert assert_public_http_url("https://example.com/path") == "https://example.com/path"
+
+
+def test_resolve_public_http_url_pins_address():
+    with patch(
+        "app.core.ssrf.socket.getaddrinfo", return_value=[(0, 0, 0, "", ("93.184.216.34", 443))]
+    ):
+        pinned = resolve_public_http_url("https://example.com/path")
+    assert pinned.host == "example.com"
+    assert pinned.request_url == "https://93.184.216.34/path"
+    assert pinned.addresses == ("93.184.216.34",)
 
 
 def test_allow_private_bypass():
