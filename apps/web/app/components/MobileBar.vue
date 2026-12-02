@@ -58,12 +58,7 @@ function active(to: string) {
     </button>
   </nav>
 
-  <FnDialog
-    v-model:open="moreOpen"
-    variant="sheet"
-    :title="t('shell.more')"
-    :close-label="t('common.close')"
-  >
+  <FnDialog v-model:open="moreOpen" :title="t('shell.more')" :close-label="t('common.close')">
     <div class="flex flex-col gap-5 pb-[env(safe-area-inset-bottom)]">
       <NuxtLink
         to="/needs-you"

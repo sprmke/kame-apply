@@ -55,6 +55,11 @@ class AdzunaSearchAdapter:
         rate_limit_per_minute=10,
         terms_verified=False,
         terms_url="https://developer.adzuna.com/docs/terms_of_service",
+        candidate_access="free",
+        application_route="aggregator_redirect",
+        commercial_use="evaluation",
+        reviewed_at="2026-11-20",
+        evidence_url="https://developer.adzuna.com/docs/terms_of_service",
     )
 
     def __init__(

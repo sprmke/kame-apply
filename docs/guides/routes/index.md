@@ -21,7 +21,7 @@ Guided daily brief: one next step (add resume, start a search, run the first sea
 
 ## User-facing knowledge
 
-The primary button always names the next action. Open a search to see its matches, or use **View all** to open the full Jobs list.
+The primary button always names the next action. With no matches yet it is **Open search** (navigation to Matches, not a discovery run). **Review matches** and top-matches **View all** open `/jobs?track=:id&status=new` so new openings show first.
 
 ## API reference
 
@@ -44,3 +44,4 @@ The primary button always names the next action. Open a search to see its matche
 - Top matches show the score as a small tabular badge, the company and work mode, one reason, and a risk seal only when it matters.
 - Every number links to its filtered list. **This week** is a collapsed summary with full labels, not trailing fragments.
 - First search after setup lands on the search's Matches tab rather than an empty Today.
+- Find jobs deep links (2026-11-19): first-search CTA is **Open search**; review CTAs prefer the Jobs **New** filter.

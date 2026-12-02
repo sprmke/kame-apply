@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import random
+import socket
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -11,6 +13,102 @@ from typing import Any
 import httpx
 
 DEFAULT_UA = "KameApplyBot/0.1 (+https://kame.apply/bot; polite job discovery)"
+_ALLOWED_PORTS = frozenset({80, 443})
+
+
+class UnsafeSourceUrlError(ValueError):
+    """A source URL or redirect could reach a non-public network address."""
+
+
+@dataclass(frozen=True, slots=True)
+class SafeUrl:
+    """A public URL with DNS resolved once so the connect target cannot rebind."""
+
+    url: str
+    request_url: str
+    host: str
+    addresses: tuple[str, ...]
+
+
+def _normalize_ip(raw: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
+    ip = ipaddress.ip_address(raw)
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+        return ip.ipv4_mapped
+    return ip
+
+
+def _public_addresses(host: str, port: int) -> tuple[str, ...]:
+    try:
+        infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
+    except socket.gaierror as exc:
+        raise UnsafeSourceUrlError("source host could not be resolved") from exc
+    addresses: list[str] = []
+    for info in infos:
+        ip = _normalize_ip(str(info[4][0]))
+        if not ip.is_global:
+            raise UnsafeSourceUrlError("source address is not public")
+        text = str(ip)
+        if text not in addresses:
+            addresses.append(text)
+    if not addresses:
+        raise UnsafeSourceUrlError("source host could not be resolved")
+    return tuple(addresses)
+
+
+def resolve_safe_url(url: str) -> SafeUrl:
+    """Resolve and validate a public URL, pinning the first public address for connect."""
+    parsed = httpx.URL(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.host:
+        raise UnsafeSourceUrlError("source URL must be public http(s)")
+    if parsed.username or parsed.password:
+        raise UnsafeSourceUrlError("source URL credentials are not allowed")
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    if port not in _ALLOWED_PORTS:
+        raise UnsafeSourceUrlError("source URL port is not allowed")
+    host = parsed.host
+    try:
+        # Literal IP hosts skip DNS; still require a public address.
+        literal = _normalize_ip(host)
+    except ValueError:
+        addresses = _public_addresses(host, port)
+        pinned = addresses[0]
+        return SafeUrl(
+            url=url,
+            request_url=str(parsed.copy_with(host=pinned)),
+            host=host,
+            addresses=addresses,
+        )
+    if not literal.is_global:
+        raise UnsafeSourceUrlError("source address is not public")
+    return SafeUrl(url=url, request_url=url, host=host, addresses=(str(literal),))
+
+
+def assert_safe_public_url(url: str) -> str:
+    """Validate source URLs independently of the API package before any network request."""
+    return resolve_safe_url(url).url
+
+
+async def request_safe(
+    client: httpx.AsyncClient,
+    method: str,
+    url: str,
+    *,
+    headers: dict[str, str] | None = None,
+    **kwargs: Any,
+) -> httpx.Response:
+    """GET/HEAD/etc. against the pinned address while preserving Host and TLS SNI."""
+    safe = resolve_safe_url(url)
+    hdrs = dict(headers or {})
+    hdrs["Host"] = safe.host
+    extensions = dict(kwargs.pop("extensions", {}) or {})
+    extensions["sni_hostname"] = safe.host
+    return await client.request(
+        method,
+        safe.request_url,
+        headers=hdrs,
+        extensions=extensions,
+        **kwargs,
+    )
 
 
 class BlockSignalError(Exception):
@@ -165,7 +263,11 @@ def robots_allows_text(text: str, url: str, *, user_agent: str = _ROBOTS_UA) -> 
 
 
 async def robots_allowed(url: str, *, request_timeout: float = 10.0) -> bool:
-    """Fetch and cache robots.txt for the URL's host. Missing or unreadable robots allows."""
+    """Fetch and cache robots.txt for the URL's host.
+
+    A missing robots.txt (404) allows crawling. Redirects, network errors, and SSRF failures
+    deny access so we never crawl without an honored policy.
+    """
     parsed = httpx.URL(url)
     host = parsed.host or ""
     if not host:
@@ -175,15 +277,30 @@ async def robots_allowed(url: str, *, request_timeout: float = 10.0) -> bool:
         return robots_allows_text(cached[0], url)
     scheme = parsed.scheme or "https"
     robots_url = f"{scheme}://{host}/robots.txt"
-    text = ""
     try:
-        async with httpx.AsyncClient(follow_redirects=True, timeout=request_timeout) as client:
-            resp = await client.get(robots_url, headers={"User-Agent": DEFAULT_UA})
-        if resp.status_code == 200:
+        async with httpx.AsyncClient(follow_redirects=False, timeout=request_timeout) as client:
+            resp = await request_safe(
+                client,
+                "GET",
+                robots_url,
+                headers={"User-Agent": DEFAULT_UA},
+                follow_redirects=False,
+            )
+        if resp.is_redirect:
+            return False
+        if _is_block(resp.status_code, resp.text):
+            breaker_for(host).record_failure(block=True)
+            raise BlockSignalError(resp.status_code, host, resp.text[:200])
+        if resp.status_code == 404:
+            text = ""
+        elif resp.status_code == 200:
             text = resp.text
-        # 4xx/5xx: no usable rules; the fetch path still applies block detection.
-    except Exception:
-        text = ""
+        else:
+            return False
+    except BlockSignalError:
+        raise
+    except (httpx.HTTPError, UnsafeSourceUrlError, ValueError):
+        return False
     _robots_cache[host] = (text, time.monotonic())
     return robots_allows_text(text, url)
 
@@ -224,14 +341,23 @@ async def fetch_json(
         hdrs["If-Modified-Since"] = last_modified
 
     owns = client is None
-    client = client or httpx.AsyncClient(follow_redirects=True, timeout=request_timeout)
+    client = client or httpx.AsyncClient(follow_redirects=False, timeout=request_timeout)
     try:
         last_exc: Exception | None = None
         for attempt in range(max_retries):
             await _global_limiter.acquire(host)
             try:
-                resp = await client.request(method, url, headers=hdrs, json=json_body)
+                resp = await request_safe(
+                    client,
+                    method,
+                    url,
+                    headers=hdrs,
+                    json=json_body,
+                    follow_redirects=False,
+                )
                 text = resp.text
+                if resp.is_redirect:
+                    raise UnsafeSourceUrlError("source redirects are not followed")
                 if _is_block(resp.status_code, text):
                     br.record_failure(block=True)
                     raise BlockSignalError(resp.status_code, host, text[:200])
@@ -257,6 +383,8 @@ async def fetch_json(
                     return resp.json(), dict(resp.headers), resp.status_code
                 return text, dict(resp.headers), resp.status_code
             except BlockSignalError:
+                raise
+            except UnsafeSourceUrlError:
                 raise
             except Exception as exc:
                 last_exc = exc

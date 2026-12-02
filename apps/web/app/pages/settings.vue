@@ -113,7 +113,6 @@ function linkClass(to: string) {
       </button>
       <FnDialog
         v-model:open="mobileOpen"
-        variant="sheet"
         :title="t('settings.nav')"
         :close-label="t('common.close')"
       >

@@ -23,6 +23,7 @@ class BoardJobRead(BaseModel):
     ai_review_paused: bool = False
     skip_reason: str | None = None
     seen_at: datetime | None = None
+    found_at: datetime | None = None
     title: str | None = None
     company_name: str | None = None
     company_id: uuid.UUID | None = None

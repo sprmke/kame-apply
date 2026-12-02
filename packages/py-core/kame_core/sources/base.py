@@ -8,6 +8,9 @@ from datetime import datetime
 from typing import Any, Literal, Protocol
 
 Layer = Literal["ats", "board", "career_page", "email", "clip", "personal", "search"]
+CandidateAccess = Literal["free", "free_account", "paid", "unknown"]
+ApplicationRoute = Literal["direct", "aggregator_redirect", "platform_apply"]
+CommercialUse = Literal["approved", "evaluation", "restricted", "unknown"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,6 +27,19 @@ class AdapterMeta:
     # A search adapter must not run live until its terms and quota are verified in IND-0.
     terms_verified: bool = False
     terms_url: str = ""
+    candidate_access: CandidateAccess = "unknown"
+    application_route: ApplicationRoute = "platform_apply"
+    commercial_use: CommercialUse = "unknown"
+    reviewed_at: str = ""
+    evidence_url: str = ""
+
+    @property
+    def candidate_usable(self) -> bool:
+        return self.candidate_access in {"free", "free_account"}
+
+    @property
+    def auto_enabled(self) -> bool:
+        return self.candidate_usable and self.commercial_use == "approved"
 
 
 @dataclass(slots=True)

@@ -16,6 +16,7 @@ from app.answers.restriction import detect_ai_restriction
 from app.applications import tracker as app_tracker
 from app.applications.models import Application
 from app.audit import service as audit
+from app.companies.ats_detect import detect_ats_url
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.security import WorkspaceContext
@@ -26,6 +27,9 @@ from app.extension import models as m
 from app.extension import schemas as s
 from app.extension.platforms import ALL_PLATFORMS, RESTRICTED_PLATFORMS, detect_platform
 from app.extension.tokens import hash_token, new_extension_token
+from app.jobs.application_access import assess_candidate_url, resolve_application_url
+from app.jobs.classify import classify_job
+from app.jobs.ingest import learn_company_board_from_url
 from app.jobs.models import Job, TrackJob
 from app.jobs.normalize import normalize_title
 from app.profiles import models as pm
@@ -234,6 +238,22 @@ async def clip_job(ctx: WorkspaceContext, body: s.ClipBody) -> s.ClipResult:
         raise AppError("validation_error", "A valid http(s) URL is required", 422)
     if not is_public_http_url_literal(url):
         raise AppError("validation_error", "That URL is not allowed", 422)
+    access = assess_candidate_url(url)
+    if not access.usable:
+        raise AppError(
+            "candidate_payment_required",
+            "This listing requires a paid candidate membership",
+            422,
+        )
+    if detect_ats_url(url) is None:
+        url = await resolve_application_url(url)
+        access = assess_candidate_url(url)
+        if not access.usable:
+            raise AppError(
+                "candidate_payment_required",
+                "This listing requires a paid candidate membership",
+                422,
+            )
 
     title = (body.title or "").strip() or "Untitled job"
     company = (body.company or "").strip()
@@ -249,6 +269,13 @@ async def clip_job(ctx: WorkspaceContext, body: s.ClipBody) -> s.ClipResult:
         structured_description = _clip_description(str(body.json_ld.get("description") or ""))
 
     platform = (body.platform or detect_platform(url)).lower()
+    classification = classify_job(title, structured_description)
+    company_row = await learn_company_board_from_url(
+        ctx.session,
+        company_name=company,
+        url=url,
+        industries=classification.industry_hints,
+    )
     # Phase 13: a clip captures the URL, title, and company only. Page prose is never persisted
     # into the shared job corpus (it is untrusted and may contain personal data).
     # Prefer existing job by canonical URL
@@ -258,10 +285,13 @@ async def clip_job(ctx: WorkspaceContext, body: s.ClipBody) -> s.ClipResult:
     created = False
     if existing:
         job = existing
+        if job.company_id is None:
+            job.company_id = company_row.id
         note = "Matched existing job by URL"
     else:
         content_hash = hashlib.sha256(f"clip|{url}|{title}".encode()).hexdigest()
         job = Job(
+            company_id=company_row.id,
             title=title[:500],
             normalized_title=normalize_title(title),
             description_text=structured_description or f"{title} at {company}".strip(),

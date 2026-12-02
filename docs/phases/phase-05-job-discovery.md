@@ -23,11 +23,11 @@ Reliably ingest a large, fresh, deduplicated pool of real open jobs worldwide fr
 
 ### Layer 1 adapters (ATS)
 - [x] Greenhouse, Lever (+EU), Ashby, Workable, SmartRecruiters, Recruitee. Port mapping logic from `kame-hunt/src/sources/ats.ts`.
-- [ ] Deferred (later phase): Personio, Workday (cxs JSON), BambooHR, Breezy.
+- [x] Follow-up: Personio public XML adapter. Workday, BambooHR, and Breezy remain detection/clip paths because no documented unrestricted public feed suitable for automatic commercial use was found in the 2026-11-20 review.
 
 ### Layer 2 adapters (boards)
 - [x] Remotive, Remote OK, Himalayas, Arbeitnow, Jobicy, The Muse. Keys stored as platform-level secrets (app config) with per-source quotas shared across tenants.
-- [ ] Deferred (later phase): HN Who's Hiring, We Work Remotely RSS, USAJobs, Adzuna, Jooble, Careerjet, Reed.
+- [x] Follow-up: We Work Remotely RSS and Jooble. Adzuna is implemented but evaluation-only and disabled automatically. HN, USAJobs, Careerjet, and Reed remain future reviewed-source candidates, not required coverage claims.
 
 ### Layer 3 (generic career pages)
 - [x] JSON-LD `JobPosting` extractor (extruct) + sitemap discovery + robots.txt compliance; Playwright render only on demand for JS-only pages (rate-limited, low priority).

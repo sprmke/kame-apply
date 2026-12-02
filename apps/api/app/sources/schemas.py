@@ -24,9 +24,11 @@ class SourceHealthRead(BaseModel):
     success_count: int
     error_count: int
     jobs_ingested: int
+    paywall_rejections: int
     avg_latency_ms: float | None
     block_signals: int
     terms_note: str
+    meta: dict[str, Any]
 
 
 class TrackSourceRead(BaseModel):
@@ -141,6 +143,9 @@ class SearchAdapterRead(BaseModel):
     terms_url: str
     configured: bool
     countries: list[str]
+    candidate_access: str
+    application_route: str
+    commercial_use: str
 
 
 class SearchQueryRead(BaseModel):

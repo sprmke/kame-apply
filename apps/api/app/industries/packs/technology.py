@@ -103,6 +103,7 @@ TECHNOLOGY = IndustryPack(
         adapters=(
             "greenhouse",
             "lever",
+            "personio",
             "ashby",
             "workable",
             "smartrecruiters",
@@ -113,6 +114,7 @@ TECHNOLOGY = IndustryPack(
             "jobicy",
             "muse",
             "arbeitnow",
+            "weworkremotely",
             "career_jsonld",
             "search_jooble",
             "search_adzuna",

@@ -6,7 +6,8 @@
 
 | Section | E2E | Validation | Docs | Notes |
 | --- | --- | --- | --- | --- |
-| Board list | Done | query | Documented | Score column, one-line titles |
+| Board list | Done | query | Documented | Score column, one-line titles, `?status=` sync |
+| New filter | Done | query | Documented | URL chip, row marker, banner, scoped empty |
 | Drawer / fit | Done | — | Documented | Phase 6 |
 | Triage | Done | enum | Documented | Phase 6 |
 | Risk seal | Done | — | Documented | Phase 7 |
@@ -17,7 +18,7 @@
 
 ## Overview
 
-Job research board: ranked matches, a formatted and collapsible posting, fit requirements with evidence, keyboard triage. The list is a three-column reader: match score, title, company and work mode. The posting is parsed into headings, paragraphs, lists, and tool chips by `JobDescription`; the first two sections show by default and **Read full description** reveals the rest. On mobile the list is a full page; selecting a job opens a full-screen document with a back action and a sticky Shortlist / Tailor / Open / Skip bar. Risk seals and reason quotes from Phase 7. Tailor opens the per-job workbench. **Mark applied** creates (or updates) an application and opens its dossier. Optional `?track=` scopes to one search.
+Job research board: ranked matches, a formatted and collapsible posting, fit requirements with evidence, keyboard triage. The list is a three-column reader: match score, title, company and work mode. The posting is parsed into headings, paragraphs, lists, and tool chips by `JobDescription`; the first two sections show by default and **Read full description** reveals the rest. On mobile the list is a full page; selecting a job opens a full-screen document with a back action and a sticky Shortlist / Tailor / Open / Skip bar. Risk seals and reason quotes from Phase 7. Tailor opens the per-job workbench. **Mark applied** creates (or updates) an application and opens its dossier. Optional `?track=` scopes to one search. Optional `?status=new|shortlisted|applied` seeds the status chips and stays in sync when the chip changes.
 
 Named skills in the posting are highlighted inline and summarized as chips above the description: **in your profile** (brand fill, check), **related** (pencil fill, half mark), and **not in profile** (neutral fill, minus). A **Highlight matches** checkbox turns inline marks off; the chips stay as a stack summary. The preference persists in `localStorage`. The context panel adds a collapsed **How the score is built** disclosure with one bar per `score_components` signal.
 
@@ -31,11 +32,15 @@ Skills in the posting are summarized above the description, with a check for ski
 
 ### Board list
 
-- Header: `Match` over the score column, `Job` over the text column.
-- Row: right-aligned tabular score, then a two-line text block. Title truncates on one line (`title` attribute carries the full text); the second line is company, work mode, and any status marker.
+- Header: `Match` over the score column, `Job` over the text column. Status chips (All, Not reviewed, Shortlisted, Applied) read and write `?status=`. **Not reviewed** means you have not shortlisted, skipped, or applied yet (it is not “found today”).
+- List rows are grouped by `found_at` (when we linked the job to the search): Found today, Found yesterday, then older dates.
+- When `?status=new` and the list has rows, a short banner explains that these are matches waiting for a decision.
+- Row: right-aligned tabular score, then a two-line text block. Title truncates on one line (`title` attribute carries the full text); the second line starts with a **Not reviewed** marker when `status=new`, then company, work mode, and risk.
 - Selected row: `bg-brand-50` with a 2px brand inset on the left edge; the score turns brand-700.
 - Reason chips live in the right panel, not in the list, so repeated signals such as "Title match" do not repeat down the column.
 - The column is `min-w-0` at every breakpoint: verify no horizontal scroll at 375px.
+- Empty **New**: title and body for no new matches, **Find jobs now** (to that search's Matches when `?track=` is set, else Searches), and **View all matches** (clears the status filter).
+- Empty All with `?track=`: **Find jobs now** opens that search's Matches instead of the Searches list.
 
 ### Skill highlights
 
@@ -82,3 +87,9 @@ Skills in the posting are summarized above the description, with a check for ski
 - Context panel order is **Why this match**, then **How you match**, then safety and actions.
 - One primary action per job: **Tailor resume**. Shortlist, Open original, and Skip are secondary.
 - Mobile keeps a sticky action bar (Shortlist, Tailor resume, Skip) above the bottom nav. The list gets bottom padding so the bar never covers the last row.
+
+## Find jobs deep links (2026-11-19)
+
+- Matches **View matches** and the discovery results sheet open `/jobs?track=:id&status=new` when the last run linked new jobs.
+- Today **Review matches** and the top-matches **View all** link use the same New deep link.
+- `apps/web/app/lib/jobs-status.ts` normalizes the query value; unit coverage in `apps/web/tests/jobs-status.test.ts`.

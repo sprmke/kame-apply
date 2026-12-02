@@ -29,6 +29,13 @@ class LeverAdapter:
         layer="ats",
         terms_note="Public postings API; reviewed 2026-11-01.",
         rate_limit_per_minute=20,
+        terms_verified=True,
+        terms_url="https://github.com/lever/postings-api",
+        candidate_access="free_account",
+        application_route="direct",
+        commercial_use="approved",
+        reviewed_at="2026-11-20",
+        evidence_url="https://github.com/lever/postings-api",
     )
 
     def __init__(self, *, fixture_dir: Path | None = None, eu: bool = False):

@@ -1040,6 +1040,10 @@ export type BoardJobRead = {
      */
     eligibility: string;
     /**
+     * Found At
+     */
+    found_at?: string | null;
+    /**
      * Id
      */
     id: string;
@@ -7295,6 +7299,18 @@ export type ScoreResultRead = {
  */
 export type SearchAdapterRead = {
     /**
+     * Application Route
+     */
+    application_route: string;
+    /**
+     * Candidate Access
+     */
+    candidate_access: string;
+    /**
+     * Commercial Use
+     */
+    commercial_use: string;
+    /**
      * Configured
      */
     configured: boolean;
@@ -8194,9 +8210,19 @@ export type SourceHealthRead = {
      */
     last_success_at: string | null;
     /**
+     * Meta
+     */
+    meta: {
+        [key: string]: unknown;
+    };
+    /**
      * Name
      */
     name: string;
+    /**
+     * Paywall Rejections
+     */
+    paywall_rejections: number;
     /**
      * Success Count
      */
@@ -11952,6 +11978,46 @@ export type GetDiscoveryRunApiV1DiscoveryRunsRunIdGetResponses = {
 };
 
 export type GetDiscoveryRunApiV1DiscoveryRunsRunIdGetResponse = GetDiscoveryRunApiV1DiscoveryRunsRunIdGetResponses[keyof GetDiscoveryRunApiV1DiscoveryRunsRunIdGetResponses];
+
+export type CancelDiscoveryRunApiV1DiscoveryRunsRunIdCancelPostData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Workspace-Id
+         */
+        'x-workspace-id'?: string | null;
+        /**
+         * Authorization
+         */
+        authorization?: string | null;
+    };
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/discovery-runs/{run_id}/cancel';
+};
+
+export type CancelDiscoveryRunApiV1DiscoveryRunsRunIdCancelPostErrors = {
+    /**
+     * Default Response
+     */
+    default: ErrorEnvelope;
+};
+
+export type CancelDiscoveryRunApiV1DiscoveryRunsRunIdCancelPostError = CancelDiscoveryRunApiV1DiscoveryRunsRunIdCancelPostErrors[keyof CancelDiscoveryRunApiV1DiscoveryRunsRunIdCancelPostErrors];
+
+export type CancelDiscoveryRunApiV1DiscoveryRunsRunIdCancelPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: DiscoveryRunRead;
+};
+
+export type CancelDiscoveryRunApiV1DiscoveryRunsRunIdCancelPostResponse = CancelDiscoveryRunApiV1DiscoveryRunsRunIdCancelPostResponses[keyof CancelDiscoveryRunApiV1DiscoveryRunsRunIdCancelPostResponses];
 
 export type DiscoveryEventsApiV1DiscoveryRunsRunIdEventsGetData = {
     body?: never;

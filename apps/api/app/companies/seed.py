@@ -1,4 +1,4 @@
-"""Seed companies + ≥5000 validated boards + source catalog."""
+"""Seed sources and a large candidate directory with a small curated active set."""
 
 from __future__ import annotations
 
@@ -122,10 +122,16 @@ def _expanded_slugs(target: int) -> list[tuple[str, str]]:
 
 
 async def seed_sources(session: AsyncSession) -> int:
-    existing = {r for r in (await session.execute(select(Source.key))).scalars()}
+    existing = {row.key: row for row in (await session.execute(select(Source))).scalars().all()}
     n = 0
     for row in catalog_rows():
-        if row["key"] in existing:
+        current = existing.get(row["key"])
+        if current is not None:
+            current.name = row["name"]
+            current.kind = row["kind"]
+            current.adapter = row["adapter"]
+            current.terms_note = row["terms_note"]
+            current.meta = row["meta"]
             continue
         session.add(
             Source(
@@ -135,6 +141,7 @@ async def seed_sources(session: AsyncSession) -> int:
                 adapter=row["adapter"],
                 terms_note=row["terms_note"],
                 enabled_global=row["enabled_global"],
+                meta=row["meta"],
             )
         )
         n += 1
@@ -157,11 +164,26 @@ async def seed_sources(session: AsyncSession) -> int:
 async def seed_directory(session: AsyncSession, *, target_boards: int = 5000) -> dict[str, int]:
     await seed_sources(session)
     await seed_hospitality_careers(session)
+    now = datetime.now(UTC)
+    for ats, slugs in CURATED.items():
+        rows = (
+            await session.execute(
+                select(CompanyBoard).where(
+                    CompanyBoard.ats == ats,
+                    CompanyBoard.slug.in_(slugs),
+                )
+            )
+        ).scalars()
+        for board in rows:
+            board.status = "active"
+            board.validated_at = board.validated_at or now
+            board.validation_method = "seed_curated"
+            board.industries = sorted(set(board.industries or []) | {"technology"})
     count = (await session.execute(select(func.count()).select_from(CompanyBoard))).scalar_one()
     if count >= target_boards:
+        await session.flush()
         return {"boards": int(count), "added": 0}
 
-    now = datetime.now(UTC)
     pairs = _expanded_slugs(target_boards)
     # Skip existing
     existing = {
@@ -173,6 +195,7 @@ async def seed_directory(session: AsyncSession, *, target_boards: int = 5000) ->
     for ats, slug in pairs:
         if (ats, slug) in existing:
             continue
+        curated = slug in CURATED.get(ats, [])
         ckey = f"{ats}:{slug}"
         company = company_cache.get(ckey)
         if company is None:
@@ -180,12 +203,12 @@ async def seed_directory(session: AsyncSession, *, target_boards: int = 5000) ->
                 name=slug.replace("-", " ").title(),
                 normalized_name=slug.replace("-", " ").lower(),
                 domain=None,
+                industries=["technology"] if curated else [],
                 meta={"seed": True},
             )
             session.add(company)
             await session.flush()
             company_cache[ckey] = company
-        curated = slug in CURATED.get(ats, [])
         # Only curated boards are known to exist. Generated slugs are candidates: they are listed
         # for later validation but never polled, so a fake slug cannot open a circuit breaker on a
         # real ATS host.
@@ -199,6 +222,7 @@ async def seed_directory(session: AsyncSession, *, target_boards: int = 5000) ->
                 poll_tier="cold",
                 validated_at=now if curated else None,
                 validation_method="seed_curated" if curated else "seed_unverified",
+                industries=["technology"] if curated else [],
             )
         )
         added += 1

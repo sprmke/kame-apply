@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<workzag-jobs>
+  <position>
+    <id>4103</id>
+    <subcompany>Harbor Hotel</subcompany>
+    <office>Manila, Philippines</office>
+    <department>Kitchen</department>
+    <name>Sous Chef</name>
+    <jobDescriptions>
+      <jobDescription>
+        <name>Your responsibilities</name>
+        <value><![CDATA[<p>Lead dinner service and maintain HACCP standards.</p>]]></value>
+      </jobDescription>
+    </jobDescriptions>
+    <employmentType>permanent</employmentType>
+    <schedule>full-time</schedule>
+    <createdAt>2026-11-18T08:00:00Z</createdAt>
+  </position>
+</workzag-jobs>

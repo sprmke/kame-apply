@@ -139,6 +139,63 @@ def _jobstreet_url(country: str) -> str | None:
     return hosts.get(country)
 
 
+def _regional_guides(country: str, q: str, loc: str) -> list[dict[str, str]]:
+    guides: list[dict[str, str]] = []
+    if country == "PH":
+        guides.extend(
+            [
+                {
+                    "provider": "philjobnet",
+                    "label": "PhilJobNet",
+                    "url": "https://philjobnet.gov.ph/job-vacancies/",
+                    "note": "Search the official Philippine job portal, then save a listing or its company career site.",
+                },
+                {
+                    "provider": "dmw",
+                    "label": "DMW approved jobs",
+                    "url": "https://dmw.gov.ph/pegpb-services",
+                    "note": "Check official overseas job orders and licensed agencies before applying.",
+                },
+                {
+                    "provider": "kalibrr",
+                    "label": "Kalibrr",
+                    "url": f"https://www.kalibrr.com/job-board/te/{q.replace(' ', '-')}",
+                    "note": "Open the public search, set an alert if offered, or save a listing with the extension.",
+                },
+            ]
+        )
+    if country in {"PH", "ID", "SG", "MY", "VN"}:
+        guides.append(
+            {
+                "provider": "glints",
+                "label": "Glints",
+                "url": f"https://glints.com/opportunities/jobs/explore?{urlencode({'keyword': q, 'locationName': loc})}",
+                "note": "Open the public search and save listings or alerts from your own account.",
+            }
+        )
+    if country in {"HK", "TH"}:
+        host = "hk.jobsdb.com" if country == "HK" else "th.jobsdb.com"
+        guides.append(
+            {
+                "provider": "jobsdb",
+                "label": "JobsDB",
+                "url": f"https://{host}/jobs?{urlencode({'q': q, 'where': loc})}",
+                "note": "Save the search and forward its alerts to Kame.",
+            }
+        )
+    if country in {"AU", "NZ"}:
+        host = "www.seek.com.au" if country == "AU" else "www.seek.co.nz"
+        guides.append(
+            {
+                "provider": "seek",
+                "label": "SEEK",
+                "url": f"https://{host}/{q.replace(' ', '-')}-jobs/in-{loc.replace(' ', '-')}",
+                "note": "Save the search and forward its alerts to Kame.",
+            }
+        )
+    return guides
+
+
 def alerts_guide(
     *, industry: str, country: str, keywords: str, location: str
 ) -> list[dict[str, str]]:
@@ -191,6 +248,10 @@ def alerts_guide(
                 "note": "Set an alert in your own account, then forward it to your Kame address.",
             }
         )
+    existing = {item["provider"] for item in out}
+    out.extend(
+        item for item in _regional_guides(country, q, loc) if item["provider"] not in existing
+    )
     return out
 
 

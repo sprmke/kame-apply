@@ -2,13 +2,34 @@
 import { needsYouApiV1NeedsYouGet } from "@kame/api-client";
 import { FnButton, FnToaster } from "@kame/ui";
 import { useQuery } from "@tanstack/vue-query";
+import { useDiscoveryStore } from "~/stores/discovery";
 import { useWorkspaceStore } from "~/stores/workspace";
 
 const { t } = useI18n();
 useTheme();
+const apiError = useApiError();
 const paletteOpen = ref(false);
 const createOpen = ref(false);
 const ws = useWorkspaceStore();
+const discovery = useDiscoveryStore();
+
+onMounted(() => {
+  void discovery.restoreFromStorage();
+});
+
+function reviewDiscoveryNew() {
+  discovery.closeModal();
+  if (discovery.trackId) void navigateTo(`/jobs?track=${discovery.trackId}&status=new`);
+}
+
+function viewDiscoveryAll() {
+  discovery.closeModal();
+  if (discovery.trackId) void navigateTo(`/jobs?track=${discovery.trackId}`);
+}
+
+function findDiscoveryAgain() {
+  void discovery.start(apiError);
+}
 
 const needsQuery = useQuery({
   queryKey: computed(() => ["needs-you-count", ws.currentId]),
@@ -67,6 +88,7 @@ const needsYou = computed(() => needsQuery.data.value ?? 0);
           <ProfileMenu />
         </div>
       </header>
+      <DiscoveryStatusBar />
       <main
         id="main"
         tabindex="-1"
@@ -76,6 +98,20 @@ const needsYou = computed(() => needsQuery.data.value ?? 0);
       </main>
     </div>
     <MobileBar :needs-you="needsYou" />
+    <DiscoveryRunSheet
+      v-if="discovery.trackId"
+      v-model:open="discovery.modalOpen"
+      :track-id="discovery.trackId"
+      :phase="discovery.phase"
+      :progress="discovery.progress"
+      :seconds="discovery.seconds"
+      :new-count="discovery.newCount"
+      :error-message="discovery.errorMessage"
+      @review-new="reviewDiscoveryNew"
+      @view-all="viewDiscoveryAll"
+      @find-again="findDiscoveryAgain"
+      @stop="discovery.stop()"
+    />
     <CommandPalette v-model:open="paletteOpen" @create-workspace="createOpen = true" />
     <CreateWorkspaceDialog v-model:open="createOpen" />
     <FnToaster :dismiss-label="t('common.dismiss')" />

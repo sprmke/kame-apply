@@ -377,7 +377,6 @@ function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
 
     <FnDialog
       v-model:open="open"
-      variant="sheet"
       :title="t('searches.newTitle')"
       :description="t('searches.newIntro')"
       :close-label="t('common.close')"

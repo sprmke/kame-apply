@@ -23,6 +23,13 @@ class RecruiteeAdapter:
         name="Recruitee",
         layer="ats",
         terms_note="Public offers API; reviewed 2026-11-01.",
+        terms_verified=True,
+        terms_url="https://support.recruitee.com/en/articles/1066279-api-documentation",
+        candidate_access="free_account",
+        application_route="direct",
+        commercial_use="approved",
+        reviewed_at="2026-11-20",
+        evidence_url="https://support.recruitee.com/en/articles/1066279-api-documentation",
     )
 
     def __init__(self, *, fixture_dir: Path | None = None):

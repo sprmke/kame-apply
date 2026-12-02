@@ -51,6 +51,11 @@ class JoobleSearchAdapter:
         rate_limit_per_minute=10,
         terms_verified=False,
         terms_url="https://help.jooble.org/en/support/solutions/articles/60001448238-rest-api-documentation",
+        candidate_access="free",
+        application_route="aggregator_redirect",
+        commercial_use="approved",
+        reviewed_at="2026-11-20",
+        evidence_url="https://help.jooble.org/en/support/solutions/articles/60001448238-rest-api-documentation",
     )
 
     def __init__(

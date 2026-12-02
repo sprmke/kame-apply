@@ -63,9 +63,12 @@ def assess_links(
     if skip_network:
         return out
 
-    from app.core.ssrf import is_safe_outbound_url
+    from app.core.errors import AppError
+    from app.core.ssrf import resolve_public_http_url
 
-    if not is_safe_outbound_url(apply_url):
+    try:
+        resolve_public_http_url(apply_url)
+    except AppError:
         out.partial = True
         out.score_delta += 20
         out.reasons.append(
@@ -85,7 +88,9 @@ def assess_links(
         current = apply_url
         with httpx.Client(timeout=4.0, follow_redirects=False) as client:
             for _ in range(5):
-                if not is_safe_outbound_url(current):
+                try:
+                    safe = resolve_public_http_url(current)
+                except AppError:
                     out.partial = True
                     out.score_delta += 20
                     out.reasons.append(
@@ -97,14 +102,20 @@ def assess_links(
                         }
                     )
                     return out
-                r = client.head(current)
+                r = client.request(
+                    "HEAD",
+                    safe.request_url,
+                    headers={"Host": safe.host},
+                    extensions={"sni_hostname": safe.host},
+                    follow_redirects=False,
+                )
                 if r.is_redirect:
                     nxt = r.headers.get("location")
                     if not nxt:
                         break
                     current = str(httpx.URL(current).join(nxt))
                     continue
-                current = str(r.url)
+                # r.url contains the pinned IP; retain the logical public URL.
                 break
             out.final_url = current
             final_host = (urlparse(out.final_url).hostname or "").lower()

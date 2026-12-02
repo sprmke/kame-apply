@@ -52,6 +52,10 @@ def detect_provider(sender: str, subject: str) -> str:
         return "indeed"
     if "jobstreet" in blob or "seek.com" in blob or "@seek." in blob:
         return "jobstreet"
+    if "jobsdb" in blob:
+        return "jobsdb"
+    if "glints" in blob:
+        return "glints"
     if "glassdoor" in blob:
         return "glassdoor"
     if "kalibrr" in blob:
@@ -269,6 +273,36 @@ def _parse_kalibrr(html: str, _text: str) -> list[ParsedJob]:
     return _dedupe(jobs)
 
 
+def _parse_regional(
+    html: str, text: str, *, provider: str, domains: tuple[str, ...]
+) -> list[ParsedJob]:
+    jobs: list[ParsedJob] = []
+    title = text.split("\n")[0][:120] if text else f"{provider.title()} job"
+    for url in _links(html):
+        host = (urlparse(unwrap_tracking_url(url)).hostname or "").lower()
+        if not any(host == domain or host.endswith(f".{domain}") for domain in domains):
+            continue
+        job = _job_from_parts(
+            title=title,
+            company="Unknown",
+            location="",
+            url=url,
+            provider=provider,
+            confidence=0.6,
+        )
+        if job:
+            jobs.append(job)
+    return _dedupe(jobs)
+
+
+def _parse_jobsdb(html: str, text: str) -> list[ParsedJob]:
+    return _parse_regional(html, text, provider="jobsdb", domains=("jobsdb.com",))
+
+
+def _parse_glints(html: str, text: str) -> list[ParsedJob]:
+    return _parse_regional(html, text, provider="glints", domains=("glints.com",))
+
+
 def _parse_google_alerts(html: str, text: str) -> list[ParsedJob]:
     jobs: list[ParsedJob] = []
     for u in _links(html):
@@ -340,6 +374,8 @@ _PARSERS = {
     "jobstreet": _parse_jobstreet,
     "glassdoor": _parse_glassdoor,
     "kalibrr": _parse_kalibrr,
+    "jobsdb": _parse_jobsdb,
+    "glints": _parse_glints,
     "google_alerts": _parse_google_alerts,
     "generic": _parse_generic,
 }

@@ -404,7 +404,17 @@ HOSPITALITY = IndustryPack(
     # Answer-bank keys arrive with IND-6. The pack hides tech-only keys now.
     answer_keys=AnswerKeyPlan(hide=("github_url",)),
     sources=SourcePlan(
-        adapters=("career_jsonld", "search_jooble", "search_adzuna"),
+        # Jooble/Adzuna carry local kitchen roles. Remotive/Jobicy are free remote feeds
+        # so a kitchen search still checks something when ATS boards are tech-only.
+        adapters=(
+            "career_jsonld",
+            "personio",
+            "search_jooble",
+            "search_adzuna",
+            "remotive",
+            "jobicy",
+            "weworkremotely",
+        ),
         query_templates=(
             "{title} {location}",
             "commis chef {location}",

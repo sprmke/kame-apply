@@ -23,6 +23,13 @@ class HimalayasAdapter:
         layer="board",
         terms_note="Public search API; reviewed 2026-11-01.",
         countries=("REMOTE",),
+        terms_verified=True,
+        terms_url="https://himalayas.app/jobs/api",
+        candidate_access="free",
+        application_route="aggregator_redirect",
+        commercial_use="approved",
+        reviewed_at="2026-11-20",
+        evidence_url="https://himalayas.app/jobs/api",
     )
 
     def __init__(self, *, fixture_dir: Path | None = None):

@@ -2,7 +2,7 @@
 """Company board directory refresh.
 
 Usage:
-  # Seed ≥5000 validated boards (local / CI)
+  # Seed a candidate directory plus the curated active boards (local / CI)
   uv run python scripts/sources/refresh_directory.py --seed
 
   # Common Crawl CDX import (batched, resumable): pass a CDX JSONL of ATS URLs
@@ -18,7 +18,6 @@ import asyncio
 import json
 import os
 import sys
-from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -56,7 +55,6 @@ async def run_cdx(path: Path, *, limit: int = 10_000) -> None:
     engine = create_async_engine(_owner_url())
     factory = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     added = 0
-    now = datetime.now(UTC)
     async with factory() as session:
         with path.open() as f:
             for line in f:
@@ -93,10 +91,9 @@ async def run_cdx(path: Path, *, limit: int = 10_000) -> None:
                         ats=detected.ats,
                         slug=detected.slug,
                         url=detected.url,
-                        status="active",
+                        status="candidate",
                         poll_tier="cold",
-                        validated_at=now,
-                        validation_method="cdx",
+                        validation_method="cdx_unverified",
                     )
                 )
                 added += 1

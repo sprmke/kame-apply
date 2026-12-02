@@ -43,6 +43,7 @@ class Source(Base):
     success_count: Mapped[int] = mapped_column(Integer, server_default="0")
     error_count: Mapped[int] = mapped_column(Integer, server_default="0")
     jobs_ingested: Mapped[int] = mapped_column(Integer, server_default="0")
+    paywall_rejections: Mapped[int] = mapped_column(Integer, server_default="0")
     avg_latency_ms: Mapped[float | None] = mapped_column(Float)
     block_signals: Mapped[int] = mapped_column(Integer, server_default="0")
     meta: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}")

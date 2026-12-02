@@ -23,6 +23,13 @@ class WorkableAdapter:
         name="Workable",
         layer="ats",
         terms_note="Public widget API; reviewed 2026-11-01.",
+        terms_verified=True,
+        terms_url="https://help.workable.com/hc/en-us/articles/115013356548-Using-the-Workable-widget",
+        candidate_access="free_account",
+        application_route="direct",
+        commercial_use="approved",
+        reviewed_at="2026-11-20",
+        evidence_url="https://help.workable.com/hc/en-us/articles/115013356548-Using-the-Workable-widget",
     )
 
     def __init__(self, *, fixture_dir: Path | None = None):

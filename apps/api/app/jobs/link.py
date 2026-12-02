@@ -37,10 +37,11 @@ def rule_match(job: Job, structured: dict[str, Any]) -> bool:
             if not ok:
                 return False
     if c.skills and c.skills.must:
-        blob = (job.description_text or "").lower()
-        for sk in c.skills.must:
-            if sk.lower() not in blob and sk.lower() not in title_blob:
-                return False
+        # Linking is a coarse gate before scoring. Requiring every must-skill
+        # (often a long profile dump) zeroed out whole runs; need any one hit.
+        blob = f"{job.description_text or ''} {title_blob}".lower()
+        if not any(sk.lower() in blob for sk in c.skills.must):
+            return False
     if c.work_modes and job.work_mode and job.work_mode not in c.work_modes:
         if job.work_mode == "remote" and "remote" not in set(c.work_modes):
             return False

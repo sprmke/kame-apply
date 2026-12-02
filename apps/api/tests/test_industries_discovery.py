@@ -164,6 +164,34 @@ async def test_search_adapter_fixtures_yield_jobs():
     assert adzuna_jobs[0].company_name == "Riverside Kitchen"
 
 
+async def test_personio_and_weworkremotely_fixtures_yield_free_jobs():
+    personio = get_adapter("personio", fixture_dir=FIXTURES / "personio")
+    personio_jobs = [job async for job in personio.discover({"slug": "acme"})]
+    assert personio_jobs
+    assert personio_jobs[0].ats == "personio"
+    assert personio_jobs[0].apply_url.startswith("https://acme.jobs.personio.com/job/")
+    assert personio.meta.candidate_usable
+    assert personio.meta.auto_enabled
+
+    wwr = get_adapter("weworkremotely", fixture_dir=FIXTURES / "weworkremotely")
+    wwr_jobs = [job async for job in wwr.discover({})]
+    assert wwr_jobs
+    assert wwr_jobs[0].remote is True
+    assert wwr_jobs[0].raw["attribution"] == "We Work Remotely"
+    assert wwr.meta.candidate_usable
+    assert wwr.meta.auto_enabled
+
+
+def test_automatic_catalog_has_reviewed_candidate_access():
+    from app.sources.catalog import catalog_rows
+
+    for row in catalog_rows():
+        if not row["enabled_global"]:
+            continue
+        assert row["meta"]["candidate_access"] in {"free", "free_account"}, row["key"]
+        assert row["meta"]["commercial_use"] == "approved", row["key"]
+
+
 async def test_jooble_uses_the_regional_domain_and_key(monkeypatch):
     import kame_core.sources.adapters.search_jooble as jooble_module
 
@@ -247,6 +275,27 @@ async def test_query_cache_round_trip_and_expiry():
     await engine.dispose()
 
 
+async def test_source_refresh_preserves_operator_disable():
+    from sqlalchemy import select
+
+    from app.companies.seed import seed_sources
+    from app.sources.models import Source
+
+    engine = create_async_engine(TEST_OWNER_URL)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    async with factory() as session:
+        await seed_sources(session)
+        source = (
+            await session.execute(select(Source).where(Source.key == "weworkremotely"))
+        ).scalar_one()
+        source.enabled_global = False
+        await session.flush()
+        await seed_sources(session)
+        assert source.enabled_global is False
+        await session.rollback()
+    await engine.dispose()
+
+
 async def test_where_and_coverage_and_alert_guides(env):  # noqa: F811
     c, _ = env
     me = await signup(c)
@@ -303,6 +352,19 @@ async def test_where_and_coverage_and_alert_guides(env):  # noqa: F811
     providers = {item["provider"] for item in guides.json()}
     assert {"indeed", "linkedin", "culinary_agents"} <= providers
 
+    ph_guides = await c.get(
+        "/api/v1/sources/alerts/guide",
+        params={
+            "industry": "hospitality",
+            "country": "PH",
+            "q": "Chef",
+            "location": "Manila",
+        },
+        headers=h,
+    )
+    ph_providers = {item["provider"] for item in ph_guides.json()}
+    assert {"philjobnet", "dmw", "kalibrr", "glints", "jobstreet"} <= ph_providers
+
 
 def test_provider_errors_never_keep_api_keys():
     import httpx
@@ -354,8 +416,8 @@ async def test_hospitality_track_default_sources_are_limited_to_the_pack(env):  
     assert rows.status_code == 200
     keys = {row["source_key"] for row in rows.json()}
     assert "greenhouse" not in keys
-    assert "remotive" not in keys
-    assert {"search_jooble", "search_adzuna", "career_jsonld"} <= keys
+    assert {"search_jooble", "career_jsonld", "personio", "weworkremotely"} <= keys
+    assert "search_adzuna" not in keys
 
 
 async def test_hospitality_search_run_ingests_and_links_chef_jobs(env, tmp_path):  # noqa: F811

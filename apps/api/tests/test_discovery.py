@@ -262,11 +262,35 @@ async def test_directory_seed_and_discover_with_fixtures(env_disc):
         health = await c.get("/api/v1/sources/health", headers=h)
         assert health.status_code == 200
         assert len(health.json()) >= 10
+        assert all("paywall_rejections" in source for source in health.json())
         stats = await c.get("/api/v1/sources/directory/stats", headers=h)
         assert stats.status_code == 200
         # Only curated boards are validated and polled; generated slugs are candidates.
         assert stats.json()["boards_active"] >= 30
         assert stats.json()["boards_active"] + stats.json()["boards_candidate"] >= 5000
+        # User confirmation promotes an existing candidate and gives it priority over cold seed
+        # boards, so learned sources are not starved by the per-run board limit.
+        company_id = uuid.uuid4()
+        engine = create_async_engine(TEST_OWNER_URL)
+        async with engine.begin() as conn:
+            await conn.execute(
+                text(
+                    "INSERT INTO companies (id, name, normalized_name) "
+                    "VALUES (:id, 'Newco Phase5', 'newco phase5')"
+                ),
+                {"id": company_id},
+            )
+            await conn.execute(
+                text(
+                    "INSERT INTO company_boards "
+                    "(company_id, ats, slug, url, status, poll_tier, validation_method) "
+                    "VALUES (:company_id, 'greenhouse', 'newco-phase5', "
+                    "'https://boards.greenhouse.io/newco-phase5', "
+                    "'candidate', 'cold', 'seed_unverified')"
+                ),
+                {"company_id": company_id},
+            )
+        await engine.dispose()
         add = await c.post(
             "/api/v1/sources/careers",
             json={"url": "https://boards.greenhouse.io/newco-phase5"},
@@ -274,6 +298,16 @@ async def test_directory_seed_and_discover_with_fixtures(env_disc):
         )
         assert add.status_code == 201
         assert add.json()["ats"] == "greenhouse"
+        assert add.json()["status"] == "active"
+        assert add.json()["validation_method"] == "user_supported"
+        engine = create_async_engine(TEST_OWNER_URL)
+        factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+        async with factory() as session:
+            from app.sources.discover import _boards_for_run
+
+            selected = await _boards_for_run(session, limit=1)
+            assert selected[0].slug == "newco-phase5"
+        await engine.dispose()
         career = await c.post(
             "/api/v1/sources/careers",
             json={"url": "https://www.example.com/careers"},
@@ -281,6 +315,26 @@ async def test_directory_seed_and_discover_with_fixtures(env_disc):
         )
         assert career.status_code == 201, career.text
         assert career.json()["ats"] == "career_jsonld"
+        unsupported = await c.post(
+            "/api/v1/sources/careers",
+            json={"url": "https://acme.wd5.myworkdayjobs.com/en-US/careers"},
+            headers=h,
+        )
+        assert unsupported.status_code == 201, unsupported.text
+        assert unsupported.json()["ats"] == "workday"
+        assert unsupported.json()["status"] == "candidate"
+        private = await c.post(
+            "/api/v1/sources/careers",
+            json={"url": "http://127.0.0.1/careers"},
+            headers=h,
+        )
+        assert private.status_code == 422
+        disguised_private = await c.post(
+            "/api/v1/sources/careers",
+            json={"url": "https://boards.greenhouse.io@127.0.0.1/acme"},
+            headers=h,
+        )
+        assert disguised_private.status_code == 422
         sources = await c.get(f"/api/v1/tracks/{track_id}/sources", headers=h)
         assert sources.status_code == 200
         assert len(sources.json()) >= 1

@@ -23,6 +23,13 @@ class RemotiveAdapter:
         layer="board",
         terms_note="Public API; attribution required; no republish. Reviewed 2026-11-01.",
         countries=("REMOTE",),
+        terms_verified=True,
+        terms_url="https://remotive.com/api/remote-jobs",
+        candidate_access="free",
+        application_route="aggregator_redirect",
+        commercial_use="approved",
+        reviewed_at="2026-11-20",
+        evidence_url="https://remotive.com/api/remote-jobs",
     )
 
     def __init__(self, *, fixture_dir: Path | None = None):
