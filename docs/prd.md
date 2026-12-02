@@ -86,6 +86,8 @@ Criteria dimensions (all optional): job titles + synonyms; occupation codes (ESC
 
 - Pulls from many sources per Track on a schedule (F10): company ATS APIs (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio, Workday public job endpoints, and others), job-board APIs (Adzuna, Jooble, Careerjet, USAJobs, Remotive, Remote OK, Himalayas, Arbeitnow, HN "Who is hiring", etc.), RSS feeds, schema.org `JobPosting` data on company career pages, email job alerts the user forwards, and jobs clipped with the browser extension.
 - **Company directory**: continuously grows a list of companies and their ATS boards (discovered from Common Crawl, posting links, and user clips), so coverage grows without scraping gated sites.
+- **Free for the candidate**: automatic discovery only enables sources where viewing the listing and starting a legitimate application does not require a paid membership or subscription. Prefer the employer's own application page. If an aggregator leads to a candidate paywall, exclude that route and keep the job only when a free direct or alternative source exists.
+- **Source diversity**: coverage is measured by unique employers, countries, direct-apply share, and source concentration. A large result count from one aggregator is not treated as broad coverage.
 - Normalizes, deduplicates across sources (same job on 5 boards becomes 1 job with 5 links), detects reposts, and expires closed jobs.
 - Full source catalog and per-country coverage: [`research/02`](./research/02-job-discovery-and-site-access.md).
 

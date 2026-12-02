@@ -29,10 +29,10 @@ Every job keeps links to **all** places it was seen; the canonical apply URL pre
 | Workable | `GET apply.workable.com/api/v1/widget/accounts/{slug}` | Proven. |
 | SmartRecruiters | `GET api.smartrecruiters.com/v1/companies/{id}/postings` | Official public Posting API. |
 | Recruitee | `GET {slug}.recruitee.com/api/offers/` | Public careers API. |
-| Personio | `GET {slug}.jobs.personio.de/xml` (also `.com`) | XML feed, strong in EU. |
-| Workday | `POST {tenant}.wd{N}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/jobs` | JSON endpoint behind Workday's public career sites. Not an official API: parse defensively, keep low volume, back off on errors. Huge enterprise coverage. |
-| BambooHR | `GET {slug}.bamboohr.com/careers/list` | JSON list, verify per tenant. |
-| Breezy HR | `GET {slug}.breezy.hr/json` | Verify per tenant. |
+| Personio | `GET {slug}.jobs.personio.de/xml` (also `.com`) | Documented public XML career-site feed; shipped. |
+| Workday | Public career pages | URL detection and user clips only. The CXS endpoint is not documented as a general public API, so no dedicated automatic adapter ships. |
+| BambooHR | Public career pages | The documented ATS API requires employer authentication. URL detection and user clips only. |
+| Breezy HR | Public career pages | No documented unrestricted public feed found. URL detection and user clips only. |
 | Teamtailor, JazzHR, Rippling, Pinpoint, Dover, Gem, Jobvite, iCIMS, Taleo, SuccessFactors | Career pages | Use Layer 3 (JSON-LD/sitemap) via a generic adapter; add dedicated adapters only when volume justifies it. |
 
 #### The company directory (how coverage grows by itself)
@@ -51,17 +51,33 @@ Directory data (company name, domain, ATS, slug, size/industry when known) is **
 
 | Source | Access | Coverage | Notes |
 | --- | --- | --- | --- |
-| Adzuna API | Free developer key | ~20 countries (US, UK, AU, CA, DE, FR, IN, NZ, SG, ZA, BR, NL, PL, ...) | Salary data and histograms (also good for salary insights). |
+| Adzuna API | Evaluation key; commercial licence required after evaluation | ~20 countries (US, UK, AU, CA, DE, FR, IN, NZ, SG, ZA, BR, NL, PL, ...) | Implemented but disabled automatically while commercial use is evaluation-only. |
 | Jooble API | Free key on request | ~70 countries incl. PH | Aggregator; dedupe heavily. |
 | Careerjet API | Free affiliate key | ~90 countries incl. PH | Aggregator; requires user IP/agent params per their terms. |
 | USAJobs | Free key | US federal | |
 | Reed (UK) | Free key | UK | |
 | The Muse | Public API | US-heavy | |
-| Remotive, Remote OK, Himalayas, Arbeitnow, Jobicy, We Work Remotely (RSS), Working Nomads | Public JSON/RSS | Remote | Proven in kame-hunt (most); attribution and no-republish terms respected. |
+| Remotive, Remote OK, Himalayas, Arbeitnow, Jobicy, We Work Remotely (RSS) | Public JSON/RSS | Remote | Shipped with reviewed candidate access; WWR attribution and link back are preserved. Working Nomads remains a reviewed-source candidate. |
 | HN "Who is hiring" | Algolia HN API | Startups | Monthly thread parsing (LLM-assisted extraction). |
 | Regional boards with RSS/APIs | Varies | Per country | Added through the source-adapter skill as demand appears. |
 
 Not available as free APIs: LinkedIn, Indeed (publisher API closed), Glassdoor, JobStreet/SEEK (partner-only), ZipRecruiter (partner). These are covered by Layers 4–6.
+
+Candidate-subscription sources are not coverage: FlexJobs and JobLeads are rejected when they are the only application route. Their official membership documentation was reviewed on 2026-11-20. A duplicate may remain only when another free direct route exists.
+
+#### Philippines and Asia additions reviewed 2026-11-20
+
+| Source | Candidate access | Compliant Kame path | Notes |
+| --- | --- | --- | --- |
+| PhilJobNet | Free account; public browsing | Evaluate a polite public-page adapter; expose public search immediately | Official DOLE/BLE portal. Only accredited employers may post. Strong candidate for local and hospitality roles. |
+| DMW government-to-government vacancies | Free public information | Public search link and targeted career-page monitoring | Use for legitimate overseas openings and agency verification, not as a generic scraper. |
+| Kalibrr | Free for jobseekers | Alerts when available, extension clip, user-opened search | Philippines-focused. Do not automate a logged-in account. |
+| Glints | Free account to apply | Alerts, extension clip, user-opened search | Useful across Southeast Asia, especially Indonesia and Singapore. Treat logged-in pages as user-session only. |
+| JobStreet / JobsDB / SEEK | Free candidate path; partner API access is restricted | Email alerts, extension clip, user-opened public search | SEEK's API requires partner approval and is aimed at recruitment-software integrations. No server-side logged-in scraping. |
+| LinkedIn | Free candidate path; job APIs are approved-partner products | Email alerts, extension clip, user-opened public search | The public Job Posting API is not a general job-search API and requires approval. |
+| Indeed | Free candidate path; current APIs are partner/employer integrations | Email alerts, extension clip, user-opened public search | Do not treat employer posting APIs as a general search feed. |
+
+Official references: [PhilJobNet](https://philjobnet.gov.ph/), [PhilJobNet vacancies](https://philjobnet.gov.ph/job-vacancies/), [DMW PEGPB services](https://dmw.gov.ph/pegpb-services), [SEEK developer access](https://developer.seek.com/introduction), [LinkedIn Job Posting API](https://learn.microsoft.com/en-us/linkedin/talent/job-postings/api/overview), [Indeed partner docs](https://docs.indeed.com/), [Glints jobseeker help](https://help.glints.com/hc/en-us/articles/4409619380761-Apply-a-Job-on-the-Glints-Website).
 
 ### Layer 3: Company career pages (generic adapter)
 
@@ -96,6 +112,18 @@ Guardrails: workspace owner must opt in and acknowledge the site's terms; max fr
 
 - **Role coverage is unlimited.** Tracks accept any occupation: free text + ESCO (multilingual) + O*NET codes, so nurses, welders, chefs, lawyers, and engineers are all first-class. Criteria fields are role-agnostic.
 - **Geographic coverage depends on sources.** We keep a `country_source_registry` showing, per country, which sources cover it and how well. The UI tells the user plainly when their country is thinly covered and suggests Layer 4/5 (alerts + clipper) for local boards. New regional adapters follow the `source-adapter` skill.
+- **There is no safe or honest "scrape the entire internet" switch.** The practical equivalent is broad direct-employer coverage: more ATS families, public career-page sitemaps and JSON-LD, a growing company directory, approved APIs and feeds, forwarded alerts, and user-session clips. Search engines and Common Crawl help discover employer pages; they are not substitutes for source terms or robots rules.
+- **Coverage must be diverse, not merely large.** Report unique employers, countries, direct-employer links, candidate-free links, freshness, and the share contributed by the largest source. A run dominated by one source remains partial coverage even if it returns many rows.
+
+### 4.1 Candidate-free source rule
+
+Discovery cost to Kame and application cost to the candidate are different. A source may require an operator API key and still be free for the candidate. The admission rule is about the candidate:
+
+1. Before enabling an adapter, record whether listing access and application start are `free`, `free_account`, `paid`, or `unknown`, with an official reference and review date.
+2. `paid` and `unknown` sources do not run automatically. No source is enabled merely because it returns many jobs.
+3. Resolve aggregator redirects safely and prefer an employer domain or known ATS application URL. When a duplicate has both an aggregator route and a direct route, the direct route wins.
+4. If the only route requires a paid candidate membership, do not put it in the ready-to-apply queue. Record a rejected-source metric so coverage reports remain honest.
+5. Recruitment, placement, training, visa, equipment, or reservation fees inside a posting remain trust-and-safety signals. For overseas Filipino roles, also verify the agency and job order through DMW sources.
 
 ## 5. The bypass question
 

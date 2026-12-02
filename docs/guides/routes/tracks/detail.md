@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- |
 | Search header | Manual | — | Documented | Name, colour dot, status, More tools, field of work chip |
 | Section tabs | Manual | — | Documented | Matches · What to look for · Automation · History · Improve, same order on every tab |
-| Run status + actions | Done | — | Documented | Last search line, View matches, Find jobs now, live progress |
+| Run status + actions | Done | — | Documented | Last search line, View matches, Find jobs now, results sheet |
 | Top matches | Done | — | Documented | Top 12 by score, risk seal, salary line, opens the Jobs reader |
 | Coverage notice | Manual | — | Documented | Shown when the field has few results in the saved country |
 | Where we look | Manual | — | Documented | Planned keyword + location queries and providers, `Ready` / `Setup needed` |
@@ -23,7 +23,9 @@ The field of work drives what appears on the tab: the chip names the pack, and t
 
 ## User-facing knowledge
 
-A search is a role you want plus the rules that narrow it. **Find jobs now** checks the sources and fills the list. **View matches** opens every result for this search.
+A search is a role you want plus the rules that narrow it. **Find jobs now** opens a centered progress modal, checks the sources, and fills the list live. Closing the modal keeps the search running; a status bar follows you on other pages with **Open progress** and **Stop search**. When the run finishes with new matches, **Review N new matches** opens the Jobs board on Not reviewed. Matches are grouped by the day we found them.
+
+A finished run reports **linked** matches (new to this search), not only newly ingested postings. It also reports unique employers, the percentage with direct company applications, and a warning when one source supplied more than half of the usable results. If supplemental search is missing keys or terms, the modal says so and links to Settings > Sources. Adzuna stays off while its commercial use is evaluation-only.
 
 ### Common user questions
 
@@ -40,7 +42,7 @@ Colour dot, name, Active/Paused status, the field of work chip, and **More tools
 
 ### Run status
 
-While running: a pulsing dot, elapsed seconds, and board/found/new/linked progress from `GET /api/v1/discovery/runs/{run_id}` polled every 2s. Otherwise: last search time plus the new-match count.
+**Find jobs now** opens `DiscoveryRunSheet` (searching / done / error). Live UI follows the click-started poll or the latest history run when its status is `queued` or `running` (`useDiscoveryRun`). While running: a pulsing dot on Matches (clickable to reopen the sheet), elapsed seconds, and board/found/new/linked progress from `GET /api/v1/discovery/runs/{run_id}` polled every 2s. The completed sheet adds unique employers, direct-application share, and the source-concentration warning. Otherwise: last search time plus the new-match count.
 
 ### Top matches
 
@@ -73,7 +75,7 @@ A disclosure below the list shows the planned keyword + location queries and the
 
 ## Implementation map
 
-`tracks/[id]/index.vue`, `components/TrackShell.vue`, `composables/useExperience`, i18n `tracks.*`, `industry.*`.
+`tracks/[id]/index.vue`, `components/DiscoveryRunSheet.vue`, `composables/useDiscoveryRun.ts`, `components/TrackShell.vue`, `composables/useExperience`, i18n `tracks.*`, `industry.*`.
 
 ## UX clarity (2026-11-12)
 
