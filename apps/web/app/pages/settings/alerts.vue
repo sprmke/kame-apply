@@ -161,7 +161,7 @@ const rows = computed(() => messages.data.value ?? []);
 </script>
 
 <template>
-  <section class="flex max-w-2xl flex-col gap-6">
+  <section class="flex flex-col gap-5">
     <PageHeader :title="t('settings.alerts')" :lede="t('settings.alertsLede')" />
 
     <FnSectionCard
@@ -183,7 +183,7 @@ const rows = computed(() => messages.data.value ?? []);
       <div v-else-if="addr.data.value" class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center gap-2">
           <code
-            class="max-w-full rounded-lg border border-rule bg-paper-2 px-3 py-2 font-mono text-xs break-all text-ink-900"
+            class="max-w-full rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs break-all text-text"
             >{{ addr.data.value.address }}</code
           >
           <FnButton size="sm" tone="primary" @click="copy(addr.data.value.address)">
@@ -204,13 +204,13 @@ const rows = computed(() => messages.data.value ?? []);
       :more-label="t('alerts.setupMore')"
     >
       <template #more>
-        <p v-if="guides.isError.value" role="alert" class="text-sm text-oxblood-600">
+        <p v-if="guides.isError.value" role="alert" class="text-sm text-danger-700">
           {{ apiError(guides.error.value) }}
         </p>
         <ul v-else class="flex flex-col gap-4">
           <li v-for="g in guides.data.value ?? []" :key="g.provider" class="flex flex-col gap-1">
-            <p class="text-sm font-semibold text-ink-900">{{ g.title }}</p>
-            <ol class="flex list-decimal flex-col gap-1 pl-5 text-sm text-ink-600">
+            <p class="text-sm font-semibold text-text">{{ g.title }}</p>
+            <ol class="flex list-decimal flex-col gap-1 pl-5 text-sm text-text-secondary">
               <li v-for="(step, i) in g.steps" :key="i">{{ step }}</li>
             </ol>
           </li>
@@ -252,20 +252,20 @@ const rows = computed(() => messages.data.value ?? []);
           :href="tgDeepLink"
           target="_blank"
           rel="noopener"
-          class="text-sm font-semibold text-brand-700 underline"
+          class="text-sm font-semibold text-primary-700 underline"
           >{{ t("alerts.openBot") }}</a
         >
       </div>
       <code
         v-if="telegram.data.value?.link_code"
-        class="w-fit rounded-lg border border-rule bg-paper-2 px-3 py-2 font-mono text-xs text-ink-900"
+        class="w-fit rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs text-text"
         >{{ telegram.data.value.link_code }}</code
       >
     </FnSectionCard>
 
     <FnSectionCard :title="t('alerts.recent')" :intro="t('alerts.recentIntro')">
       <FnSkeletonGroup v-if="messages.isPending.value" :label="t('common.loading')">
-        <ul class="flex flex-col divide-y divide-rule">
+        <ul class="flex flex-col divide-y divide-border">
           <li
             v-for="n in 3"
             :key="n"
@@ -291,18 +291,18 @@ const rows = computed(() => messages.data.value ?? []);
         <FnButton size="sm" @click="messages.refetch()">{{ t("common.retry") }}</FnButton>
       </FnEmptyState>
       <div v-else-if="!rows.length" class="flex flex-col gap-1">
-        <p class="font-semibold text-ink-900">{{ t("alerts.empty") }}</p>
-        <p class="text-sm text-ink-600">{{ t("alerts.emptyBody") }}</p>
+        <p class="font-semibold text-text">{{ t("alerts.empty") }}</p>
+        <p class="text-sm text-text-secondary">{{ t("alerts.emptyBody") }}</p>
       </div>
-      <ul v-else class="flex flex-col divide-y divide-rule">
+      <ul v-else class="flex flex-col divide-y divide-border">
         <li
           v-for="m in rows"
           :key="m.id"
           class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3 text-sm"
         >
           <div class="flex min-w-0 flex-col gap-0.5">
-            <p class="font-medium text-ink-900">{{ m.subject || m.sender }}</p>
-            <p class="text-ink-600">
+            <p class="font-medium text-text">{{ m.subject || m.sender }}</p>
+            <p class="text-text-secondary">
               {{ m.provider
               }}<span v-if="m.jobs_created">
                 · {{ t("alerts.jobsAdded", { n: m.jobs_created }) }}</span
@@ -313,7 +313,7 @@ const rows = computed(() => messages.data.value ?? []);
             <FnChip :tone="stateOf(m.status).tone">{{
               t(`alerts.state_${stateOf(m.status).key}`)
             }}</FnChip>
-            <span class="text-xs text-ink-400">{{ fmt.dateTime(m.created_at) }}</span>
+            <span class="text-xs text-text-muted">{{ fmt.dateTime(m.created_at) }}</span>
           </div>
         </li>
       </ul>

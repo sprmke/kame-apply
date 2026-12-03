@@ -1,95 +1,76 @@
-# Design: Signal
+# Design: Saasto for Kame Apply
 
-Signal is the current design system. It replaces Field Notes. The product should feel calm, confident, and human: a clear job-search workspace, not a developer dashboard.
+Saasto is the current visual system. It replaces Signal. The product should feel warm, clear, and human: a job-search workspace with visible numbers and calm chrome, not a generic admin dashboard.
 
-**Concept:** one typeface, a cool canvas, white surfaces, one indigo brand, and soft elevation. Documents and decisions get the space; chrome recedes. Every screen has one obvious next action.
+**Credit:** Layout and color patterns adapted from **Saasto** by Zubaear ([Figma community](https://www.figma.com/community/file/1202426685198179521/saas-app-website-i-saasto), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). **Kame Apply** is the only product name we ship. Never use the SaaSto name or logo.
+
+**Concept:** Poppins + Nunito Sans, warm cream canvas, white surfaces, the Figma Home 02 coral family: bright `#FF5A3C` for decoration and `#D34528` for buttons with white labels, golden accent, multicolor tile cards, pill buttons on marketing surfaces, hand-drawn landing decorations. Documents and decisions get the space. Every screen has one obvious next action (filled primary). Pencil vs ink and proof marks stay mandatory.
+
+Full spec: [`docs/design/design-system.md`](docs/design/design-system.md) · UX flows: [`docs/design/ux-blueprint.md`](docs/design/ux-blueprint.md) · Tokens: [`packages/ui/src/tokens.css`](packages/ui/src/tokens.css).
 
 ## Color
 
-Tokens live in `packages/ui/src/tokens.css`. Use classes, never raw colors.
+Use Tailwind classes mapped from CSS variables. No raw hex in app code.
 
-| Token                                      | Role                                      |
-| ------------------------------------------ | ----------------------------------------- |
-| `paper-0`                                  | Canvas                                    |
-| `paper-1`                                  | Surface, cards, sidebar, header           |
-| `paper-2`                                  | Recessed surface, table heads, tab tracks |
-| `rule`                                     | Borders and separators                    |
-| `edge`                                     | Control borders (3:1)                     |
-| `ink-900` / `ink-600` / `ink-400`          | Primary, secondary, metadata text         |
-| `brand-500`                                | Primary action fill                       |
-| `brand-600`                                | Primary hover                             |
-| `brand-700`                                | Brand text, links, active nav             |
-| `brand-50` / `brand-100` / `brand-200`     | Soft brand surfaces, focus rings, borders |
-| `on-brand`                                 | Text on brand fills                       |
-| `pencil`                                   | AI drafts and unaccepted text             |
-| `fern-600` / `saffron-600` / `oxblood-600` | Safe, caution, danger only                |
-| `track-1..8`                               | Search identity. Never status.            |
+| Token                                             | Role                              |
+| ------------------------------------------------- | --------------------------------- |
+| `canvas`                                          | App background (`#FFF9F4` light)  |
+| `surface` / `surface-muted`                       | Cards, chrome / recessed areas    |
+| `border` / `border-strong`                        | Hairlines / control borders       |
+| `text` / `text-secondary` / `text-muted`          | Body hierarchy                    |
+| `primary-500`                                     | Primary button fill (`#D34528`)   |
+| `primary-600` / `primary-700`                     | Hover / links and active nav      |
+| `primary-50` … `primary-400`                      | Surfaces, focus, decorative brand |
+| `on-brand`                                        | Text on primary fills             |
+| `accent-400` / `accent-700`                       | Golden highlight / accent text    |
+| `pencil`                                          | AI drafts (`#0E6B63`)             |
+| `tile-sky` … `tile-mint`                          | Search identity, icon tiles       |
+| `info-*` / `success-*` / `warning-*` / `danger-*` | Status only                       |
 
-One brand fill per view. Status always uses color, glyph, and word.
+One filled primary per view. Status and risk: color + glyph + word. Hero-only `wash-hero` utility; disabled in high contrast.
 
 ## Type
 
-One family: **Manrope**, weights 400 to 800. Headings are bold with tight tracking. UI copy is 16px. Data uses tabular numerals, not a second mono typeface.
-
-| Role            | Size                               |
-| --------------- | ---------------------------------- |
-| Page title      | 30 to 36px, bold, tracking -0.03em |
-| Section title   | 18 to 20px, bold                   |
-| Body            | 16px                               |
-| Secondary       | 14px                               |
-| Metadata        | 12 to 13px                         |
-| Display (Today) | 48px                               |
+- **Poppins:** `display`, `h1`–`h4`, `stat` (tabular).
+- **Nunito Sans:** `body-lg` for postings and resumes, `body` for UI.
 
 ## Shape and elevation
 
-- Radius: 8px controls, 12px cards, 16px panels, 24px dialogs.
-- Cards: `bg-paper-1`, `border-rule`, `rounded-xl`, `shadow-[var(--shadow-card)]`.
-- Floating layers: `shadow-[var(--shadow-float)]`.
-- No gradients, glass, glow, or decorative blur.
+Radius: `radius-md` controls, `radius-xl` cards, `radius-2xl` dialogs, `radius-tile` on icon tiles. Shadows: `shadow-card`, `shadow-float`, `shadow-tile`; 1px `border` on cards. Optional `dots` pattern in hero zones only.
 
 ## Buttons
 
-- **Primary:** indigo fill, white text, semibold, 48px default height, soft shadow, hover darker.
-- **Secondary:** white surface, rule border, ink text, soft shadow.
-- **Ghost:** text only, hover paper-2.
-- **Danger:** oxblood text and border.
-- All controls are at least 44px tall. No 32px buttons.
-- One primary action per view. The primary action is a filled button, not a link.
+- **Primary:** `primary-500` fill, `on-brand` text, bold Nunito Sans, min 44px hit area.
+- **Secondary:** 1px primary stroke, no fill, primary text.
+- **Ghost / link:** `primary-700` text.
+- **Danger:** deeper `danger-*` crimson, not brand coral.
 
 ## Layouts
 
-- **Desk sidebar** (240px): Today, Searches, Jobs, Applications, Profile. More tools collapsed. Settings at the bottom. Labels always visible.
-- **Header** (64px): workspace switcher, search, account. No feedback button in the primary chrome.
-- **Reader:** list, document, context. On mobile: list, then full-screen document with a sticky action bar.
-- **Brief:** Today, max 1040px. One next step, top matches, searches, Needs-you. Numbers in a collapsed disclosure.
-- **Workbench:** resume and tailor. Document center, ledger, preview.
-- **Mobile bar:** Today, Searches, Jobs, Applications, More. 64px. Active tab in brand-700.
+- **Sidebar:** 264px labeled nav at `xl+`; **80px icon rail** at `lg`; drawer below `lg`.
+- **Mobile bar:** 5 tabs (Today, Searches, Jobs, Applications, More).
+- **Reader:** three panes at `xl`; **two panes at `lg`** (context in sheet); stacked on phone with sticky action bar.
+- **Today:** stat cards + one next step; optional `wash-hero` on header.
+- **Workbench:** document center, pencil ledger, preview.
 
-## Components
+Breakpoints: base · `sm` 640 · `md` 768 · **`lg` 1024** · `xl` 1280 · `2xl` 1536 · `3xl` 1920.
 
-`packages/ui` with `Fn` prefix: Button, Input, Textarea, Field, Checkbox, Select, Chip, Tabs, Dialog, Popover, Tooltip, Menu, Toaster, CommandBar, Table, Skeleton; signature: ProofMark, PencilText, RouteLine, RiskSeal, GradeRing, FolderTab.
+## Signature UI
 
-- Cards are white surfaces, not outlined boxes inside other boxes.
-- Tables use a recessed header and 56px rows.
-- Empty states use a short title, one line, and one action.
-- Dialogs are 24px radius with a 44px close control.
+Proof marks, pencil text, risk seals, grade rings, route lines (icon tiles per stage). AI is never implied by sparkle icons. Folder tabs retire into segmented sub-nav.
 
 ## Motion
 
-160 to 220ms, `cubic-bezier(.2,.7,.2,1)`, no bounce. Meaningful only: pencil to ink, route line advance, Needs-you settle, live handoff. Honor `prefers-reduced-motion`.
+180ms steady easing; soft ease-out for sheets and cards. Reduced motion = instant state change.
 
-## Voice
+## Voice and a11y
 
-Plain, warm, direct. Short labels. No hype, exclamation marks, or em dashes. Errors say what happened and what to do next. No tutor voice.
-
-## Accessibility
-
-WCAG 2.2 AA. 44px targets. Visible 2px brand focus ring. Two channels for meaning. Skip link. Keyboard-reachable overlays. Tables have captions. Charts have a table view. Test at 375, 820, and 1440.
+Short plain copy. WCAG 2.2 AA, 44px targets, focus visible, test **320 through 2560** light/dark.
 
 ## Never
 
-- Another Kame app's tokens, components, or look.
-- Gradients, glass, glow, or pastel icon chips.
-- KPI tile grids, card-in-card, or emoji in chrome.
-- A second typeface, tiny mono labels, or 32px buttons.
-- Sparkles for AI. Use pencil text and proof marks.
+- Another Kame app's tokens or components.
+- SaaSto as product branding.
+- Gradients on buttons or tables.
+- Card-in-card in Reader context, emoji in chrome.
+- Color-only status.

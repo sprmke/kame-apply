@@ -18,7 +18,7 @@ defineProps<{
   <div
     :class="[
       stack ? 'max-sm:overflow-visible' : 'overflow-x-auto',
-      flat ? '' : 'rounded-lg border border-rule bg-paper-1 shadow-[var(--shadow-card)]',
+      flat ? '' : 'rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]',
     ]"
   >
     <table class="w-full border-collapse text-left text-sm" :class="stack ? 'max-sm:block' : ''">
@@ -28,7 +28,7 @@ defineProps<{
         }}
       </caption>
       <thead
-        class="bg-paper-2 text-xs font-semibold tracking-wide text-ink-600 uppercase"
+        class="bg-surface-muted text-xs font-semibold tracking-wide text-text-muted uppercase"
         :class="stack ? 'max-sm:hidden' : ''"
       >
         <tr :class="stack ? 'max-sm:block' : ''">
@@ -45,24 +45,26 @@ defineProps<{
       </thead>
       <tbody :class="stack ? 'max-sm:block' : ''">
         <tr v-if="!rows.length">
-          <td :colspan="columns.length" class="px-4 py-10 text-center text-ink-600">{{ empty }}</td>
+          <td :colspan="columns.length" class="px-4 py-10 text-center text-text-secondary">
+            {{ empty }}
+          </td>
         </tr>
         <tr
           v-for="r in rows"
           :key="String(r[rowKey])"
-          class="border-t border-rule transition-colors hover:bg-paper-2/50"
+          class="border-t border-border transition-colors hover:bg-surface-muted/60"
           :class="stack ? 'max-sm:block max-sm:border-t-0 max-sm:px-4 max-sm:py-2' : ''"
         >
           <td
             v-for="c in columns"
             :key="c.key"
-            class="px-4 align-middle"
+            class="px-4 align-middle text-text"
             :class="[
               density === 'compact' ? 'h-10' : 'h-14',
               c.align === 'right' ? 'text-right tabular-nums' : '',
-              c.mono ? 'font-mono text-xs' : '',
+              c.mono ? 'font-mono text-xs tabular-nums' : '',
               stack
-                ? 'max-sm:flex max-sm:min-h-0 max-sm:items-baseline max-sm:justify-between max-sm:gap-4 max-sm:px-0 max-sm:py-1 max-sm:text-right before:max-sm:font-semibold before:max-sm:text-ink-600 before:max-sm:content-[attr(data-label)]'
+                ? 'max-sm:flex max-sm:min-h-0 max-sm:items-baseline max-sm:justify-between max-sm:gap-4 max-sm:px-0 max-sm:py-1 max-sm:text-right before:max-sm:font-semibold before:max-sm:text-text-secondary before:max-sm:content-[attr(data-label)]'
                 : '',
             ]"
             :data-label="stack ? c.label : undefined"

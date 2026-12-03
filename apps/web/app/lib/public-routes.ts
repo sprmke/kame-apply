@@ -1,5 +1,6 @@
 /** Routes reachable while signed out. */
 export const PUBLIC_EXACT = [
+  "/",
   "/login",
   "/register",
   "/verify-email",

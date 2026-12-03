@@ -35,28 +35,31 @@ async function accept() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <h1 class="font-serif text-2xl font-semibold">{{ t("invite.title") }}</h1>
-    <p v-if="!token" role="alert" class="text-sm">{{ t("errors.invalid_invitation") }}</p>
+  <div class="flex flex-col gap-5">
+    <h1 class="font-display text-h1 font-semibold text-text">{{ t("invite.title") }}</h1>
+    <p v-if="!token" role="alert" class="text-sm text-danger-700">
+      {{ t("errors.invalid_invitation") }}
+    </p>
     <template v-else-if="!auth.isAuthed">
-      <p class="text-sm text-ink-600">{{ t("invite.signInFirst") }}</p>
+      <p class="text-sm text-text-secondary">{{ t("invite.signInFirst") }}</p>
       <div class="flex flex-col gap-2">
-        <FnButton as-child tone="primary"
-          ><NuxtLink :to="{ path: '/login', query: { next } }">{{
-            t("auth.signIn")
-          }}</NuxtLink></FnButton
-        >
-        <FnButton as-child
-          ><NuxtLink :to="{ path: '/register', query: { next } }">{{
+        <FnButton as-child tone="primary">
+          <NuxtLink :to="{ path: '/login', query: { next } }">{{ t("auth.signIn") }}</NuxtLink>
+        </FnButton>
+        <FnButton as-child tone="secondary">
+          <NuxtLink :to="{ path: '/register', query: { next } }">{{
             t("auth.createAccount")
-          }}</NuxtLink></FnButton
-        >
+          }}</NuxtLink>
+        </FnButton>
       </div>
     </template>
     <template v-else>
-      <p class="text-sm text-ink-600">{{ t("invite.signedInAs", { email: auth.user?.email }) }}</p>
-      <p v-if="error" role="alert" class="flex gap-2 text-sm">
-        <span class="text-oxblood-600" aria-hidden="true">✕</span>{{ error }}
+      <p class="text-sm text-text-secondary">
+        {{ t("invite.signedInAs", { email: auth.user?.email }) }}
+      </p>
+      <p v-if="error" role="alert" class="flex items-start gap-2 text-sm text-danger-700">
+        <NavIcon name="ph:x-circle" :size="18" class="mt-0.5 shrink-0" aria-hidden="true" />
+        <span>{{ error }}</span>
       </p>
       <FnButton tone="primary" :loading="busy" @click="accept">{{ t("invite.join") }}</FnButton>
     </template>

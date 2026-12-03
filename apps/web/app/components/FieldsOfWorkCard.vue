@@ -7,7 +7,7 @@ import {
   type IndustrySummary,
   type WorkspaceIndustryRead,
 } from "@kame/api-client";
-import { FnButton, FnSkeleton, FnSkeletonGroup, useToast } from "@kame/ui";
+import { FnButton, FnSectionCard, FnSkeleton, FnSkeletonGroup, useToast } from "@kame/ui";
 import { useQuery } from "@tanstack/vue-query";
 import { useExperience } from "~/composables/useExperience";
 import { useWorkspaceStore } from "~/stores/workspace";
@@ -140,14 +140,9 @@ async function makePrimary(key: string) {
 </script>
 
 <template>
-  <section class="flex max-w-xl flex-col gap-3 border-t border-rule pt-5">
-    <div>
-      <h2 class="text-sm font-semibold text-ink-900">{{ t("workspace.fieldsOfWork") }}</h2>
-      <p class="mt-1 text-xs text-ink-600">{{ t("workspace.fieldsOfWorkHint") }}</p>
-    </div>
-
+  <FnSectionCard :title="t('workspace.fieldsOfWork')" :intro="t('workspace.fieldsOfWorkHint')">
     <FnSkeletonGroup v-if="loading" :label="t('common.loading')" class="flex flex-col gap-3">
-      <ul class="divide-y divide-rule border-y border-rule">
+      <ul class="divide-y divide-border border-y border-border">
         <li v-for="n in 3" :key="n" class="flex min-h-14 items-center gap-3 py-2.5">
           <FnSkeleton class="size-9 shrink-0 rounded-lg" />
           <span class="flex min-w-0 flex-1 flex-col gap-2">
@@ -163,24 +158,28 @@ async function makePrimary(key: string) {
     </FnSkeletonGroup>
 
     <template v-else>
-      <ul class="divide-y divide-rule border-y border-rule">
+      <ul class="divide-y divide-border border-y border-border">
         <li v-for="item in enabled" :key="item.key" class="flex min-h-14 items-center gap-3 py-2.5">
-          <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-paper-2 text-ink-600">
+          <span
+            class="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-muted text-text-secondary"
+          >
             <Icon :name="icon(item)" :size="18" aria-hidden="true" />
           </span>
           <span class="min-w-0 flex-1">
             <span class="flex items-center gap-2">
-              <span class="truncate text-sm font-medium text-ink-900">{{ label(item) }}</span>
+              <span class="truncate text-sm font-medium text-text">{{ label(item) }}</span>
               <span
                 v-if="item.is_primary"
-                class="rounded-full bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-brand-700 uppercase"
+                class="rounded-full bg-primary-100 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-primary-700 uppercase"
                 >{{ t("workspace.primaryField") }}</span
               >
             </span>
-            <span v-if="!item.is_primary && item.key !== 'general'" class="text-xs text-ink-600">{{
-              t("workspace.notPrimary")
-            }}</span>
-            <span v-else-if="item.key === 'general'" class="text-xs text-ink-600">{{
+            <span
+              v-if="!item.is_primary && item.key !== 'general'"
+              class="text-xs text-text-secondary"
+              >{{ t("workspace.notPrimary") }}</span
+            >
+            <span v-else-if="item.key === 'general'" class="text-xs text-text-secondary">{{
               t("workspace.fallback")
             }}</span>
           </span>
@@ -202,7 +201,7 @@ async function makePrimary(key: string) {
 
       <div
         v-if="pendingPrimary"
-        class="flex flex-col gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2.5 text-sm text-ink-900"
+        class="flex flex-col gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2.5 text-sm text-text"
         role="status"
       >
         <p>{{ preview(pendingPrimary) }}</p>
@@ -229,7 +228,9 @@ async function makePrimary(key: string) {
           {{ label(item) }}
         </FnButton>
       </div>
-      <p v-if="!ws.canManage" class="text-sm text-ink-600">{{ t("workspace.fieldsReadOnly") }}</p>
+      <p v-if="!ws.canManage" class="text-sm text-text-secondary">
+        {{ t("workspace.fieldsReadOnly") }}
+      </p>
     </template>
-  </section>
+  </FnSectionCard>
 </template>

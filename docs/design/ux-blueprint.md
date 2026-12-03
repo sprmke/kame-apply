@@ -1,6 +1,6 @@
 # UX blueprint
 
-**Status:** Planned · **Last updated:** 2026-10-28 · Implemented across Phases 2–16. Visual language: [`design-system.md`](./design-system.md) ("Signal"). Kame Apply has its own identity and doesn't reuse other Kame apps' layouts or components.
+**Status:** Current · **Last updated:** 2026-12-02 · Implemented across Phases 2–16; shell and visuals rolling forward on **Saasto** (see [`design-system.md`](./design-system.md)). Kame Apply has its own identity and doesn't reuse other Kame apps' layouts or components.
 
 ## 1. UX principles
 
@@ -16,43 +16,49 @@
 ## 2. Information architecture and navigation
 
 ```
-Desk sidebar (208px)                 Top of content area
-──────────────────────               ─────────────────────────────────────────────────────
-◉ Today              (badge)         Workspace switcher · Search · profile
-▤ Searches
-⌕ Jobs                (Reader)
-▣ Applications        (Reader + board)
+App sidebar (264px at xl+, 80px icon rail at lg)     Top bar (sticky)
+────────────────────────────────────────────────     Workspace · Search · Notifications · Profile
+◉ Today              (badge)
+▤ Searches             (tile hue per search)
+⌕ Jobs                 (Reader)
+▣ Applications         (Reader + board)
 ◯ Profile
   More tools (collapsed)
     Resume studio · Answer help · Practice · Replies · Contacts · Safety
 ⚙ Settings
 ```
 
-- **Today:** guided brief (see §3.1). One next step, then new matches, then searches.
-- **Searches (Tracks internally):** saved role searches. Inside a search: matches, history, and search settings. The top-level label is plain language; the API and database keep `Track`.
-- **Jobs / Applications / Studio** use the **Reader** layout (list · document · context panel).
+- **Desktop `xl` (≥1280px):** full **264px** sidebar with labels; active item may show a small **icon tile** in the search hue. Workspace switcher at top; Help and Settings at bottom.
+- **Desktop `lg` (1024–1279px):** **80px icon rail** (tooltips; expand toggle remembers preference). Same destinations as full sidebar.
+- **Below `lg`:** off-canvas drawer from the menu control; no persistent sidebar.
+- **Today:** guided brief (see §3.1). Stat row up front, then one next step, then new matches and searches.
+- **Searches (Tracks internally):** saved role searches with **tile color** identity. Inside a search: matches, history, and search settings. The top-level label is plain language; the API and database keep `Track`.
+- **Jobs / Applications / Studio** use the **Reader** layout (list · document · context panel). See §7 for pane breakpoints.
 - **Profile:** Career Profile · Answer bank · Voice · Documents · Links · Be Found [R2]. Resume Studio is linked here.
-- **Settings:** workspace · members · AI providers & routing (incl. "My Claude") · notifications · integrations (extension, email alerts, Telegram, Claude) · data export/delete.
+- **Settings:** workspace · members · AI providers & routing (incl. "My Claude") · notifications · integrations (extension, email alerts, Telegram, Claude) · data export/delete. Grouped sub-nav column at `xl`; sheet below.
 - **More tools:** Replies, Resume studio, Answer help, Practice, Contacts, Safety. These are not primary navigation.
-- **Mobile:** bottom bar **Today · Searches · Jobs · Applications · More**; Reader panes become stacked screens with a sticky action bar; sheets replace dialogs; swipe right = shortlist, left = skip on job cards.
+- **Mobile:** bottom **MobileBar** with **five tabs: Today · Searches · Jobs · Applications · More** (safe-area padding, active pill, badges). Reader panes become stacked screens with a sticky action bar above the tab bar; sheets replace centered dialogs; swipe right = shortlist, left = skip on job cards where supported.
 
 ## 3. Key screens
 
 ### 3.1 Today (guided brief, not a dashboard)
 
-- **One next step** in a paper card: add a resume, start a search, run the first search, or review matches. The card names the action and why.
-- **Headline sentence** in Manrope: "227 matches across 1 search. Nothing needs you." Use "matches", not "strong matches", until relevance earns it.
+- **Header** optional soft **`wash-hero`** behind the greeting (Poppins display/h1). Disabled when the user prefers high contrast.
+- **Stat row** first: **New matches**, **Needs you**, **Applied this week**, **Interviews** as **`FnStatCard`**s (icon tile + Poppins stat number + Nunito label). Numbers are never only in a headline sentence.
+- **One next step** in a hero card: add a resume, start a search, run the first search, or review matches. One filled primary action inside the card.
+- **Layout at `xl`:** two columns. Left: top matches with grade rings and risk seals. Right: Needs-you stack sorted by urgency (distinct icons per kind). Mobile: single column; **Needs you** first when non-empty.
 - **New matches:** the top three with title, company, score, one reason, and risk seal. "View all" goes to the search's Jobs view.
-- **Your searches:** one card per search with match and shortlist counts, and **View matches**.
+- **Your searches:** card grid (1 / 2 / 3 columns by breakpoint) with **tile color**, match and shortlist counts, last run, **View matches** as primary per card.
 - **Needs you** stack: checkpoints, answer approvals, tailoring drafts ready, risk decisions, failed runs, budget alerts. Shown only when something needs a decision.
 - **This week:** submitted, response rate, interviews, and matched, collapsed under a disclosure. Not the first screen.
-- **Empty state (new user):** three setup steps (AI key → resume → search). The first action is the resume, not a dashboard tour.
+- **Empty state (new user):** three setup steps as cards with **icon tiles** (AI key → resume → search). The first action is the resume, not a dashboard tour.
 
 ### 3.2 Jobs (Reader)
 
-- **List pane:** compact rows: score, title, company, eligibility, salary, posted, risk seal; grouped "New since your last visit"; sort (best match / newest / salary); quick filters; saved views; bulk select.
-- **Document pane:** the posting typeset in Manrope, qualifications highlighted inline with proof marks, sanitized; header with company, location/eligibility, salary, sources, original link.
-- **Context panel:** match score + reasons, **fit ledger** (must / preferred / knockout with verdicts), risk seal + reasons, company (other open roles), actions: **Tailor resume** · **Apply with extension** · **Apply with runner** [R2] · **Answer Desk** · **Mark applied** · Shortlist / Skip (reason) / Hide company.
+- **Breakpoints:** **`xl` and up:** three panes (list · document · context) inside `container-wide`. **`lg` to `xl-1`:** **two panes** (list + document); context opens as a **side sheet**. **Below `lg`:** list screen, then full-screen document with sticky action bar; filters in a sheet on mobile.
+- **List pane:** compact rows: grade ring or score, title, company, eligibility, salary, posted, risk seal; grouped "New since your last visit"; sort (best match / newest / salary); quick filters; saved views; bulk select.
+- **Document pane:** posting typeset in **Nunito Sans `body-lg`**, qualifications highlighted inline with proof marks, sanitized; header with company, location/eligibility, salary, sources, original link.
+- **Context panel:** flat structure (no nested bordered cards): score ring, fit ledger as a simple list with badges, risk seal + reasons, company (other open roles). **One primary action: Tailor resume.** Shortlist and Skip as secondary icon buttons with labels; Apply with extension, runner [R2], Answer Desk, Mark applied, and Hide company live in a **More** menu.
 - Keyboard: `j/k` move, `s` shortlist, `x` skip, `t` tailor, `o` open original, `?` help.
 
 ### 3.3 Criteria builder (see §4)
@@ -124,8 +130,18 @@ Empty (first use; filtered to zero), loading (skeleton rows and document placeho
 
 ## 7. Responsive rules
 
-Tested at 375 (phone), 820 (tablet), 1440 (desktop) × light/dark. Reader: 3 panes ≥ 1280px; 2 panes + overlay context 768–1279px; stacked screens < 768px. Workbench: 3 columns → tabs under 1024px. Touch targets ≥ 44px; sticky bottom action bar on mobile; no horizontal page scroll.
+**Test widths (required):** 320, 375, 414, 768, 820, 1024, 1280, 1440, 1920, 2560 × light/dark, plus 200% zoom and landscape phone (844×390).
+
+| Breakpoint | Shell | Reader | Notes |
+| --- | --- | --- | --- |
+| base – `md-1` | MobileBar (5 tabs) | Stacked list → document | Context in sheet; dialogs become bottom sheets |
+| `md` – `lg-1` | Drawer nav | Stacked or list-first | Two-up cards where useful |
+| **`lg` (1024+)** | **80px icon rail** | **Two panes** + context sheet | Reader decision point must work here |
+| **`xl` (1280+)** | **264px sidebar** | **Three panes** | Context panel open by default on `2xl` where space allows |
+| `3xl` (1920+) | Same | Same | Content capped (`container-content` / `wide`); no stretched lines |
+
+Workbench (tailor, studio): three columns at `xl+`; tabs under 1024px. Touch targets ≥ 44px; sticky bottom action bar on mobile (above MobileBar); **no horizontal page scroll** at 320px. Job titles, company names, errors, and primary labels never truncate.
 
 ## 8. Visual direction
 
-See [`design-system.md`](./design-system.md): cool canvas, white surfaces, indigo brand, Manrope, Phosphor icons, proof marks, pencil→ink drafts, route lines, risk seals, dossiers.
+See [`design-system.md`](./design-system.md): **Saasto Home 02 for Kame Apply** — cream `canvas`, white `surface`, **primary-500** coral actions, **accent-400** golden highlights, **Poppins + Nunito Sans**, Phosphor icons, **icon tiles** and **stat cards**, optional **`wash-hero`** on Today/auth/landing headers only, proof marks, pencil→ink drafts, **route lines** (icon tiles per stage), **risk seals**, application dossiers. Source kit credited as **Saasto by Zubaear** (CC BY 4.0); product brand is Kame Apply only.

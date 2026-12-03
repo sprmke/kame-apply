@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FnButton, FnSectionCard } from "@kame/ui";
+import { FnButton, FnIconTile, FnSectionCard } from "@kame/ui";
 
 const { t } = useI18n();
 
@@ -32,38 +32,53 @@ const shortcuts = [
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5">
+  <div class="app-page flex w-full flex-col gap-5">
     <PageHeader :title="t('shell.help')" />
 
     <FnSectionCard :title="t('shell.helpGlossary')" :intro="t('help.glossaryIntro')">
-      <dl class="divide-y divide-rule">
-        <div v-for="[term, meaning] in words" :key="term" class="flex flex-col gap-0.5 py-3">
-          <dt class="text-sm font-semibold text-ink-900">{{ term }}</dt>
-          <dd class="text-sm leading-6 text-ink-600">{{ meaning }}</dd>
+      <template #actions>
+        <FnIconTile hue="violet" size="sm" :label="t('shell.helpGlossary')">
+          <NavIcon name="ph:book-open" :size="18" />
+        </FnIconTile>
+      </template>
+      <dl class="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+        <div v-for="[term, meaning] in words" :key="term" class="border-t border-border pt-3">
+          <dt class="text-sm font-semibold text-text">{{ term }}</dt>
+          <dd class="mt-1 text-sm leading-6 text-text-secondary">{{ meaning }}</dd>
         </div>
       </dl>
     </FnSectionCard>
 
     <FnSectionCard :title="t('shell.helpShortcuts')">
-      <dl class="divide-y divide-rule">
+      <template #actions>
+        <FnIconTile hue="mint" size="sm" :label="t('shell.helpShortcuts')">
+          <NavIcon name="ph:keyboard" :size="18" />
+        </FnIconTile>
+      </template>
+      <dl class="grid gap-x-8 gap-y-1 sm:grid-cols-2">
         <div
           v-for="[keys, action] in shortcuts"
           :key="keys"
-          class="flex min-h-11 items-center justify-between gap-3 py-2"
+          class="flex items-center justify-between gap-3 border-t border-border py-2.5"
         >
-          <dt class="text-sm text-ink-900">{{ action }}</dt>
+          <dt class="text-sm text-text">{{ action }}</dt>
           <dd>
             <kbd
-              class="rounded border border-rule bg-paper-2 px-2 py-1 text-xs font-semibold text-ink-600"
+              class="rounded border border-border bg-surface-muted px-2 py-1 text-xs font-semibold text-text-secondary"
               >{{ keys }}</kbd
             >
           </dd>
         </div>
       </dl>
-      <p class="text-sm text-ink-600">{{ t("help.shortcutsHint") }}</p>
+      <p class="text-sm text-text-secondary">{{ t("help.shortcutsHint") }}</p>
     </FnSectionCard>
 
     <FnSectionCard :title="t('shell.helpSetup')">
+      <template #actions>
+        <FnIconTile hue="sky" size="sm" :label="t('shell.helpSetup')">
+          <NavIcon name="ph:rocket-launch" :size="18" />
+        </FnIconTile>
+      </template>
       <div class="flex flex-wrap items-center gap-2">
         <FnButton as-child tone="primary">
           <NuxtLink to="/start">{{ t("shell.helpSetup") }}</NuxtLink>

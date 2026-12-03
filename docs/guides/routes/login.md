@@ -12,7 +12,7 @@
 
 ## Overview
 
-Returning users sign in with email and password, or with Google when the server is configured.
+Returning users sign in with email and password, or with Google when the server is configured. The brand panel shows three proof points and two example cards (a match and a draft); it hides under `lg`, and the form starts at the top on phones.
 
 ## User-facing knowledge
 

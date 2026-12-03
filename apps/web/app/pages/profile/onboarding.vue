@@ -4,7 +4,7 @@ import {
   listCredentialsApiV1AiCredentialsGet,
   uploadDocumentApiV1ProfilesProfileIdDocumentsPost,
 } from "@kame/api-client";
-import { FnButton, FnTextarea, useToast } from "@kame/ui";
+import { FnButton, FnFileDrop, FnSectionCard, FnTextarea, useToast } from "@kame/ui";
 import { useQuery } from "@tanstack/vue-query";
 import { useWorkspaceStore } from "~/stores/workspace";
 
@@ -22,11 +22,8 @@ const hasKey = computed(() => (creds.value?.length ?? 0) > 0);
 const file = ref<File | null>(null);
 const paste = ref("");
 const busy = ref(false);
-const input = ref<HTMLInputElement | null>(null);
-
-function onPick(e: Event) {
-  const list = (e.target as HTMLInputElement).files;
-  file.value = list?.[0] ?? null;
+function onPick(picked: File) {
+  file.value = picked;
 }
 
 async function upload() {
@@ -57,35 +54,33 @@ async function upload() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-xl flex-col gap-5">
+  <div class="mx-auto flex w-full flex-col gap-5">
     <PageHeader :title="t('career.onboardingTitle')" />
-    <section class="flex flex-col gap-3">
+    <FnSectionCard :title="t('career.upload')" :intro="t('career.documentsLede')">
       <div
         v-if="!credsLoading && !hasKey"
-        class="rounded-md border border-saffron-600 bg-paper-1 p-3 text-sm"
+        class="rounded-xl border border-warning-700 bg-surface-muted p-3 text-sm"
       >
         {{ t("career.aiKeyNeeded") }}
-        <NuxtLink to="/settings/ai" class="text-brand-700 underline">{{
+        <NuxtLink to="/settings/ai" class="text-primary-700 underline">{{
           t("settings.ai")
         }}</NuxtLink>
       </div>
-      <input
-        ref="input"
-        type="file"
-        class="sr-only"
+      <FnFileDrop
+        :label="t('career.chooseFile')"
         accept=".pdf,.docx,.txt,.md,.json,application/pdf,text/plain"
-        @change="onPick"
-      />
-      <FnButton tone="quiet" @click="input?.click()">{{
-        file ? file.name : t("career.chooseFile")
-      }}</FnButton>
+        @select="onPick"
+      >
+        <p class="font-display text-h4 font-semibold text-text">{{ t("career.chooseFile") }}</p>
+        <p v-if="file" class="text-sm text-text-secondary">{{ file.name }}</p>
+      </FnFileDrop>
       <label class="flex flex-col gap-1 text-sm">
-        <span class="text-ink-600">{{ t("career.pasteResume") }}</span>
+        <span class="text-text-secondary">{{ t("career.pasteResume") }}</span>
         <FnTextarea v-model="paste" :rows="8" :aria-label="t('career.pasteResume')" />
       </label>
       <FnButton tone="primary" :loading="busy" @click="upload">{{
         t("career.continueParse")
       }}</FnButton>
-    </section>
+    </FnSectionCard>
   </div>
 </template>

@@ -37,10 +37,12 @@ const submit = form.handleSubmit(async (v) => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <h1 class="font-serif text-2xl font-semibold">{{ t("auth.registerTitle") }}</h1>
-    <p v-if="formError" role="alert" class="flex gap-2 text-sm">
-      <span class="text-oxblood-600" aria-hidden="true">✕</span><span>{{ formError }}</span>
+  <div class="flex flex-col gap-5">
+    <h1 class="font-display text-h1 font-semibold text-text">{{ t("auth.registerTitle") }}</h1>
+    <p class="-mt-2 text-sm leading-6 text-text-secondary">{{ t("auth.registerLede") }}</p>
+    <p v-if="formError" role="alert" class="flex items-start gap-2 text-sm text-danger-700">
+      <NavIcon name="ph:x-circle" :size="18" class="mt-0.5 shrink-0" aria-hidden="true" />
+      <span>{{ formError }}</span>
     </p>
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <FnField v-slot="{ id, describedby, invalid }" :label="t('auth.name')" :error="err('name')">
@@ -86,13 +88,14 @@ const submit = form.handleSubmit(async (v) => {
       }}</FnButton>
     </form>
     <GoogleButton />
-    <p class="text-sm text-ink-600">
+    <p class="text-sm text-text-secondary">
       {{ t("auth.haveAccount") }}
-      <NuxtLink
-        :to="{ path: '/login', query: route.query.next ? { next: route.query.next } : {} }"
-        class="text-brand-700 underline underline-offset-2"
-        >{{ t("auth.signIn") }}</NuxtLink
-      >
+      <FnButton as-child tone="link" size="sm" class="inline">
+        <NuxtLink
+          :to="{ path: '/login', query: route.query.next ? { next: route.query.next } : {} }"
+          >{{ t("auth.signIn") }}</NuxtLink
+        >
+      </FnButton>
     </p>
   </div>
 </template>

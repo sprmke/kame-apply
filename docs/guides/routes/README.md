@@ -48,10 +48,10 @@ One guide per app route, kept in the same change as the page. Copy `../_template
 | `/tracks/:id/look-for` | [tracks/detail.md](./tracks/detail.md) | Documented (criteria view, 2026-11-12) |
 | `/tracks/:id/improve` | [tracks/gaps.md](./tracks/gaps.md) | Documented (gap plan + Be Found, 2026-11-12) |
 | `/tracks/:id/be-found` | [tracks/be-found.md](./tracks/be-found.md) | Documented (Phase 18) |
-| `/tracks/:id/gaps` | [tracks/gaps.md](./tracks/gaps.md) | Documented (Phase 20) |
+| `/tracks/:id/gaps` | [tracks/gaps.md](./tracks/gaps.md) | Redirects to `/tracks/:id/improve` |
 | `/tracks/:id/settings` | [tracks/settings.md](./tracks/settings.md) | Documented (Automation, recommended defaults, 2026-11-12) |
 | `/tracks/:id/runs` | [tracks/runs.md](./tracks/runs.md) | Documented (History, stacked table, 2026-11-12) |
-| `/notifications` | [notifications.md](./notifications.md) | Documented (Inbox, 2026-11-12) |
+| `/notifications` | [notifications.md](./notifications.md) | Documented (Notifications, 2026-12-03) |
 | `/settings/notifications` | [settings/notifications.md](./settings/notifications.md) | Documented (Phase 10) |
 | `/settings/alerts` | [settings/alerts.md](./settings/alerts.md) | Documented (Phase 17) |
 | `/settings/sources` | [settings/sources.md](./settings/sources.md) | Documented (Phase 5) |

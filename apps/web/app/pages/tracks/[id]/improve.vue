@@ -5,7 +5,7 @@ import {
   refreshGapPlanApiV1TracksTrackIdGapPlanRefreshPost,
   type GapPlanItemRead,
 } from "@kame/api-client";
-import { FnButton, FnSectionCard, FnSkeleton, FnSkeletonGroup, useToast } from "@kame/ui";
+import { FnButton, FnCard, FnSectionCard, FnSkeleton, FnSkeletonGroup, useToast } from "@kame/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { useWorkspaceStore } from "~/stores/workspace";
 
@@ -82,7 +82,7 @@ function statusLabel(status: string): string {
           v-if="gaps.isPending.value || suggest.isPending.value"
           :label="t('common.loading')"
         >
-          <ul class="divide-y divide-rule border-y border-rule">
+          <ul class="divide-y divide-border border-y border-border">
             <li
               v-for="n in 3"
               :key="n"
@@ -100,40 +100,41 @@ function statusLabel(status: string): string {
             </li>
           </ul>
         </FnSkeletonGroup>
-        <p v-else-if="!(gaps.data.value ?? []).length" class="text-sm text-ink-600">
+        <p v-else-if="!(gaps.data.value ?? []).length" class="text-sm text-text-secondary">
           {{ t("gaps.empty") }}
         </p>
-        <ul v-else class="divide-y divide-rule border-y border-rule">
-          <li
-            v-for="item in gaps.data.value"
-            :key="item.id"
-            class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div class="min-w-0">
-              <p class="font-medium text-ink-900">{{ item.skill }}</p>
-              <p class="text-sm text-ink-600">
-                <a
-                  v-if="item.resource_url"
-                  :href="item.resource_url"
-                  target="_blank"
-                  rel="noopener"
-                  class="underline"
-                  >{{ t("gaps.resource") }}</a
-                >
-                · {{ statusLabel(item.status) }}
-              </p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <FnButton size="sm" tone="quiet" @click="setStatus(item, 'in_progress')">{{
-                t("gaps.inProgress")
-              }}</FnButton>
-              <FnButton size="sm" tone="ghost" @click="setStatus(item, 'done')">{{
-                t("gaps.done")
-              }}</FnButton>
-              <FnButton size="sm" tone="ghost" @click="setStatus(item, 'skipped')">{{
-                t("gaps.skip")
-              }}</FnButton>
-            </div>
+        <ul v-else class="flex flex-col gap-2">
+          <li v-for="item in gaps.data.value" :key="item.id">
+            <FnCard padding="sm">
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0">
+                  <p class="font-sans text-body-strong text-text">{{ item.skill }}</p>
+                  <p class="text-sm text-text-secondary">
+                    <a
+                      v-if="item.resource_url"
+                      :href="item.resource_url"
+                      target="_blank"
+                      rel="noopener"
+                      class="font-semibold text-primary-700"
+                      >{{ t("gaps.resource") }}</a
+                    >
+                    <span v-if="item.resource_url"> · </span>
+                    {{ statusLabel(item.status) }}
+                  </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <FnButton size="sm" tone="quiet" @click="setStatus(item, 'in_progress')">{{
+                    t("gaps.inProgress")
+                  }}</FnButton>
+                  <FnButton size="sm" tone="ghost" @click="setStatus(item, 'done')">{{
+                    t("gaps.done")
+                  }}</FnButton>
+                  <FnButton size="sm" tone="ghost" @click="setStatus(item, 'skipped')">{{
+                    t("gaps.skip")
+                  }}</FnButton>
+                </div>
+              </div>
+            </FnCard>
           </li>
         </ul>
       </FnSectionCard>

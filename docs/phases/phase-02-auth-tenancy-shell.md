@@ -71,3 +71,8 @@ pytest: auth flows, token rotation/reuse, RBAC matrix, RLS (raw SQL with wrong `
 - [x] Acceptance scenarios 1–4 pass in the running app (`e2e/acceptance.spec.ts`, `e2e/shell.spec.ts`: 27 Playwright tests, including a live Gemini key check).
 - [x] Cross-tenant suite + RLS tests green (`pnpm run ci:quality`; GitHub Actions has not run on a real PR yet, a Phase 1 item).
 - [x] Design screenshots reviewed by `design-reviewer`; no horizontal scroll at 375. The review failed the first pass on 44px targets and one-persimmon; both fixed and covered by `check:design-slop` and an e2e test. `security-auditor` reviewed too; see `architecture/security-review-phase-2.md`.
+
+
+## Approved identity correction
+
+Option 04 now uses the approved image master directly, preserving its curves, rounded tile, colors, and placement. All identity exports share this source; no user flow changes. See [brand assets](../architecture/brand-assets.md).

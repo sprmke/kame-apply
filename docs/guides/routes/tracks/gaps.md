@@ -1,6 +1,8 @@
 # Route: `/tracks/:id/gaps`
 
-**Page:** `apps/web/app/pages/tracks/[id]/gaps.vue` · **Layout:** `default` · **Access:** signed in
+**Page:** `apps/web/app/pages/tracks/[id]/gaps.vue` (redirect) · **Layout:** `default` · **Access:** signed in
+
+**Status:** the standalone gap plan was merged into the search grid. `/tracks/:id/gaps` now redirects to `/tracks/:id/improve`, which shows the same gap plan inside the shared search shell.
 
 ## Progress overview
 

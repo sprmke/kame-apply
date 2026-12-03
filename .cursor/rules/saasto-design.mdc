@@ -1,0 +1,20 @@
+---
+description: Saasto design system pointer (replaces Signal).
+globs:
+  - apps/web/**/*.vue
+  - apps/web/**/*.ts
+  - apps/extension/**/*.vue
+  - packages/ui/**
+  - docs/design/**
+alwaysApply: false
+---
+
+# Saasto design
+
+Source of truth: `docs/design/design-system.md` and `docs/design/ux-blueprint.md`. Seeded into `DESIGN.md` at the repo root. Visual language from Saasto by Zubaear (CC BY 4.0); never ship the SaaSto name or logo.
+
+Three ideas on every screen: **documents are the hero**, **pencil vs ink** (AI drafts vs accepted), **every claim has a proof mark**.
+
+Poppins for headings and stats, Nunito Sans for UI and reading. Warm cream canvas, white surfaces, Home 02 coral brand (AA-safe button/link tones), golden accent, multicolor tile cards, soft card elevation, hand-drawn landing decorations. Risk colors stay deeper and separate. Larger controls (44px minimum) and one obvious next action per view.
+
+Never reuse another Kame app's tokens, fonts, icons, or components. Enforcement: `anti-slop-design.mdc`, `/ka-design-review`.

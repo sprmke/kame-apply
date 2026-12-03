@@ -24,13 +24,15 @@ test.describe("Phase 4 tracks", () => {
     await open(page, "/tracks");
     const original = page.getByRole("link", { name: "ICU nurse night shifts UAE visa" });
     await expect(original).toBeVisible();
-    await page.getByRole("button", { name: "Duplicate" }).first().click();
+    await page.getByRole("button", { name: "More" }).first().click();
+    await page.getByRole("menuitem", { name: "Duplicate" }).click();
     await expect(
       page.getByRole("heading", { level: 1, name: "ICU nurse night shifts UAE visa copy" }),
     ).toBeVisible();
     await open(page, "/tracks");
     await expect(page.getByText("ICU nurse night shifts UAE visa copy")).toBeVisible();
-    await page.getByRole("button", { name: "Archive" }).last().click();
+    await page.getByRole("button", { name: "More" }).last().click();
+    await page.getByRole("menuitem", { name: "Archive" }).click();
     await expect(page.getByText("ICU nurse night shifts UAE visa copy")).toHaveCount(0);
   });
 

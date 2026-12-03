@@ -40,13 +40,13 @@ const selected = computed({
       :id="id"
       :aria-label="ariaLabel"
       :aria-invalid="invalid || undefined"
-      class="group relative flex min-h-12 w-full items-center rounded-md border bg-paper-1 pr-11 pl-4 text-left text-base text-ink-900 shadow-[var(--shadow-card)] transition-colors hover:border-edge focus-visible:border-brand-500 focus-visible:ring-4 focus-visible:ring-brand-100 focus-visible:outline-none disabled:opacity-50 data-[placeholder]:text-ink-400"
-      :class="invalid ? 'border-oxblood-600' : 'border-rule'"
+      class="group relative flex min-h-11 w-full items-center rounded-md border bg-surface pr-11 pl-4 text-left text-base text-text shadow-[var(--shadow-control)] transition-colors hover:border-border-strong focus-visible:border-primary-500 focus-visible:ring-4 focus-visible:ring-primary-100 focus-visible:outline-none disabled:opacity-50 data-[placeholder]:text-text-muted"
+      :class="invalid ? 'border-danger-700' : 'border-border'"
     >
       <SelectValue :placeholder="placeholder" class="min-w-0 flex-1 truncate" />
       <span
         aria-hidden="true"
-        class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-ink-400 transition-transform duration-150 group-data-[state=open]:rotate-180"
+        class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-text-muted transition-transform duration-150 group-data-[state=open]:rotate-180"
       >
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path
@@ -63,7 +63,7 @@ const selected = computed({
       <SelectContent
         position="popper"
         :side-offset="6"
-        class="z-50 min-w-[var(--reka-select-trigger-width)] rounded-lg border border-rule bg-paper-1 p-1.5 shadow-[var(--shadow-float)]"
+        class="z-50 min-w-[var(--reka-select-trigger-width)] rounded-xl border border-border bg-surface p-1.5 shadow-[var(--shadow-float)]"
       >
         <SelectViewport>
           <SelectItem
@@ -71,10 +71,10 @@ const selected = computed({
             :key="o.value"
             :value="toItemValue(o.value)"
             :disabled="o.disabled"
-            class="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-md px-3 text-sm text-ink-900 outline-none data-[disabled]:opacity-50 data-[highlighted]:bg-brand-50 data-[highlighted]:text-brand-700"
+            class="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-md px-3 text-sm text-text outline-none data-[disabled]:opacity-50 data-[highlighted]:bg-primary-50 data-[highlighted]:text-primary-700"
           >
             <SelectItemText>{{ o.label }}</SelectItemText>
-            <SelectItemIndicator aria-hidden="true" class="text-brand-700">✓</SelectItemIndicator>
+            <SelectItemIndicator aria-hidden="true" class="text-primary-700">✓</SelectItemIndicator>
           </SelectItem>
         </SelectViewport>
       </SelectContent>

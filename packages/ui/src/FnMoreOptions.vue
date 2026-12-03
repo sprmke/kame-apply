@@ -7,9 +7,9 @@ const uid = useId();
 </script>
 
 <template>
-  <details :open="open" class="group border-t border-rule pt-3">
+  <details :open="open" class="group border-t border-border pt-3">
     <summary
-      class="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ink-600 hover:text-ink-900"
+      class="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-text-secondary hover:text-text"
       :aria-controls="`more-${uid}`"
     >
       <span aria-hidden="true" class="text-base leading-none group-open:hidden">+</span>

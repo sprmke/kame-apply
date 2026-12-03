@@ -8,11 +8,4 @@ export default defineNuxtPlugin(() => {
   navigator.serviceWorker.register("/sw.js").catch(() => {
     /* ignore offline / file:// */
   });
-
-  if (import.meta.client) {
-    const link = document.createElement("link");
-    link.rel = "manifest";
-    link.href = "/manifest.webmanifest";
-    document.head.appendChild(link);
-  }
 });

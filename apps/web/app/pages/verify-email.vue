@@ -26,11 +26,13 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <h1 class="font-serif text-2xl font-semibold">{{ t("auth.verifyTitle") }}</h1>
+  <div class="flex flex-col gap-5">
+    <h1 class="font-display text-h1 font-semibold text-text">{{ t("auth.verifyTitle") }}</h1>
     <FnSkeleton v-if="state === 'working'" :lines="2" />
-    <p v-else-if="state === 'done'" role="status" class="text-sm">{{ t("auth.verified") }}</p>
-    <p v-else role="alert" class="text-sm">{{ t("errors.invalid_token") }}</p>
+    <p v-else-if="state === 'done'" role="status" class="text-sm text-text-secondary">
+      {{ t("auth.verified") }}
+    </p>
+    <p v-else role="alert" class="text-sm text-danger-700">{{ t("errors.invalid_token") }}</p>
     <FnButton v-if="state !== 'working'" as-child tone="primary"
       ><NuxtLink to="/">{{ t("common.continue") }}</NuxtLink></FnButton
     >

@@ -7,7 +7,6 @@ import { useWorkspaceStore } from "~/stores/workspace";
 const { t } = useI18n();
 const auth = useAuthStore();
 const workspace = useWorkspaceStore();
-const { choice, set } = useTheme();
 const queryClient = useQueryClient();
 
 const initial = computed(() =>
@@ -32,11 +31,6 @@ const items = computed<MenuItem[]>(() => [
   { label: t("shell.help") + ": " + t("shell.helpGlossary"), onSelect: () => navigateTo("/help") },
   { label: t("shell.helpSetup"), onSelect: () => navigateTo("/start") },
   { label: t("settings.profile"), onSelect: () => navigateTo("/settings/profile") },
-  {
-    label: `${t("theme.label")}: ${t(`theme.${choice.value}`)}`,
-    onSelect: () =>
-      set(choice.value === "light" ? "dark" : choice.value === "dark" ? "system" : "light"),
-  },
   { type: "separator" },
   { label: t("auth.signOut"), onSelect: signOut },
 ]);
@@ -46,11 +40,12 @@ const items = computed<MenuItem[]>(() => [
   <FnMenu :items="items">
     <FnButton
       tone="ghost"
+      icon-only
       class="!min-h-11 !w-11 !rounded-full !px-0"
       :aria-label="t('shell.profileMenu')"
     >
       <span
-        class="grid size-8 place-items-center rounded-full bg-paper-2 text-sm font-semibold text-ink-900"
+        class="grid size-8 place-items-center rounded-full bg-surface-muted text-sm font-semibold text-text"
         >{{ initial }}</span
       >
     </FnButton>

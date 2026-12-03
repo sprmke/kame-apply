@@ -7,6 +7,7 @@ import {
 import {
   FnButton,
   FnEmptyState,
+  FnIconTile,
   FnInput,
   FnSectionCard,
   FnSkeleton,
@@ -121,12 +122,12 @@ async function addProfile() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-8">
+  <div class="app-page flex w-full flex-col gap-5">
     <PageHeader :title="t('coach.title')" :lede="t('coach.lede')" />
 
     <FnSkeletonGroup v-if="coach.isPending.value" :label="t('common.loading')">
       <ul
-        class="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-paper-1 shadow-[var(--shadow-card)]"
+        class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]"
       >
         <li
           v-for="n in 3"
@@ -149,7 +150,7 @@ async function addProfile() {
     />
     <ul
       v-else
-      class="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-paper-1 shadow-[var(--shadow-card)]"
+      class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]"
     >
       <li
         v-for="row in coach.data.value ?? []"
@@ -158,15 +159,20 @@ async function addProfile() {
       >
         <button
           type="button"
-          class="min-w-0 flex-1 rounded-md px-2 py-1 text-left hover:bg-paper-2"
+          class="flex min-w-0 flex-1 items-start gap-3 rounded-md px-2 py-1 text-left hover:bg-surface-muted"
           @click="openProfile(row.id)"
         >
-          <span class="font-medium text-ink-900">{{ row.display_name }}</span>
-          <span v-if="row.headline" class="mt-0.5 block text-sm text-ink-600">{{
-            row.headline
-          }}</span>
+          <FnIconTile hue="violet" size="sm" class="mt-0.5 shrink-0">
+            <NavIcon name="ph:user" :size="18" />
+          </FnIconTile>
+          <span class="min-w-0">
+            <span class="block font-medium text-text">{{ row.display_name }}</span>
+            <span v-if="row.headline" class="mt-0.5 block text-sm text-text-secondary">{{
+              row.headline
+            }}</span>
+          </span>
         </button>
-        <span class="text-sm tabular-nums text-ink-600"
+        <span class="text-sm tabular-nums text-text-secondary"
           >{{ row.application_count }} {{ t("coach.apps") }}</span
         >
         <FnButton size="sm" tone="quiet" @click="openProfile(row.id)">{{
@@ -176,6 +182,11 @@ async function addProfile() {
     </ul>
 
     <FnSectionCard :title="t('coach.add')" :intro="t('setup.coachHint')">
+      <template #actions>
+        <FnIconTile hue="sky" size="sm" :label="t('coach.add')">
+          <NavIcon name="ph:user-plus" :size="18" />
+        </FnIconTile>
+      </template>
       <div class="mb-3 flex flex-wrap gap-2">
         <input
           ref="fileInput"

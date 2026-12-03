@@ -25,8 +25,12 @@ describe("public routes", () => {
     }
   });
 
+  it("lets signed-out visitors read the marketing landing", () => {
+    expect(isPublicPath("/")).toBe(true);
+    expect(isPublicPath("//")).toBe(true);
+  });
+
   it("does not make app pages public", () => {
-    expect(isPublicPath("/")).toBe(false);
     expect(isPublicPath("/jobs")).toBe(false);
     expect(isPublicPath("/settings/ai")).toBe(false);
     expect(isPublicPath("/legally")).toBe(false);

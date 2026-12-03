@@ -25,7 +25,7 @@ const attrs = useAttrs();
 const bar = tv({
   variants: {
     single: {
-      true: "h-4 w-full animate-pulse rounded-md bg-paper-2 motion-reduce:animate-none",
+      true: "h-4 w-full animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none",
       false: "flex flex-col gap-2",
     },
   },
@@ -44,7 +44,7 @@ const classes = computed(() =>
     <div
       v-for="n in lines"
       :key="n"
-      class="h-4 w-full animate-pulse rounded-md bg-paper-2 motion-reduce:animate-none"
+      class="h-4 w-full animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none"
       :style="{ width: n === lines ? lastWidth : '100%' }"
     />
   </div>

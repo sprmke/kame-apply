@@ -15,7 +15,8 @@ onMounted(async () => {
 
 <template>
   <div class="flex flex-col gap-4" role="status">
-    <p class="text-sm text-ink-600">{{ t("auth.signingIn") }}</p>
+    <h1 class="font-display text-h1 font-semibold text-text">{{ t("auth.signIn") }}</h1>
+    <p class="text-sm text-text-secondary">{{ t("auth.signingIn") }}</p>
     <FnSkeleton :lines="2" />
   </div>
 </template>

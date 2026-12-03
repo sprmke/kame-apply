@@ -1,0 +1,37 @@
+{
+  "sourceBoard": "exec-3d743910-b5b0-414f-b5f6-a9588b04498d.png",
+  "crop": {
+    "left": 1094,
+    "top": 195,
+    "width": 315,
+    "height": 325
+  },
+  "tileBounds": {
+    "xmin": 5,
+    "ymin": 7,
+    "xmax": 306,
+    "ymax": 317,
+    "width": 302,
+    "height": 311
+  },
+  "canvas": 311,
+  "offset": {
+    "x": 4,
+    "y": 0
+  },
+  "markBounds": {
+    "xmin": 46,
+    "ymin": 57,
+    "xmax": 266,
+    "ymax": 258
+  },
+  "markCenter": {
+    "x": 156,
+    "y": 157.5
+  },
+  "tileCenter": {
+    "x": 155,
+    "y": 155
+  },
+  "sampledTileColor": "#cd4421"
+}

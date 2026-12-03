@@ -117,24 +117,24 @@ async function unsub() {
 </script>
 
 <template>
-  <section class="flex max-w-2xl flex-col gap-6">
+  <section class="flex flex-col gap-5">
     <PageHeader :title="t('settings.notifications')" :lede="t('settings.notificationsLede')" />
 
     <FnSkeletonGroup v-if="prefs.isPending.value" :label="t('common.loading')">
       <SkeletonSectionCard>
         <div class="flex flex-col gap-2">
-          <div class="flex items-center gap-4 border-b border-rule pb-2">
+          <div class="flex items-center gap-4 border-b border-border pb-2">
             <FnSkeleton class="h-3 flex-1" />
             <FnSkeleton class="h-3 w-10" />
             <FnSkeleton class="h-3 w-10" />
           </div>
-          <div v-for="n in 6" :key="n" class="flex items-center gap-4 border-b border-rule py-3">
+          <div v-for="n in 6" :key="n" class="flex items-center gap-4 border-b border-border py-3">
             <FnSkeleton class="h-4 flex-1" />
             <FnSkeleton class="size-5 shrink-0 rounded" />
             <FnSkeleton class="size-5 shrink-0 rounded" />
           </div>
           <FnSkeleton class="mt-2 h-9 w-full rounded-lg" />
-          <div class="flex flex-wrap items-center gap-2 border-t border-rule pt-4">
+          <div class="flex flex-wrap items-center gap-2 border-t border-border pt-4">
             <FnSkeleton class="h-12 w-24 rounded-md" />
             <FnSkeleton class="h-12 w-40 rounded-md" />
             <FnSkeleton class="ml-auto h-11 w-28 rounded-md" />
@@ -164,9 +164,7 @@ async function unsub() {
           }}
         </caption>
         <thead>
-          <tr
-            class="border-b border-rule text-xs font-semibold tracking-wide text-ink-600 uppercase"
-          >
+          <tr class="border-b border-border text-xs font-semibold text-text-secondary">
             <th scope="col" class="py-2 pr-4 font-semibold">{{ t("notifications.event") }}</th>
             <th scope="col" class="w-16 py-2 text-center font-semibold">
               {{ t("notifications.inApp") }}
@@ -177,8 +175,8 @@ async function unsub() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="ev in events" :key="ev" class="border-b border-rule last:border-0">
-            <th scope="row" class="py-1 pr-4 font-medium text-ink-900">
+          <tr v-for="ev in events" :key="ev" class="border-b border-border last:border-0">
+            <th scope="row" class="py-1 pr-4 font-medium text-text">
               {{ t(`notifications.events.${ev}`) }}
             </th>
             <td class="py-1 text-center">
@@ -211,7 +209,7 @@ async function unsub() {
       />
 
       <template #footer>
-        <div class="flex flex-wrap items-center gap-2 border-t border-rule pt-4">
+        <div class="flex flex-wrap items-center gap-2 border-t border-border pt-4">
           <FnButton tone="primary" :disabled="!dirty || saving" :loading="saving" @click="save">
             {{ t("common.save") }}
           </FnButton>

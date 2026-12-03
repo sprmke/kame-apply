@@ -17,6 +17,7 @@
     ".cursor/rules/workspace-scoping.mdc",
     ".cursor/rules/untrusted-content.mdc",
     ".cursor/rules/truthful-content.mdc",
+    ".cursor/rules/saasto-design.mdc",
     "DESIGN.md"
   ],
   "skills": [".agent/skills"],

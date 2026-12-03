@@ -16,6 +16,7 @@ import {
   FnButton,
   FnDialog,
   FnField,
+  FnFileDrop,
   FnInput,
   FnSkeleton,
   FnSkeletonGroup,
@@ -36,7 +37,6 @@ const apiError = useApiError();
 const { ensureProfile } = useActiveProfile();
 const name = ref("");
 const file = ref<File | null>(null);
-const fileInput = ref<HTMLInputElement | null>(null);
 const step = ref<0 | 1 | 2>(0);
 const selected = ref<string[]>([]);
 const primary = ref<string | null>(null);
@@ -137,10 +137,6 @@ function toResume() {
   step.value = 2;
 }
 
-function onFile(event: Event) {
-  file.value = (event.target as HTMLInputElement).files?.[0] ?? null;
-}
-
 async function submit() {
   if (!name.value.trim()) {
     error.value = t("validation.required");
@@ -213,7 +209,6 @@ async function submit() {
     error.value = apiError(e);
   } finally {
     busy.value = false;
-    if (fileInput.value) fileInput.value.value = "";
   }
 }
 </script>
@@ -230,7 +225,7 @@ async function submit() {
       novalidate
       @submit.prevent="step === 0 ? next() : step === 1 ? toResume() : submit()"
     >
-      <p class="text-xs font-semibold tracking-wide text-ink-600 uppercase">
+      <p class="text-xs font-semibold text-text-secondary">
         {{ t("workspace.step", { n: step + 1 }) }}
       </p>
 
@@ -252,7 +247,7 @@ async function submit() {
 
       <template v-else-if="step === 1">
         <div class="flex flex-col gap-2">
-          <p class="text-sm font-semibold text-ink-900">{{ t("workspace.pickField") }}</p>
+          <p class="text-sm font-semibold text-text">{{ t("workspace.pickField") }}</p>
           <FnSkeletonGroup
             v-if="industries.isPending.value"
             :label="t('common.loading')"
@@ -261,7 +256,7 @@ async function submit() {
             <div
               v-for="n in 6"
               :key="n"
-              class="flex min-h-16 items-center gap-3 rounded-xl border border-rule bg-paper-0 px-3 py-2.5"
+              class="flex min-h-16 items-center gap-3 rounded-xl border border-border bg-canvas px-3 py-2.5"
             >
               <FnSkeleton class="size-10 shrink-0 rounded-lg" />
               <div class="flex min-w-0 flex-1 flex-col gap-2">
@@ -277,8 +272,8 @@ async function submit() {
             :industries="options"
             :disabled="busy"
           />
-          <p class="text-xs text-ink-600">{{ t("workspace.pickFieldHint") }}</p>
-          <p v-if="selected.length >= 2" class="text-xs text-ink-600">
+          <p class="text-xs text-text-secondary">{{ t("workspace.pickFieldHint") }}</p>
+          <p v-if="selected.length >= 2" class="text-xs text-text-secondary">
             {{ t("workspace.limitTwo") }}
           </p>
           <FnField :label="t('workspace.somethingElse')" :error="elseError">
@@ -302,9 +297,11 @@ async function submit() {
               >
             </template>
           </FnField>
-          <p v-if="elseStatus" role="status" class="text-xs text-ink-600">{{ elseStatus }}</p>
+          <p v-if="elseStatus" role="status" class="text-xs text-text-secondary">
+            {{ elseStatus }}
+          </p>
         </div>
-        <p v-if="error" role="alert" class="text-sm text-oxblood-600">{{ error }}</p>
+        <p v-if="error" role="alert" class="text-sm text-danger-700">{{ error }}</p>
         <div class="flex flex-wrap justify-between gap-2">
           <FnButton :disabled="busy" @click="step = 0">{{ t("workspace.back") }}</FnButton>
           <FnButton type="submit" tone="primary">{{ t("workspace.next") }}</FnButton>
@@ -313,25 +310,20 @@ async function submit() {
 
       <template v-else>
         <div class="flex flex-col gap-1">
-          <p class="text-sm font-semibold text-ink-900">{{ t("setup.workspaceResumeTitle") }}</p>
-          <p class="text-sm text-ink-600">{{ t("setup.workspaceResumeBody") }}</p>
+          <p class="text-sm font-semibold text-text">{{ t("setup.workspaceResumeTitle") }}</p>
+          <p class="text-sm text-text-secondary">{{ t("setup.workspaceResumeBody") }}</p>
         </div>
-        <input
-          ref="fileInput"
-          type="file"
+        <FnFileDrop
+          :label="t('setup.upload')"
           accept=".pdf,.docx,.txt,.md"
-          class="sr-only"
-          @change="onFile"
-        />
-        <div class="flex flex-wrap items-center gap-2">
-          <FnButton tone="quiet" :disabled="busy" @click="fileInput?.click()">
-            {{ file ? file.name : t("setup.upload") }}
-          </FnButton>
-          <span v-if="file" class="text-sm text-ink-600">{{
-            t("setup.workspaceResumeReady")
-          }}</span>
-        </div>
-        <p v-if="error" role="alert" class="text-sm text-oxblood-600">{{ error }}</p>
+          :disabled="busy"
+          @select="(picked) => (file = picked)"
+        >
+          <p class="font-display text-h4 font-semibold text-text">{{ t("setup.upload") }}</p>
+          <p v-if="file" class="text-sm text-text-secondary">{{ file.name }}</p>
+          <p v-else class="text-sm text-text-muted">{{ t("setup.workspaceResumeBody") }}</p>
+        </FnFileDrop>
+        <p v-if="error" role="alert" class="text-sm text-danger-700">{{ error }}</p>
         <div class="flex flex-wrap justify-between gap-2">
           <FnButton :disabled="busy" @click="step = 1">{{ t("workspace.back") }}</FnButton>
           <FnButton type="submit" tone="primary" :loading="busy">

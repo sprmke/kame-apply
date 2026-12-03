@@ -20,6 +20,7 @@ import {
   FnChip,
   FnDialog,
   FnField,
+  FnFileDrop,
   FnInput,
   FnPencilText,
   FnSectionCard,
@@ -89,7 +90,6 @@ const stepIndex = computed(() =>
 const timezone = computed(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
 const RESUME_ACCEPT = ".txt,.md,.pdf,.doc,.docx";
 
-const fileInput = ref<HTMLInputElement | null>(null);
 const file = ref<File | null>(null);
 const resumeText = ref("");
 const roleText = ref("");
@@ -212,19 +212,14 @@ const stepRows = computed(() =>
   })),
 );
 
-function openFile() {
-  fileInput.value?.click();
-}
-function onFile(event: Event) {
-  const picked = (event.target as HTMLInputElement).files?.[0] ?? null;
+function onFileFromDrop(picked: File) {
   file.value = picked;
-  if (picked && /\.(txt|md|markdown)$/i.test(picked.name)) {
+  if (/\.(txt|md|markdown)$/i.test(picked.name)) {
     void picked.text().then((text) => {
       resumeText.value = text;
       file.value = null;
     });
   }
-  if (fileInput.value) fileInput.value.value = "";
 }
 
 function hydrate(data: SetupRead) {
@@ -703,7 +698,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 pb-24">
+  <div class="mx-auto flex w-full flex-col gap-5 pb-24">
     <VerifyEmailBanner />
     <!-- eslint-disable vue/html-self-closing (prettier keeps the slash on void elements) -->
     <PageHeader :title="t('setup.title')" :lede="t('setup.intro')" />
@@ -715,7 +710,7 @@ onBeforeUnmount(() => {
       :done-before="stepIndex"
       @update:model-value="(value) => (step = value as Step)"
     />
-    <p class="text-sm text-ink-600">
+    <p class="text-sm text-text-secondary">
       {{ t("setup.stepOf", { n: stepIndex + 1, total: steps.length }) }}
     </p>
 
@@ -724,20 +719,19 @@ onBeforeUnmount(() => {
       :title="t('setup.resumeTitle')"
       :intro="t('setup.resumeBody')"
     >
-      <div class="flex flex-wrap gap-2">
-        <FnButton tone="quiet" @click="openFile">{{ t("setup.upload") }}</FnButton>
-        <input
-          ref="fileInput"
-          type="file"
-          :accept="RESUME_ACCEPT"
-          class="sr-only"
-          @change="onFile"
-        />
-        <FnButton tone="quiet" as-child>
-          <NuxtLink to="/tracks">{{ t("setup.startBlank") }}</NuxtLink>
-        </FnButton>
-      </div>
-      <p v-if="file" class="text-sm text-ink-600">{{ file.name }}</p>
+      <FnFileDrop
+        :label="t('setup.upload')"
+        :accept="RESUME_ACCEPT"
+        :hint="t('setup.uploadHint')"
+        @select="onFileFromDrop"
+      >
+        <p class="font-display text-h4 font-semibold text-text">{{ t("setup.upload") }}</p>
+        <p v-if="file" class="text-sm text-text-secondary">{{ file.name }}</p>
+        <p v-else class="text-sm text-text-muted">{{ t("setup.uploadHint") }}</p>
+      </FnFileDrop>
+      <FnButton tone="quiet" as-child class="self-start">
+        <NuxtLink to="/tracks">{{ t("setup.startBlank") }}</NuxtLink>
+      </FnButton>
 
       <FnField v-slot="{ id }" :label="t('setup.pasteLabel')">
         <FnTextarea
@@ -753,13 +747,13 @@ onBeforeUnmount(() => {
       </FnField>
 
       <FnSkeleton v-if="credsPending" class="h-4 w-64 max-w-full" />
-      <p v-else class="text-sm text-ink-600">
+      <p v-else class="text-sm text-text-secondary">
         {{ hasAi ? t("setup.aiOn") : t("setup.aiOff") }}
-        <NuxtLink to="/settings/ai" class="text-brand-700 underline">{{
+        <NuxtLink to="/settings/ai" class="text-primary-700 underline">{{
           t("setup.aiSettings")
         }}</NuxtLink>
       </p>
-      <p v-if="startError" role="alert" class="text-sm text-oxblood-600">{{ startError }}</p>
+      <p v-if="startError" role="alert" class="text-sm text-danger-700">{{ startError }}</p>
       <div class="flex flex-wrap gap-2">
         <FnButton tone="primary" :loading="starting" @click="start">{{
           t("setup.readResume")
@@ -779,26 +773,26 @@ onBeforeUnmount(() => {
             class="grid size-5 place-items-center rounded-full border text-xs"
             :class="
               row.status === 'done'
-                ? 'border-fern-600 text-fern-600'
+                ? 'border-success-700 text-success-700'
                 : row.status === 'failed'
-                  ? 'border-oxblood-600 text-oxblood-600'
-                  : 'border-rule text-ink-400'
+                  ? 'border-danger-700 text-danger-700'
+                  : 'border-border text-text-muted'
             "
           >
             {{ row.status === "done" ? "✓" : row.status === "failed" ? "!" : "•" }}
           </span>
-          <span :class="row.status === 'pending' ? 'text-ink-400' : 'text-ink-900'">{{
+          <span :class="row.status === 'pending' ? 'text-text-muted' : 'text-text'">{{
             row.label
           }}</span>
         </li>
       </ul>
 
       <div v-if="pollError" class="flex flex-col gap-2">
-        <p role="alert" class="text-sm text-oxblood-600">{{ t("setup.pollFailed") }}</p>
+        <p role="alert" class="text-sm text-danger-700">{{ t("setup.pollFailed") }}</p>
         <FnButton tone="primary" @click="retry">{{ t("setup.tryAgain") }}</FnButton>
       </div>
       <div v-else-if="failed" class="flex flex-col gap-2">
-        <p role="alert" class="text-sm text-oxblood-600">
+        <p role="alert" class="text-sm text-danger-700">
           {{ t(`setup.failure.${draft?.error_code ?? "setup_build_failed"}`) }}
         </p>
         <div class="flex flex-wrap gap-2">
@@ -813,23 +807,23 @@ onBeforeUnmount(() => {
 
     <template v-else-if="step === 'review' && bundle">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-sm text-ink-600">{{ t("setup.reviewIntro") }}</p>
+        <p class="text-sm text-text-secondary">{{ t("setup.reviewIntro") }}</p>
         <FnChip v-if="needsYouCount" tone="accent">{{
           t("setup.needYouCount", { n: needsYouCount })
         }}</FnChip>
       </div>
 
-      <div v-for="notice in bundle.notices" :key="notice" class="text-sm text-ink-600">
+      <div v-for="notice in bundle.notices" :key="notice" class="text-sm text-text-secondary">
         {{ t(`setup.notice.${notice}`) }}
       </div>
 
       <div
         v-if="bundle?.industry"
-        class="flex flex-wrap items-center gap-2 rounded-xl border border-rule bg-paper-1 px-4 py-3"
+        class="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3"
       >
-        <span class="text-sm text-ink-600">{{ t("setup.fieldOfWork") }}</span>
+        <span class="text-sm text-text-secondary">{{ t("setup.fieldOfWork") }}</span>
         <FnChip tone="accent">{{ industryLabel }}</FnChip>
-        <NuxtLink class="text-sm font-semibold text-brand-700" to="/settings/general">
+        <NuxtLink class="text-sm font-semibold text-primary-700" to="/settings/general">
           {{ t("setup.changeField") }}
         </NuxtLink>
       </div>
@@ -839,7 +833,7 @@ onBeforeUnmount(() => {
         :title="t('setup.group.profile')"
         :intro="t('setup.group.profileIntro')"
       >
-        <div class="flex flex-col divide-y divide-rule">
+        <div class="flex flex-col divide-y divide-border">
           <div
             v-for="item in visibleItems.filter(
               (row) => row.group === 'profile' && !hiddenSalaryTargets.has(row.target),
@@ -875,16 +869,21 @@ onBeforeUnmount(() => {
             >
               {{ itemValueText(item) }}
             </FnPencilText>
-            <p v-if="item.current && typeof item.current === 'string'" class="text-xs text-ink-400">
+            <p
+              v-if="item.current && typeof item.current === 'string'"
+              class="text-xs text-text-muted"
+            >
               {{ t("setup.currentValue", { value: item.current }) }}
             </p>
-            <details v-if="item.evidence?.length" class="text-xs text-ink-600">
+            <details v-if="item.evidence?.length" class="text-xs text-text-secondary">
               <summary class="flex min-h-11 cursor-pointer items-center">
                 {{ t("setup.whereFrom") }}
               </summary>
-              <p class="mt-1 border-l-2 border-rule pl-2 italic">"{{ item.evidence[0]?.quote }}"</p>
+              <p class="mt-1 border-l-2 border-border pl-2 italic">
+                "{{ item.evidence[0]?.quote }}"
+              </p>
             </details>
-            <p v-if="itemErrors[item.id]" role="alert" class="text-sm text-oxblood-600">
+            <p v-if="itemErrors[item.id]" role="alert" class="text-sm text-danger-700">
               {{ itemErrors[item.id] }}
             </p>
           </div>
@@ -902,7 +901,7 @@ onBeforeUnmount(() => {
         :title="t('setup.group.answers')"
         :intro="t('setup.group.answersIntro')"
       >
-        <div class="flex flex-col divide-y divide-rule">
+        <div class="flex flex-col divide-y divide-border">
           <div
             v-for="item in visibleItems.filter(
               (row) => row.group === 'answers' && !hiddenSalaryTargets.has(row.target),
@@ -956,13 +955,15 @@ onBeforeUnmount(() => {
               :label="t('setup.commonAnswers')"
               @select="(value) => applySuggestion(item, value)"
             />
-            <details v-if="item.evidence?.length" class="text-xs text-ink-600">
+            <details v-if="item.evidence?.length" class="text-xs text-text-secondary">
               <summary class="flex min-h-11 cursor-pointer items-center">
                 {{ t("setup.whereFrom") }}
               </summary>
-              <p class="mt-1 border-l-2 border-rule pl-2 italic">"{{ item.evidence[0]?.quote }}"</p>
+              <p class="mt-1 border-l-2 border-border pl-2 italic">
+                "{{ item.evidence[0]?.quote }}"
+              </p>
             </details>
-            <p v-if="itemErrors[item.id]" role="alert" class="text-sm text-oxblood-600">
+            <p v-if="itemErrors[item.id]" role="alert" class="text-sm text-danger-700">
               {{ itemErrors[item.id] }}
             </p>
           </div>
@@ -996,7 +997,7 @@ onBeforeUnmount(() => {
             />
           </FnField>
         </div>
-        <p class="text-sm text-ink-600">
+        <p class="text-sm text-text-secondary">
           {{
             decisions.lowest_pay
               ? t("setup.lowestPaySummary", { value: salaryText(decisions.lowest_pay) })
@@ -1014,21 +1015,18 @@ onBeforeUnmount(() => {
           <div
             v-for="search in searches"
             :key="search.variant"
-            class="flex flex-col gap-1 border-t border-rule py-3 first:border-t-0 first:pt-0"
+            class="flex flex-col gap-1 border-t border-border py-3 first:border-t-0 first:pt-0"
           >
             <div class="flex flex-wrap items-center gap-2">
               <input
                 :id="`keep-search-${search.variant}`"
                 type="checkbox"
-                class="size-5 rounded border-edge text-brand-600"
+                class="size-5 rounded border-border-strong text-primary-600"
                 :checked="isSearchKept(decisions, search)"
                 :disabled="search.blocked !== 'ok'"
                 @change="toggleSearch(search, ($event.target as HTMLInputElement).checked)"
               />
-              <label
-                :for="`keep-search-${search.variant}`"
-                class="text-sm font-semibold text-ink-900"
-              >
+              <label :for="`keep-search-${search.variant}`" class="text-sm font-semibold text-text">
                 {{
                   (decisions.searches[search.variant] as { name?: string } | undefined)?.name ??
                   search.name
@@ -1050,7 +1048,7 @@ onBeforeUnmount(() => {
                 {{ t("setup.editSearch") }}
               </FnButton>
             </div>
-            <p class="text-sm text-ink-600">
+            <p class="text-sm text-text-secondary">
               {{
                 (decisions.searches[search.variant] as { summary?: string } | undefined)?.summary ||
                 search.summary
@@ -1067,7 +1065,7 @@ onBeforeUnmount(() => {
             :key="item.id"
             class="flex flex-col gap-2"
           >
-            <label class="text-sm font-semibold text-ink-900">{{
+            <label class="text-sm font-semibold text-text">{{
               t("setup.field.writingStyle")
             }}</label>
             <FnSelect
@@ -1092,7 +1090,7 @@ onBeforeUnmount(() => {
             :key="item.id"
             class="flex flex-col gap-2"
           >
-            <span class="text-sm text-ink-900">{{ itemValueText(item) }}</span>
+            <span class="text-sm text-text">{{ itemValueText(item) }}</span>
             <FnChip>{{ sourceLabel(item.source) }}</FnChip>
           </div>
         </FnSectionCard>
@@ -1100,7 +1098,7 @@ onBeforeUnmount(() => {
 
       <FnSectionCard v-if="(grouped.account ?? []).length" :title="t('setup.group.account')">
         <div v-for="item in grouped.account" :key="item.id" class="flex flex-col gap-1">
-          <label class="text-sm text-ink-600" :for="`account-${item.id}`">{{
+          <label class="text-sm text-text-secondary" :for="`account-${item.id}`">{{
             t(fieldKey(item.target))
           }}</label>
           <FnInput
@@ -1112,15 +1110,15 @@ onBeforeUnmount(() => {
       </FnSectionCard>
 
       <div
-        class="sticky bottom-20 z-20 -mx-1 flex flex-wrap items-center gap-3 rounded-xl border border-rule bg-paper-1 p-3 shadow-[var(--shadow-float)] md:bottom-0"
+        class="sticky bottom-20 z-20 -mx-1 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-float)] md:bottom-0"
       >
-        <p class="min-w-0 flex-1 text-sm text-ink-600">
+        <p class="min-w-0 flex-1 text-sm text-text-secondary">
           {{
             keptSummary
               ? t("setup.applySummary", { summary: keptSummary })
               : t("setup.applySummaryBare")
           }}
-          <span v-if="saving" class="text-ink-400">{{ t("setup.savingChoices") }}</span>
+          <span v-if="saving" class="text-text-muted">{{ t("setup.savingChoices") }}</span>
         </p>
         <FnButton tone="quiet" @click="saveForLater">{{ t("setup.saveForLater") }}</FnButton>
         <FnButton tone="primary" :loading="applying" @click="apply">{{
@@ -1150,7 +1148,7 @@ onBeforeUnmount(() => {
       :description="t('setup.seeAllBody')"
       :close-label="t('setup.close')"
     >
-      <div class="flex flex-col divide-y divide-rule">
+      <div class="flex flex-col divide-y divide-border">
         <div
           v-for="item in items.filter(
             (row) => row.group === 'profile' && !hiddenSalaryTargets.has(row.target),
@@ -1159,13 +1157,13 @@ onBeforeUnmount(() => {
           class="flex flex-col gap-1 py-3"
         >
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-sm font-semibold text-ink-900">{{ t(fieldKey(item.target)) }}</span>
+            <span class="text-sm font-semibold text-text">{{ t(fieldKey(item.target)) }}</span>
             <FnChip>{{ sourceLabel(item.source) }}</FnChip>
           </div>
-          <span class="text-sm text-ink-900">{{ itemValueText(item) }}</span>
+          <span class="text-sm text-text">{{ itemValueText(item) }}</span>
           <p
             v-if="item.evidence?.length"
-            class="border-l-2 border-rule pl-2 text-xs text-ink-600 italic"
+            class="border-l-2 border-border pl-2 text-xs text-text-secondary italic"
           >
             "{{ item.evidence[0]?.quote }}"
           </p>

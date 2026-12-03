@@ -12,18 +12,22 @@ import {
   type TrackTemplateRead,
 } from "@kame/api-client";
 import {
+  FnBadge,
   FnButton,
+  FnCard,
   FnChip,
   FnDialog,
   FnEmptyState,
   FnField,
-  FnFolderTab,
+  FnIconTile,
   FnInput,
+  FnMenu,
   FnSkeleton,
   FnSkeletonGroup,
   FnTextarea,
   useToast,
 } from "@kame/ui";
+import { trackIconName, trackTileHue } from "~/composables/useTrackTileHue";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { useActiveProfile } from "~/composables/useActiveProfile";
 import { useExperience } from "~/composables/useExperience";
@@ -265,15 +269,10 @@ const autonomyLabel = computed<Record<string, string>>(() => ({
   assist: t("tracks.autonomyAssist"),
   auto_submit: t("tracks.autonomyAuto"),
 }));
-
-function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
-  const v = Math.min(8, Math.max(1, n || 1));
-  return v as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
-}
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
+  <div class="app-page flex w-full flex-col gap-5">
     <PageHeader :title="t('tracks.title')" :lede="t('tracks.lede')">
       <template #actions>
         <FnButton tone="primary" @click="openNew">{{ t("tracks.new") }}</FnButton>
@@ -283,13 +282,13 @@ function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
     <FnSkeletonGroup
       v-if="tracksLoading"
       :label="t('common.loading')"
-      class="flex flex-col gap-3"
+      class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
       aria-busy="true"
     >
       <div
         v-for="n in 2"
         :key="n"
-        class="flex flex-col gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] sm:p-5"
+        class="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
       >
         <div class="flex items-start justify-between gap-3">
           <div class="flex min-w-0 flex-1 flex-col gap-2">
@@ -299,7 +298,7 @@ function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
           <FnSkeleton class="h-7 w-20 shrink-0 rounded-full" />
         </div>
         <FnSkeleton class="h-3.5 w-44" />
-        <div class="flex flex-wrap items-center gap-2 border-t border-rule pt-3">
+        <div class="flex flex-wrap items-center gap-2 border-t border-border pt-3">
           <FnSkeleton class="h-11 w-32 rounded-md" />
           <FnSkeleton class="h-11 w-28 rounded-md" />
           <div class="flex items-center gap-1 sm:ml-auto">
@@ -314,64 +313,77 @@ function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
       v-else-if="!trackRows.length"
       :title="t('tracks.emptyTitle')"
       :body="t('tracks.emptyBody')"
-    >
-      <FnButton tone="primary" @click="openNew">{{ t("tracks.start") }}</FnButton>
-    </FnEmptyState>
+    />
 
-    <ul v-else class="flex flex-col gap-3">
-      <li
-        v-for="tr in trackRows"
-        :key="tr.id"
-        class="flex flex-col gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] transition-colors hover:border-brand-200 sm:p-5"
-      >
-        <div class="flex items-start justify-between gap-3">
-          <NuxtLink :to="`/tracks/${tr.id}`" class="min-w-0 flex-1">
-            <FnFolderTab :hue="hue(tr.color_hue)" active>{{ tr.name }}</FnFolderTab>
-            <p class="mt-2 line-clamp-2 text-sm leading-6 text-ink-600">
-              {{ tr.summary && tr.summary !== tr.name ? tr.summary : t("tracks.summaryFallback") }}
-            </p>
-            <p
+    <ul v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <li v-for="tr in trackRows" :key="tr.id">
+        <FnCard tone="interactive" padding="sm" as="article" class="h-full">
+          <header class="mb-3 flex items-start gap-2">
+            <NuxtLink :to="`/tracks/${tr.id}`" class="flex min-w-0 flex-1 items-start gap-3">
+              <FnIconTile :hue="trackTileHue(tr.color_hue)" size="sm" class="shrink-0">
+                <NavIcon :name="trackIconName(tr.icon)" :size="18" />
+              </FnIconTile>
+              <span class="min-w-0">
+                <span class="block font-display text-h3 font-semibold text-text">{{
+                  tr.name
+                }}</span>
+                <span class="mt-1 block line-clamp-2 text-sm leading-6 text-text-secondary">
+                  {{
+                    tr.summary && tr.summary !== tr.name ? tr.summary : t("tracks.summaryFallback")
+                  }}
+                </span>
+              </span>
+            </NuxtLink>
+            <FnMenu
+              :items="[
+                { label: t('tracks.duplicate'), onSelect: () => duplicate(tr.id) },
+                { label: t('tracks.archive'), tone: 'danger', onSelect: () => archive(tr.id) },
+              ]"
+            >
+              <FnButton tone="ghost" size="sm" icon-only :aria-label="t('common.more')">
+                <NavIcon name="ph:dots-three" :size="18" />
+              </FnButton>
+            </FnMenu>
+          </header>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-text-secondary">
+            <FnBadge :tone="tr.status === 'paused' ? 'warning' : 'success'">
+              {{ tr.status === "paused" ? t("tracks.paused") : t("tracks.active") }}
+            </FnBadge>
+            <FnBadge
               v-if="tr.industry && tr.industry !== BASE_INDUSTRY"
-              class="mt-1 text-xs text-ink-400"
+              tone="neutral"
+              class="font-normal"
             >
               {{ exp.packLabel(tr.industry) }}
-            </p>
-          </NuxtLink>
-          <span
-            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-rule bg-paper-1 px-2.5 py-1 text-xs font-semibold text-ink-600"
-          >
-            <span
-              class="size-1.5 rounded-full"
-              :class="tr.status === 'paused' ? 'bg-saffron-600' : 'bg-fern-600'"
-              aria-hidden="true"
-            />
-            {{ tr.status === "paused" ? t("tracks.paused") : t("tracks.active") }}
-          </span>
-        </div>
-
-        <p class="text-xs text-ink-600">
-          {{ t("tracks.howMuchLabel") }}:
-          <span class="font-semibold text-ink-900">{{
-            autonomyLabel[tr.autonomy] ?? tr.autonomy
-          }}</span>
-        </p>
-
-        <div class="flex flex-wrap items-center gap-2 border-t border-rule pt-3">
-          <FnButton as-child size="sm" tone="quiet">
-            <NuxtLink :to="`/jobs?track=${tr.id}`">{{ t("tracks.viewMatches") }}</NuxtLink>
-          </FnButton>
-          <FnButton as-child size="sm" tone="ghost">
-            <NuxtLink :to="`/tracks/${tr.id}/settings`">{{ t("tracks.tabAutomation") }}</NuxtLink>
-          </FnButton>
-          <div class="flex items-center gap-1 sm:ml-auto">
-            <FnButton size="sm" tone="ghost" @click="duplicate(tr.id)">{{
-              t("tracks.duplicate")
-            }}</FnButton>
-            <FnButton size="sm" tone="ghost" @click="archive(tr.id)">{{
-              t("tracks.archive")
-            }}</FnButton>
+            </FnBadge>
+            <span class="mt-1 basis-full">
+              {{ t("tracks.howMuchLabel") }}:
+              <span class="font-semibold text-text">{{
+                autonomyLabel[tr.autonomy] ?? tr.autonomy
+              }}</span>
+            </span>
           </div>
-        </div>
+          <template #footer>
+            <FnButton as-child size="sm" tone="primary">
+              <NuxtLink :to="`/jobs?track=${tr.id}`">{{ t("tracks.viewMatches") }}</NuxtLink>
+            </FnButton>
+            <FnButton as-child size="sm" tone="ghost">
+              <NuxtLink :to="`/tracks/${tr.id}/settings`">{{ t("tracks.tabAutomation") }}</NuxtLink>
+            </FnButton>
+          </template>
+        </FnCard>
+      </li>
+      <li>
+        <button
+          type="button"
+          class="flex h-full min-h-[12rem] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-canvas p-6 text-center transition-colors hover:border-primary-200 hover:bg-primary-50"
+          @click="openNew"
+        >
+          <FnIconTile hue="violet" size="md">
+            <NavIcon name="ph:plus" :size="22" />
+          </FnIconTile>
+          <span class="text-sm font-semibold text-primary-700">{{ t("tracks.new") }}</span>
+        </button>
       </li>
     </ul>
 
@@ -382,7 +394,10 @@ function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
       :close-label="t('common.close')"
     >
       <div class="flex flex-col gap-4">
-        <div class="grid grid-cols-3 gap-1 rounded-lg bg-paper-2 p-1" role="tablist">
+        <div
+          class="inline-flex w-fit max-w-full gap-1 rounded-xl bg-surface-muted p-1"
+          role="tablist"
+        >
           <button
             v-for="item in [
               ['describe', t('searches.tabDescribe')],
@@ -392,11 +407,11 @@ function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
             :key="item[0]"
             type="button"
             role="tab"
-            class="min-h-11 rounded-md px-2 text-sm font-semibold"
+            class="min-h-11 shrink-0 rounded-md px-3 text-sm font-semibold"
             :class="
               mode === item[0]
-                ? 'bg-paper-1 text-brand-700 shadow-[var(--shadow-card)]'
-                : 'text-ink-600'
+                ? 'bg-surface text-primary-700 shadow-[var(--shadow-card)]'
+                : 'text-text-secondary'
             "
             :aria-selected="mode === item[0]"
             @click="mode = item[0]"
@@ -407,17 +422,17 @@ function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
 
         <template v-if="mode === 'describe'">
           <div class="flex flex-col gap-2">
-            <span class="text-sm font-semibold text-ink-900">{{ t("tracks.field") }}</span>
+            <span class="text-sm font-semibold text-text">{{ t("tracks.field") }}</span>
             <div class="flex flex-wrap items-center gap-2">
               <button
                 v-for="item in exp.enabled.value"
                 :key="item.key"
                 type="button"
-                class="min-h-11 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:ring-brand-100 focus-visible:outline-none"
+                class="min-h-11 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:ring-primary-100 focus-visible:outline-none"
                 :class="
                   industryDraft === item.key
-                    ? 'border-brand-500 bg-brand-50 text-brand-700'
-                    : 'border-rule bg-paper-0 text-ink-600 hover:border-brand-200'
+                    ? 'border-primary-500 bg-primary-50 text-primary-700'
+                    : 'border-border bg-canvas text-text-secondary hover:border-primary-200'
                 "
                 :aria-pressed="industryDraft === item.key"
                 @click="((industryDraft = item.key), (fieldTouched = true))"
@@ -425,7 +440,7 @@ function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
                 {{ exp.packLabel(item.key) }}
               </button>
             </div>
-            <p class="text-xs text-ink-600">{{ t("tracks.fieldHint") }}</p>
+            <p class="text-xs text-text-secondary">{{ t("tracks.fieldHint") }}</p>
           </div>
 
           <FnField v-slot="{ id }" :label="t('searches.describeLabel')">
@@ -441,9 +456,9 @@ function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
 
           <div
             v-if="plan"
-            class="flex flex-col gap-3 rounded-lg border border-dashed border-pencil bg-paper-0 p-3"
+            class="flex flex-col gap-3 rounded-lg border border-dashed border-pencil bg-canvas p-3"
           >
-            <p class="text-sm font-semibold text-ink-900">{{ t("searches.preview") }}</p>
+            <p class="text-sm font-semibold text-text">{{ t("searches.preview") }}</p>
             <div class="flex flex-wrap gap-2">
               <FnChip
                 v-for="title in plan.titles?.filter((x) => !x.exclude) ?? []"
@@ -474,8 +489,8 @@ function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
                 class="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors"
                 :class="
                   plan.companies?.exclude_agencies
-                    ? 'border-rule bg-paper-2 text-ink-900'
-                    : 'border-dashed border-edge bg-paper-1 text-ink-600 hover:bg-paper-2'
+                    ? 'border-border bg-surface-muted text-text'
+                    : 'border-dashed border-border-strong bg-surface text-text-secondary hover:bg-surface-muted'
                 "
                 :aria-pressed="Boolean(plan.companies?.exclude_agencies)"
                 @click="togglePlanAgencies"
@@ -514,7 +529,7 @@ function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
             <div
               v-for="n in 6"
               :key="n"
-              class="flex min-h-14 items-center rounded-lg border border-rule bg-paper-0 px-3"
+              class="flex min-h-14 items-center rounded-lg border border-border bg-canvas px-3"
             >
               <FnSkeleton class="h-8 w-36 max-w-full rounded-full" />
             </div>
@@ -523,13 +538,19 @@ function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
             <li v-for="tmpl in templateRows" :key="tmpl.slug">
               <button
                 type="button"
-                class="flex min-h-14 w-full items-center gap-2 rounded-lg border border-rule bg-paper-0 px-3 text-left text-sm transition-colors hover:border-brand-200 hover:bg-brand-50"
+                class="flex min-h-14 w-full items-center gap-2 rounded-lg border border-border bg-canvas px-3 text-left text-sm transition-colors hover:border-primary-200 hover:bg-primary-50"
                 :disabled="creating"
                 @click="createFromTemplate(tmpl.slug)"
               >
-                <FnFolderTab :hue="hue(tmpl.color_hue)" class="pointer-events-none">{{
-                  tmpl.name
-                }}</FnFolderTab>
+                <FnIconTile
+                  :hue="trackTileHue(tmpl.color_hue)"
+                  size="sm"
+                  class="pointer-events-none"
+                  :label="tmpl.name"
+                >
+                  <NavIcon name="ph:path" :size="16" />
+                </FnIconTile>
+                <span class="min-w-0 flex-1 truncate font-semibold text-text">{{ tmpl.name }}</span>
               </button>
             </li>
           </ul>
@@ -541,9 +562,9 @@ function hue(n: number): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
             :title="t('searches.copyNone')"
             :body="t('searches.newIntro')"
           />
-          <ul v-else class="flex flex-col divide-y divide-rule">
+          <ul v-else class="flex flex-col divide-y divide-border">
             <li v-for="tr in trackRows" :key="tr.id" class="flex min-h-14 items-center gap-3 py-2">
-              <span class="min-w-0 flex-1 truncate text-sm text-ink-900">{{ tr.name }}</span>
+              <span class="min-w-0 flex-1 truncate text-sm text-text">{{ tr.name }}</span>
               <FnButton size="sm" tone="quiet" :disabled="creating" @click="duplicate(tr.id)">
                 {{ t("tracks.duplicate") }}
               </FnButton>

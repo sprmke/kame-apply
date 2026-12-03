@@ -6,7 +6,15 @@ import {
   uploadDocumentApiV1ProfilesProfileIdDocumentsPost,
   type DocumentListItem,
 } from "@kame/api-client";
-import { FnButton, FnChip, FnSkeleton, FnSkeletonGroup, useToast } from "@kame/ui";
+import {
+  FnButton,
+  FnChip,
+  FnEmptyState,
+  FnSectionCard,
+  FnSkeleton,
+  FnSkeletonGroup,
+  useToast,
+} from "@kame/ui";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { useExperience } from "~/composables/useExperience";
 
@@ -85,63 +93,63 @@ async function uploadPhoto(event: Event) {
 
 <template>
   <div class="flex flex-col gap-6">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-xl font-bold text-ink-900">{{ t("career.tabs.documents") }}</h2>
-      <p class="max-w-2xl text-sm leading-6 text-ink-600">{{ t("career.documentsLede") }}</p>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <FnButton tone="primary" @click="navigateTo('/profile/onboarding')">{{
-        t("career.upload")
-      }}</FnButton>
-      <template v-if="exp.manifest.value?.features.portfolio_images">
-        <input
-          ref="photoInput"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          class="sr-only"
-          @change="uploadPhoto"
-        />
-        <FnButton :disabled="uploading" tone="quiet" @click="photoInput?.click()">{{
-          t("career.addPhoto")
+    <FnSectionCard :title="t('career.tabs.documents')" :intro="t('career.documentsLede')">
+      <div class="flex flex-wrap gap-2">
+        <FnButton tone="primary" @click="navigateTo('/profile/onboarding')">{{
+          t("career.upload")
         }}</FnButton>
-      </template>
-    </div>
-    <FnSkeletonGroup v-if="docsLoading" :label="t('common.loading')">
-      <ul class="divide-y divide-rule border-y border-rule">
-        <li v-for="n in 4" :key="n" class="flex min-h-14 flex-wrap items-center gap-3 py-3">
-          <div class="flex min-w-0 flex-1 flex-col gap-2">
-            <FnSkeleton class="h-4 w-2/5" />
-            <FnSkeleton class="h-3 w-20" />
+        <template v-if="exp.manifest.value?.features.portfolio_images">
+          <input
+            ref="photoInput"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            class="sr-only"
+            @change="uploadPhoto"
+          />
+          <FnButton :disabled="uploading" tone="quiet" @click="photoInput?.click()">{{
+            t("career.addPhoto")
+          }}</FnButton>
+        </template>
+      </div>
+      <FnSkeletonGroup v-if="docsLoading" :label="t('common.loading')">
+        <ul class="divide-y divide-border border-y border-border">
+          <li v-for="n in 4" :key="n" class="flex min-h-14 flex-wrap items-center gap-3 py-3">
+            <div class="flex min-w-0 flex-1 flex-col gap-2">
+              <FnSkeleton class="h-4 w-2/5" />
+              <FnSkeleton class="h-3 w-20" />
+            </div>
+            <FnSkeleton class="h-6 w-20 rounded-full" />
+            <FnSkeleton class="h-11 w-24 rounded-md" />
+            <FnSkeleton class="h-11 w-20 rounded-md" />
+          </li>
+        </ul>
+      </FnSkeletonGroup>
+      <FnEmptyState
+        v-else-if="!docRows.length"
+        :title="t('career.emptyDocs')"
+        :body="t('career.emptyDocsHint')"
+      >
+        <FnButton tone="primary" @click="navigateTo('/profile/onboarding')">{{
+          t("career.upload")
+        }}</FnButton>
+      </FnEmptyState>
+      <ul v-else class="divide-y divide-border border-y border-border">
+        <li
+          v-for="doc in docRows"
+          :key="doc.id"
+          class="flex min-h-14 flex-wrap items-center gap-3 py-3"
+        >
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-medium text-text">{{ doc.filename }}</p>
+            <p class="text-xs text-text-secondary">{{ sizeLabel(doc.size_bytes) }}</p>
           </div>
-          <FnSkeleton class="h-6 w-20 rounded-full" />
-          <FnSkeleton class="h-11 w-24 rounded-md" />
-          <FnSkeleton class="h-11 w-20 rounded-md" />
+          <FnChip>{{ statusLabel(doc.status) }}</FnChip>
+          <FnButton v-if="doc.status === 'ready'" as-child size="sm" tone="quiet">
+            <NuxtLink :to="`/profile/review/${doc.id}`">{{ t("career.review") }}</NuxtLink>
+          </FnButton>
+          <FnButton size="sm" tone="danger" @click="remove(doc)">{{ t("common.delete") }}</FnButton>
         </li>
       </ul>
-    </FnSkeletonGroup>
-    <div
-      v-else-if="!docRows.length"
-      class="flex flex-col items-start gap-2 rounded-xl border border-dashed border-rule bg-paper-0 p-6"
-    >
-      <p class="font-semibold text-ink-900">{{ t("career.emptyDocs") }}</p>
-      <p class="max-w-lg text-sm leading-6 text-ink-600">{{ t("career.emptyDocsHint") }}</p>
-    </div>
-    <ul v-else class="divide-y divide-rule border-y border-rule">
-      <li
-        v-for="doc in docRows"
-        :key="doc.id"
-        class="flex min-h-14 flex-wrap items-center gap-3 py-3"
-      >
-        <div class="min-w-0 flex-1">
-          <p class="truncate font-medium text-ink-900">{{ doc.filename }}</p>
-          <p class="text-xs text-ink-600">{{ sizeLabel(doc.size_bytes) }}</p>
-        </div>
-        <FnChip>{{ statusLabel(doc.status) }}</FnChip>
-        <FnButton v-if="doc.status === 'ready'" as-child size="sm" tone="quiet">
-          <NuxtLink :to="`/profile/review/${doc.id}`">{{ t("career.review") }}</NuxtLink>
-        </FnButton>
-        <FnButton size="sm" tone="danger" @click="remove(doc)">{{ t("common.delete") }}</FnButton>
-      </li>
-    </ul>
+    </FnSectionCard>
   </div>
 </template>

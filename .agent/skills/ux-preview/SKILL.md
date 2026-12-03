@@ -2,7 +2,7 @@
 name: ux-preview
 description: >-
   Build a redesigned page as a dev-only preview route with sample data and real
-  Signal components, screenshot it before and after at 375/820/1440, and get
+  Saasto components, screenshot it before and after at 375/820/1440, and get
   approval before wiring the API. Use via /ka-ux-preview or when a layout change
   is too big to risk straight on the real route.
 ---

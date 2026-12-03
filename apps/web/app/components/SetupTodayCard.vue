@@ -4,7 +4,7 @@ import {
   getProvenanceApiV1OnboardingSetupsProvenanceGet,
   revertSetupApiV1OnboardingSetupsDraftIdRevertPost,
 } from "@kame/api-client";
-import { FnButton, FnChip, useToast } from "@kame/ui";
+import { FnButton, FnCard, FnChip, useToast } from "@kame/ui";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { useActiveProfile } from "~/composables/useActiveProfile";
 import { useWorkspaceStore } from "~/stores/workspace";
@@ -86,56 +86,61 @@ async function undo() {
 </script>
 
 <template>
-  <section
+  <FnCard
     v-if="open.data.value"
-    class="flex flex-col gap-2 rounded-xl border border-brand-200 bg-brand-50 p-4 md:p-5"
+    as="section"
+    padding="sm"
+    class="border-primary-200 bg-primary-50"
     aria-labelledby="finish-setup-title"
   >
-    <div class="flex flex-wrap items-center gap-2">
-      <h2 id="finish-setup-title" class="text-lg font-bold text-ink-900">
-        {{ t("setup.finishTitle") }}
-      </h2>
-      <FnChip tone="accent">{{ t("setup.finishChip") }}</FnChip>
-    </div>
-    <p class="text-sm text-ink-600">{{ t("setup.finishBody") }}</p>
-    <div>
+    <div class="flex flex-col gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 id="finish-setup-title" class="font-display text-h3 font-semibold text-text">
+          {{ t("setup.finishTitle") }}
+        </h2>
+        <FnChip tone="accent">{{ t("setup.finishChip") }}</FnChip>
+      </div>
+      <p class="text-sm text-text-secondary">{{ t("setup.finishBody") }}</p>
       <FnButton tone="primary" as-child>
         <NuxtLink :to="`/start?setup=${open.data.value.id}`">{{
           t("setup.finishAction")
         }}</NuxtLink>
       </FnButton>
     </div>
-  </section>
+  </FnCard>
 
-  <section
+  <FnCard
     v-else-if="recent && !dismissed"
-    class="flex flex-col gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)]"
+    as="section"
     aria-labelledby="setup-done-title"
+    padding="sm"
   >
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex flex-wrap items-center gap-2">
-        <h2 id="setup-done-title" class="text-lg font-bold text-ink-900">
-          {{ t("setup.doneCardTitle") }}
-        </h2>
-        <FnChip>{{ t("setup.doneChip") }}</FnChip>
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="setup-done-title" class="font-display text-h3 font-semibold text-text">
+            {{ t("setup.doneCardTitle") }}
+          </h2>
+          <FnChip>{{ t("setup.doneChip") }}</FnChip>
+        </div>
+        <FnButton tone="ghost" @click="dismiss">{{ t("setup.donePanelDismiss") }}</FnButton>
       </div>
-      <FnButton tone="ghost" @click="dismiss">{{ t("setup.donePanelDismiss") }}</FnButton>
+      <p class="text-sm text-text-secondary">{{ t("setup.doneCardBody") }}</p>
+      <div class="flex flex-wrap gap-2">
+        <FnButton tone="quiet" as-child>
+          <NuxtLink to="/profile">{{ t("setup.donePage.profile") }}</NuxtLink>
+        </FnButton>
+        <FnButton tone="quiet" as-child>
+          <NuxtLink to="/profile/answers">{{ t("setup.donePage.answers") }}</NuxtLink>
+        </FnButton>
+        <FnButton tone="quiet" as-child>
+          <NuxtLink to="/tracks">{{ t("setup.donePage.searches") }}</NuxtLink>
+        </FnButton>
+        <FnButton tone="quiet" as-child>
+          <NuxtLink to="/studio">{{ t("setup.donePage.studio") }}</NuxtLink>
+        </FnButton>
+        <FnButton tone="ghost" :loading="undoing" @click="undo">{{ t("setup.undo") }}</FnButton>
+      </div>
     </div>
-    <p class="text-sm text-ink-600">{{ t("setup.doneCardBody") }}</p>
-    <div class="flex flex-wrap gap-2">
-      <FnButton tone="quiet" as-child>
-        <NuxtLink to="/profile">{{ t("setup.donePage.profile") }}</NuxtLink>
-      </FnButton>
-      <FnButton tone="quiet" as-child>
-        <NuxtLink to="/profile/answers">{{ t("setup.donePage.answers") }}</NuxtLink>
-      </FnButton>
-      <FnButton tone="quiet" as-child>
-        <NuxtLink to="/tracks">{{ t("setup.donePage.searches") }}</NuxtLink>
-      </FnButton>
-      <FnButton tone="quiet" as-child>
-        <NuxtLink to="/studio">{{ t("setup.donePage.studio") }}</NuxtLink>
-      </FnButton>
-      <FnButton tone="ghost" :loading="undoing" @click="undo">{{ t("setup.undo") }}</FnButton>
-    </div>
-  </section>
+  </FnCard>
 </template>

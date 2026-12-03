@@ -111,12 +111,12 @@ const themes = computed(() =>
 </script>
 
 <template>
-  <section class="flex max-w-xl flex-col gap-6">
+  <section class="flex flex-col gap-5">
     <PageHeader :title="t('settings.profile')" />
 
     <FnSectionCard :title="t('profile.detailsTitle')">
       <form class="flex flex-col gap-4" novalidate @submit.prevent="save">
-        <p v-if="error" role="alert" class="text-sm text-oxblood-600">{{ error }}</p>
+        <p v-if="error" role="alert" class="text-sm text-danger-700">{{ error }}</p>
         <FnField v-slot="{ id }" :label="t('auth.email')"
           ><FnInput :id="id" :model-value="auth.user?.email ?? ''" disabled
         /></FnField>
@@ -126,7 +126,7 @@ const themes = computed(() =>
         <FnField v-slot="{ id }" :label="t('profile.timezone')" :hint="t('profile.timezoneHint')"
           ><FnSelect :id="id" v-model="timezone" :options="zones"
         /></FnField>
-        <div class="border-t border-rule pt-4">
+        <div class="border-t border-border pt-4">
           <FnButton type="submit" tone="primary" :disabled="!dirty" :loading="saving">{{
             t("common.save")
           }}</FnButton>
@@ -148,7 +148,7 @@ const themes = computed(() =>
     <FnSectionCard :title="t('profile.connected')">
       <div class="flex flex-wrap items-center gap-3">
         <NavIcon name="ph:google-logo" :size="20" />
-        <span class="flex-1 font-medium text-ink-900">Google</span>
+        <span class="flex-1 font-medium text-text">Google</span>
         <FnSkeletonGroup
           v-if="me.isPending.value || providersQ.isPending.value"
           :label="t('common.loading')"
@@ -169,7 +169,7 @@ const themes = computed(() =>
         <FnButton v-else-if="providersQ.data.value?.google" size="sm" @click="linkGoogle">{{
           t("profile.link")
         }}</FnButton>
-        <span v-else class="text-sm text-ink-600">{{ t("profile.notAvailable") }}</span>
+        <span v-else class="text-sm text-text-secondary">{{ t("profile.notAvailable") }}</span>
       </div>
     </FnSectionCard>
 

@@ -9,7 +9,15 @@ import {
   type ApplicationStatusBody,
   type ItemRead,
 } from "@kame/api-client";
-import { FnButton, FnChip, FnSelect, FnSkeleton, FnSkeletonGroup, useToast } from "@kame/ui";
+import {
+  FnButton,
+  FnChip,
+  FnRouteLine,
+  FnSelect,
+  FnSkeleton,
+  FnSkeletonGroup,
+  useToast,
+} from "@kame/ui";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { useWorkspaceStore } from "~/stores/workspace";
 
@@ -406,6 +414,18 @@ function checkpointLabel(kind: string): string {
   return labels[kind] ?? "Needs your decision";
 }
 
+const ROUTE_STEPS = ["Ready", "In progress", "Submitted", "Interview", "Offer"] as const;
+
+function routeStepIndex(status: string): number {
+  if (status === "ready") return 0;
+  if (["in_progress", "needs_you"].includes(status)) return 1;
+  if (["submitted", "responded"].includes(status)) return 2;
+  if (status === "interview") return 3;
+  if (status === "offer") return 4;
+  if (["rejected", "ghosted", "withdrawn", "job_closed"].includes(status)) return 2;
+  return 1;
+}
+
 function statusLabel(status: string): string {
   const labels: Record<string, string> = {
     queued: "Queued",
@@ -421,15 +441,13 @@ function statusLabel(status: string): string {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
-    <div>
-      <NuxtLink to="/applications" class="text-sm text-brand-700 underline">{{
-        t("nav.applications")
-      }}</NuxtLink>
-    </div>
+  <div class="app-page flex w-full flex-col gap-5">
+    <NuxtLink to="/applications" class="text-sm font-semibold text-primary-700">{{
+      t("nav.applications")
+    }}</NuxtLink>
 
     <FnSkeletonGroup v-if="loading" :label="t('common.loading')" class="flex flex-col gap-6">
-      <header class="flex flex-col gap-2 border-b border-rule pb-4">
+      <header class="flex flex-col gap-2 border-b border-border pb-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="flex min-w-0 flex-1 flex-col gap-2">
             <FnSkeleton class="h-8 w-3/5" />
@@ -470,7 +488,7 @@ function statusLabel(status: string): string {
 
       <section class="flex flex-col gap-3">
         <FnSkeleton class="h-4 w-24" />
-        <div class="divide-y divide-rule border-y border-rule">
+        <div class="divide-y divide-border border-y border-border">
           <div
             v-for="n in 2"
             :key="n"
@@ -484,7 +502,7 @@ function statusLabel(status: string): string {
 
       <section class="flex flex-col gap-2">
         <FnSkeleton class="h-4 w-24" />
-        <div class="divide-y divide-rule border-y border-rule">
+        <div class="divide-y divide-border border-y border-border">
           <div v-for="n in 3" :key="n" class="flex justify-between gap-3 py-2">
             <FnSkeleton class="h-4 w-32" />
             <FnSkeleton class="h-3.5 w-24" />
@@ -510,17 +528,23 @@ function statusLabel(status: string): string {
       </section>
     </FnSkeletonGroup>
     <template v-else-if="app">
-      <header class="flex flex-col gap-2 border-b border-rule pb-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 class="font-serif text-2xl font-semibold text-ink-900">
-              {{ app.job_title || t("applications.title") }}
-            </h1>
-            <p class="text-ink-600">{{ app.company_name }}</p>
-          </div>
-          <FnChip>{{ app.status }}</FnChip>
-        </div>
-        <p v-if="app.duplicate_warning" class="text-sm text-oxblood-700">
+      <PageHeader
+        :title="app.job_title || t('applications.title')"
+        :lede="app.company_name || undefined"
+      >
+        <template #actions>
+          <FnChip>{{ labelize(app.status) }}</FnChip>
+        </template>
+      </PageHeader>
+
+      <FnRouteLine
+        :steps="[...ROUTE_STEPS]"
+        :active="routeStepIndex(app.status)"
+        :label="t('applications.status')"
+      />
+
+      <header class="flex flex-col gap-2 border-b border-border pb-4">
+        <p v-if="app.duplicate_warning" class="text-sm text-danger-700">
           {{ t("applications.duplicate") }}
         </p>
         <div class="flex flex-wrap gap-2 text-sm">
@@ -529,18 +553,18 @@ function statusLabel(status: string): string {
             :href="app.apply_url"
             target="_blank"
             rel="noopener"
-            class="text-brand-700 underline"
+            class="text-primary-700 underline"
             >{{ t("applications.openPosting") }}</a
           >
-          <span class="font-mono text-[0.6875rem] text-ink-600">{{ app.method }}</span>
-          <span v-if="app.lens_grade" class="font-mono text-[0.6875rem] text-ink-600">{{
+          <span class="font-mono text-[0.6875rem] text-text-secondary">{{ app.method }}</span>
+          <span v-if="app.lens_grade" class="font-mono text-[0.6875rem] text-text-secondary">{{
             app.lens_grade
           }}</span>
         </div>
       </header>
 
       <section class="flex flex-col gap-2">
-        <h2 class="text-sm font-medium tracking-wide text-ink-600 uppercase">
+        <h2 class="font-display text-h4 font-semibold text-text">
           {{ t("applications.status") }}
         </h2>
         <div class="flex flex-wrap gap-2">
@@ -555,7 +579,7 @@ function statusLabel(status: string): string {
           <input
             v-model="noteForStatus"
             type="text"
-            class="min-h-11 min-w-[12rem] flex-1 border border-rule bg-paper-0 px-2 text-sm"
+            class="min-h-11 min-w-[12rem] flex-1 border border-border bg-canvas px-2 text-sm"
             :placeholder="t('applications.statusNote')"
           />
         </div>
@@ -563,7 +587,7 @@ function statusLabel(status: string): string {
 
       <section class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-medium tracking-wide text-ink-600 uppercase">
+          <h2 class="font-display text-h4 font-semibold text-text">
             {{ t("applications.runner") }}
           </h2>
           <div class="flex flex-wrap gap-2">
@@ -583,18 +607,18 @@ function statusLabel(status: string): string {
             >
           </div>
         </div>
-        <p v-if="runnerWarnings.length" class="text-sm text-saffron-600">
+        <p v-if="runnerWarnings.length" class="text-sm text-warning-700">
           {{ runnerWarnings.join(" ") }}
         </p>
         <div v-if="activeRun" class="flex flex-wrap items-center gap-2 text-sm">
           <FnChip>{{ statusLabel(activeRun.status) }}</FnChip>
-          <span class="text-ink-600">{{
+          <span class="text-text-secondary">{{
             t("applications.stepCount", { n: activeRun.last_step_seq })
           }}</span>
         </div>
-        <div v-if="openCheckpoint" class="flex flex-col gap-2 border border-rule bg-paper-1 p-3">
-          <p class="text-sm font-medium text-ink-900">{{ checkpointLabel(openCheckpoint.kind) }}</p>
-          <p class="text-sm text-ink-600">
+        <div v-if="openCheckpoint" class="flex flex-col gap-2 border border-border bg-surface p-3">
+          <p class="text-sm font-medium text-text">{{ checkpointLabel(openCheckpoint.kind) }}</p>
+          <p class="text-sm text-text-secondary">
             {{
               String(
                 openCheckpoint.detail.label || openCheckpoint.detail.message || openCheckpoint.kind,
@@ -606,13 +630,13 @@ function statusLabel(status: string): string {
             v-model="typedValue"
             type="password"
             autocomplete="off"
-            class="min-h-11 border border-rule bg-paper-0 px-2 text-sm"
+            class="min-h-11 border border-border bg-canvas px-2 text-sm"
             :aria-label="t('applications.typedValue')"
           />
           <div class="flex flex-wrap gap-2">
             <p
               v-if="openCheckpoint.kind === 'final_review'"
-              class="w-full text-sm leading-6 text-ink-600"
+              class="w-full text-sm leading-6 text-text-secondary"
             >
               {{ t("applications.consequenceSubmit") }}
             </p>
@@ -670,18 +694,22 @@ function statusLabel(status: string): string {
         />
         <ol
           v-if="(steps.data.value ?? []).length"
-          class="divide-y divide-rule border-y border-rule text-sm"
+          class="divide-y divide-border border-y border-border text-sm"
         >
           <li v-for="st in steps.data.value ?? []" :key="st.id" class="py-2">
-            <span class="font-mono text-[0.6875rem] text-ink-600">{{ st.seq }}</span>
+            <span class="font-mono text-[0.6875rem] text-text-secondary">{{ st.seq }}</span>
             <span class="ml-2 font-medium">{{ st.action }}</span>
-            <span class="ml-2 text-ink-600">{{ st.field_label }}</span>
-            <span v-if="st.value_redacted" class="ml-2 font-mono text-[0.6875rem] text-ink-600">{{
-              st.value_redacted
-            }}</span>
-            <span v-if="st.screenshot_r2" class="ml-2 font-mono text-[0.6875rem] text-brand-700">{{
-              t("applications.replay")
-            }}</span>
+            <span class="ml-2 text-text-secondary">{{ st.field_label }}</span>
+            <span
+              v-if="st.value_redacted"
+              class="ml-2 font-mono text-[0.6875rem] text-text-secondary"
+              >{{ st.value_redacted }}</span
+            >
+            <span
+              v-if="st.screenshot_r2"
+              class="ml-2 font-mono text-[0.6875rem] text-primary-700"
+              >{{ t("applications.replay") }}</span
+            >
           </li>
         </ol>
       </section>
@@ -689,11 +717,11 @@ function statusLabel(status: string): string {
       <section v-if="strategy.data.value" class="flex flex-col gap-2 text-sm">
         <p
           v-if="strategy.data.value.cap.warn || strategy.data.value.cap.exceeds"
-          class="text-brand-800"
+          class="text-primary-800"
         >
           {{ strategy.data.value.cap.message }}
         </p>
-        <p v-if="strategy.data.value.salary.suggested_min != null" class="text-ink-600">
+        <p v-if="strategy.data.value.salary.suggested_min != null" class="text-text-secondary">
           {{ strategy.data.value.salary.suggested_min }}–{{
             strategy.data.value.salary.suggested_max
           }}
@@ -703,7 +731,7 @@ function statusLabel(status: string): string {
 
       <section class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-medium tracking-wide text-ink-600 uppercase">
+          <h2 class="font-display text-h4 font-semibold text-text">
             {{ t("applications.interviewPrep") }}
           </h2>
           <FnButton size="sm" :disabled="prepGenerating" @click="generatePrep">{{
@@ -721,21 +749,21 @@ function statusLabel(status: string): string {
           <FnSkeleton class="h-4 w-2/3" />
         </FnSkeletonGroup>
         <template v-else-if="interviewPrep.data.value">
-          <p class="text-sm text-ink-600">{{ interviewPrep.data.value.company_brief }}</p>
+          <p class="text-sm text-text-secondary">{{ interviewPrep.data.value.company_brief }}</p>
           <ul class="flex flex-col gap-2 text-sm">
             <li v-for="(q, i) in interviewPrep.data.value.likely_questions.slice(0, 5)" :key="i">
-              <span class="font-medium text-ink-900">{{ q.q }}</span>
+              <span class="font-medium text-text">{{ q.q }}</span>
             </li>
           </ul>
         </template>
       </section>
 
       <section class="flex flex-col gap-3">
-        <h2 class="text-sm font-medium tracking-wide text-ink-600 uppercase">
+        <h2 class="font-display text-h4 font-semibold text-text">
           {{ t("applications.referrals") }}
         </h2>
         <FnSkeletonGroup v-if="referralMatches.isPending.value" :label="t('common.loading')">
-          <ul class="divide-y divide-rule border-y border-rule text-sm">
+          <ul class="divide-y divide-border border-y border-border text-sm">
             <li
               v-for="n in 2"
               :key="n"
@@ -746,7 +774,7 @@ function statusLabel(status: string): string {
             </li>
           </ul>
         </FnSkeletonGroup>
-        <ul v-else class="divide-y divide-rule border-y border-rule text-sm">
+        <ul v-else class="divide-y divide-border border-y border-border text-sm">
           <li
             v-for="m in referralMatches.data.value ?? []"
             :key="m.contact.id"
@@ -754,7 +782,7 @@ function statusLabel(status: string): string {
           >
             <span
               >{{ m.contact.name }}
-              <span class="text-ink-600">· {{ m.contact.company }}</span></span
+              <span class="text-text-secondary">· {{ m.contact.company }}</span></span
             >
             <FnButton
               size="sm"
@@ -767,7 +795,7 @@ function statusLabel(status: string): string {
         </ul>
         <pre
           v-if="referralDraft"
-          class="whitespace-pre-wrap border border-rule bg-paper-1 p-3 text-sm text-ink-900"
+          class="whitespace-pre-wrap border border-border bg-surface p-3 text-sm text-text"
           >{{ referralDraft }}</pre>
       </section>
 
@@ -776,50 +804,50 @@ function statusLabel(status: string): string {
         class="flex flex-col gap-2"
       >
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-medium tracking-wide text-ink-600 uppercase">
+          <h2 class="font-display text-h4 font-semibold text-text">
             {{ t("applications.followUp") }}
           </h2>
           <FnButton size="sm" tone="quiet" @click="copyFollowUp">{{
             t("applications.copy")
           }}</FnButton>
         </div>
-        <p v-if="app.reminder_at" class="font-mono text-[0.6875rem] text-ink-600">
+        <p v-if="app.reminder_at" class="font-mono text-[0.6875rem] text-text-secondary">
           {{ fmt.dateTime(app.reminder_at) }}
         </p>
         <pre
-          class="whitespace-pre-wrap border border-rule bg-paper-1 p-3 font-serif text-sm text-ink-900"
+          class="whitespace-pre-wrap rounded-xl border border-border bg-surface p-3 text-body-lg text-text"
           >{{ app.follow_up_draft || strategy.data.value?.followUps?.day_7 }}</pre>
         <pre
           v-if="strategy.data.value?.followUps?.day_14"
-          class="whitespace-pre-wrap border border-rule bg-paper-1 p-3 font-serif text-sm text-ink-900"
+          class="whitespace-pre-wrap rounded-xl border border-border bg-surface p-3 text-body-lg text-text"
           >{{ strategy.data.value.followUps.day_14 }}</pre>
       </section>
 
       <section class="flex flex-col gap-2">
-        <h2 class="text-sm font-medium tracking-wide text-ink-600 uppercase">
+        <h2 class="font-display text-h4 font-semibold text-text">
           {{ t("applications.timeline") }}
         </h2>
-        <ol class="divide-y divide-rule border-y border-rule text-sm">
+        <ol class="divide-y divide-border border-y border-border text-sm">
           <li v-for="e in app.events ?? []" :key="String(e.id)" class="py-2">
             <div class="flex justify-between gap-3">
-              <span class="font-medium text-ink-900">{{ e.type }}</span>
-              <span class="shrink-0 font-mono text-[0.6875rem] text-ink-600">{{
+              <span class="font-medium text-text">{{ e.type }}</span>
+              <span class="shrink-0 font-mono text-[0.6875rem] text-text-secondary">{{
                 e.at ? fmt.dateTime(String(e.at)) : ""
               }}</span>
             </div>
-            <p v-if="e.note" class="text-ink-600">{{ e.note }}</p>
+            <p v-if="e.note" class="text-text-secondary">{{ e.note }}</p>
           </li>
         </ol>
       </section>
 
       <section v-if="(app.reminders ?? []).length" class="flex flex-col gap-2">
-        <h2 class="text-sm font-medium tracking-wide text-ink-600 uppercase">
+        <h2 class="font-display text-h4 font-semibold text-text">
           {{ t("applications.reminders") }}
         </h2>
-        <ul class="divide-y divide-rule border-y border-rule text-sm">
+        <ul class="divide-y divide-border border-y border-border text-sm">
           <li v-for="r in app.reminders ?? []" :key="String(r.id)" class="py-2">
             <span class="font-medium">{{ r.kind }}</span>
-            <span class="ml-2 font-mono text-[0.6875rem] text-ink-600">{{
+            <span class="ml-2 font-mono text-[0.6875rem] text-text-secondary">{{
               r.due_at ? fmt.dateTime(String(r.due_at)) : ""
             }}</span>
           </li>
@@ -827,16 +855,16 @@ function statusLabel(status: string): string {
       </section>
 
       <section v-if="app.job" class="flex flex-col gap-2">
-        <h2 class="text-sm font-medium tracking-wide text-ink-600 uppercase">
+        <h2 class="font-display text-h4 font-semibold text-text">
           {{ t("applications.snapshot") }}
         </h2>
-        <p class="text-sm text-ink-600">
+        <p class="text-sm text-text-secondary">
           {{
             app.job_snapshot_r2 ? t("applications.snapshotSaved") : t("applications.snapshotLive")
           }}
         </p>
         <div
-          class="max-h-64 overflow-y-auto border border-rule bg-paper-1 p-3 text-sm whitespace-pre-wrap"
+          class="max-h-64 overflow-y-auto border border-border bg-surface p-3 text-sm whitespace-pre-wrap"
         >
           {{ jobDescription }}
         </div>
@@ -844,17 +872,17 @@ function statusLabel(status: string): string {
 
       <section class="flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-medium tracking-wide text-ink-600 uppercase">
+          <h2 class="font-display text-h4 font-semibold text-text">
             {{ t("nav.answers") }}
           </h2>
           <NuxtLink
             :to="`/answers?application=${app.id}`"
-            class="text-sm text-brand-700 underline"
+            class="text-sm text-primary-700 underline"
             >{{ t("answers.draft") }}</NuxtLink
           >
         </div>
         <FnSkeletonGroup v-if="deskAnswers.isPending.value" :label="t('common.loading')">
-          <ul class="divide-y divide-rule border-y border-rule text-sm">
+          <ul class="divide-y divide-border border-y border-border text-sm">
             <li v-for="n in 2" :key="n" class="flex flex-col gap-2 py-2">
               <FnSkeleton class="h-4 w-3/5" />
               <FnSkeleton class="h-3.5 w-4/5" />
@@ -863,20 +891,20 @@ function statusLabel(status: string): string {
         </FnSkeletonGroup>
         <ul
           v-else-if="(deskAnswers.data.value ?? []).length"
-          class="divide-y divide-rule border-y border-rule text-sm"
+          class="divide-y divide-border border-y border-border text-sm"
         >
           <li v-for="a in deskAnswers.data.value ?? []" :key="a.id" class="py-2">
-            <p class="font-medium text-ink-900">{{ a.question }}</p>
-            <p class="text-ink-600">{{ a.draft || t("answers.writeYourself") }}</p>
+            <p class="font-medium text-text">{{ a.question }}</p>
+            <p class="text-text-secondary">{{ a.draft || t("answers.writeYourself") }}</p>
           </li>
         </ul>
       </section>
 
       <section class="flex flex-col gap-2">
-        <h2 class="text-sm font-medium tracking-wide text-ink-600 uppercase">
+        <h2 class="font-display text-h4 font-semibold text-text">
           {{ t("applications.notes") }}
         </h2>
-        <textarea v-model="notes" rows="5" class="border border-rule bg-paper-0 p-2 text-sm" />
+        <textarea v-model="notes" rows="5" class="border border-border bg-canvas p-2 text-sm" />
         <div class="flex justify-end">
           <FnButton size="sm" :disabled="savingNotes" @click="saveNotes">{{
             t("common.save")

@@ -32,13 +32,13 @@ onBeforeRouteLeave(() => (form.meta.value.dirty ? window.confirm(t("common.unsav
 </script>
 
 <template>
-  <section class="flex max-w-xl flex-col gap-6">
+  <section class="flex flex-col gap-5">
     <PageHeader :title="t('settings.general')" />
 
     <FnSectionCard :title="t('settings.generalTitle')" :intro="t('settings.generalLede')">
       <form class="flex flex-col gap-5" novalidate @submit.prevent="submit">
-        <p v-if="formError" role="alert" class="text-sm text-oxblood-600">{{ formError }}</p>
-        <p class="flex items-center gap-2 text-sm text-ink-600">
+        <p v-if="formError" role="alert" class="text-sm text-danger-700">{{ formError }}</p>
+        <p class="flex items-center gap-2 text-sm text-text-secondary">
           {{ t("workspace.kind") }}
           <FnChip>{{
             ws.current?.kind === "personal" ? t("workspace.personal") : t("workspace.team")
@@ -58,7 +58,7 @@ onBeforeRouteLeave(() => (form.meta.value.dirty ? window.confirm(t("common.unsav
             :invalid="invalid"
           />
         </FnField>
-        <div v-if="ws.canManage" class="border-t border-rule pt-4">
+        <div v-if="ws.canManage" class="border-t border-border pt-4">
           <FnButton
             type="submit"
             tone="primary"
@@ -67,7 +67,7 @@ onBeforeRouteLeave(() => (form.meta.value.dirty ? window.confirm(t("common.unsav
             >{{ t("common.save") }}</FnButton
           >
         </div>
-        <p v-else class="text-sm text-ink-600">{{ t("workspace.readOnly") }}</p>
+        <p v-else class="text-sm text-text-secondary">{{ t("workspace.readOnly") }}</p>
       </form>
     </FnSectionCard>
 

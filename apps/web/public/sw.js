@@ -8,15 +8,17 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let data = { title: "Kame Apply", body: "", href: "/" };
+  let data = { title: "kame apply", body: "", href: "/" };
   try {
     if (event.data) data = { ...data, ...event.data.json() };
   } catch (_) {
     /* ignore */
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Kame Apply", {
+    self.registration.showNotification(data.title || "kame apply", {
       body: data.body || "",
+      icon: "/notification-icon.png",
+      badge: "/notification-badge.png",
       data: { href: data.href || "/" },
     }),
   );

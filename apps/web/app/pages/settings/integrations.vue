@@ -291,12 +291,15 @@ function featureLabel(feature: string): string {
 </script>
 
 <template>
-  <div class="flex flex-col gap-8">
+  <div class="flex flex-col gap-5">
     <PageHeader :title="t('settings.integrations')" :lede="t('settings.integrationsLede')" />
 
-    <p class="text-sm leading-6 text-ink-600">{{ t(`integrations.tabIntro.${tab}`) }}</p>
+    <p class="text-sm leading-6 text-text-secondary">{{ t(`integrations.tabIntro.${tab}`) }}</p>
 
-    <div class="flex gap-1 overflow-x-auto rounded-lg bg-paper-2 p-1" role="tablist">
+    <div
+      class="flex w-fit max-w-full self-start gap-1 overflow-x-auto rounded-lg bg-surface-muted p-1"
+      role="tablist"
+    >
       <button
         v-for="item in [
           ['browser', t('integrations.tabExtension')],
@@ -309,7 +312,9 @@ function featureLabel(feature: string): string {
         role="tab"
         class="min-h-11 shrink-0 rounded-md px-2 text-xs font-semibold whitespace-nowrap sm:px-3 sm:text-sm"
         :class="
-          tab === item[0] ? 'bg-paper-1 text-brand-700 shadow-[var(--shadow-card)]' : 'text-ink-600'
+          tab === item[0]
+            ? 'bg-surface text-primary-700 shadow-[var(--shadow-card)]'
+            : 'text-text-secondary'
         "
         :aria-selected="tab === item[0]"
         @click="tab = item[0]"
@@ -319,33 +324,33 @@ function featureLabel(feature: string): string {
     </div>
 
     <section v-show="tab === 'claude'" class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold tracking-[-0.02em] text-ink-900">
+      <h2 class="text-lg font-bold tracking-[-0.02em] text-text">
         {{ t("integrations.claude") }}
       </h2>
-      <p class="text-sm leading-6 text-ink-600">{{ t("integrations.claudeHint") }}</p>
+      <p class="text-sm leading-6 text-text-secondary">{{ t("integrations.claudeHint") }}</p>
       <div class="flex flex-col gap-2">
-        <label class="text-sm text-ink-600">{{ t("integrations.mcpUrl") }}</label>
+        <label class="text-sm text-text-secondary">{{ t("integrations.mcpUrl") }}</label>
         <div class="flex flex-wrap items-center gap-2">
           <code
-            class="w-full break-all rounded-sm bg-paper-2 px-2 py-1 font-mono text-xs sm:w-auto"
+            class="w-full break-all rounded-sm bg-surface-muted px-2 py-1 font-mono text-xs sm:w-auto"
             >{{ mcpUrl }}</code
           >
           <FnButton size="sm" tone="ghost" @click="copy(mcpUrl)">{{ t("common.copy") }}</FnButton>
         </div>
       </div>
       <div class="flex flex-col gap-2">
-        <label class="text-sm text-ink-600">{{ t("integrations.commandLine") }}</label>
+        <label class="text-sm text-text-secondary">{{ t("integrations.commandLine") }}</label>
         <div class="flex flex-wrap items-center gap-2">
-          <code class="w-full break-all rounded-sm bg-paper-2 px-2 py-1 font-mono text-xs">{{
+          <code class="w-full break-all rounded-sm bg-surface-muted px-2 py-1 font-mono text-xs">{{
             setupCmd
           }}</code>
           <FnButton size="sm" tone="ghost" @click="copy(setupCmd)">{{ t("common.copy") }}</FnButton>
         </div>
       </div>
       <div class="flex flex-col gap-2">
-        <label class="text-sm text-ink-600">{{ t("integrations.plugin") }}</label>
+        <label class="text-sm text-text-secondary">{{ t("integrations.plugin") }}</label>
         <div class="flex flex-wrap items-center gap-2">
-          <code class="w-full break-all rounded-sm bg-paper-2 px-2 py-1 font-mono text-xs">{{
+          <code class="w-full break-all rounded-sm bg-surface-muted px-2 py-1 font-mono text-xs">{{
             pluginCmd
           }}</code>
           <FnButton size="sm" tone="ghost" @click="copy(pluginCmd)">{{
@@ -356,14 +361,14 @@ function featureLabel(feature: string): string {
     </section>
 
     <section v-show="tab === 'claude'" class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold tracking-[-0.02em] text-ink-900">
+      <h2 class="text-lg font-bold tracking-[-0.02em] text-text">
         {{ t("integrations.inbox") }}
       </h2>
-      <p class="text-sm leading-6 text-ink-600">{{ t("integrations.inboxHint") }}</p>
+      <p class="text-sm leading-6 text-text-secondary">{{ t("integrations.inboxHint") }}</p>
       <FnSkeletonGroup v-if="inbox.isPending.value" :label="t('common.loading')">
         <FnSkeleton class="h-4 w-64 max-w-full" />
       </FnSkeletonGroup>
-      <p v-else class="text-sm text-ink-600">
+      <p v-else class="text-sm text-text-secondary">
         {{
           t("integrations.inboxStatus", {
             waiting: inbox.data.value?.waiting ?? 0,
@@ -372,18 +377,18 @@ function featureLabel(feature: string): string {
         }}
       </p>
       <div class="flex flex-wrap items-center gap-2">
-        <code class="rounded-sm bg-paper-2 px-2 py-1 font-mono text-xs">{{ workCmd }}</code>
+        <code class="rounded-sm bg-surface-muted px-2 py-1 font-mono text-xs">{{ workCmd }}</code>
         <FnButton size="sm" tone="ghost" @click="copy(workCmd)">{{ t("common.copy") }}</FnButton>
       </div>
     </section>
 
     <section v-show="tab === 'claude'" v-if="ws.canManage" class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold tracking-[-0.02em] text-ink-900">
+      <h2 class="text-lg font-bold tracking-[-0.02em] text-text">
         {{ t("integrations.agents") }}
       </h2>
-      <p class="text-sm leading-6 text-ink-600">{{ t("integrations.agentsHint") }}</p>
+      <p class="text-sm leading-6 text-text-secondary">{{ t("integrations.agentsHint") }}</p>
       <FnSkeletonGroup v-if="tokens.isPending.value" :label="t('common.loading')">
-        <ul class="divide-y divide-rule border border-rule">
+        <ul class="divide-y divide-border border border-border">
           <li
             v-for="n in 3"
             :key="n"
@@ -398,16 +403,16 @@ function featureLabel(feature: string): string {
           </li>
         </ul>
       </FnSkeletonGroup>
-      <ul v-else class="divide-y divide-rule border border-rule">
+      <ul v-else class="divide-y divide-border border border-border">
         <li
           v-for="tok in tokens.data.value ?? []"
           :key="tok.id"
           class="flex flex-wrap items-center justify-between gap-3 px-3 py-3"
         >
           <div class="flex flex-col gap-1">
-            <span class="text-sm font-medium text-ink-900">{{ tok.client_name }}</span>
-            <span class="font-mono text-xs text-ink-600">{{ tok.token_kind }}</span>
-            <p class="font-mono text-xs text-ink-600">
+            <span class="text-sm font-medium text-text">{{ tok.client_name }}</span>
+            <span class="font-mono text-xs text-text-secondary">{{ tok.token_kind }}</span>
+            <p class="font-mono text-xs text-text-secondary">
               {{ tok.scopes.slice(0, 8).join(" ") }}
             </p>
           </div>
@@ -419,7 +424,7 @@ function featureLabel(feature: string): string {
             >{{ t("integrations.revoke") }}</FnButton
           >
         </li>
-        <li v-if="!(tokens.data.value ?? []).length" class="px-3 py-4 text-sm text-ink-600">
+        <li v-if="!(tokens.data.value ?? []).length" class="px-3 py-4 text-sm text-text-secondary">
           {{ t("integrations.noAgents") }}
         </li>
       </ul>
@@ -427,15 +432,15 @@ function featureLabel(feature: string): string {
 
     <details
       v-show="tab === 'advanced'"
-      class="flex flex-col gap-3 rounded-xl border border-rule bg-paper-1 p-4"
+      class="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
     >
       <summary
-        class="flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold text-ink-600"
+        class="flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold text-text-secondary"
       >
         {{ t("integrations.routing") }}
       </summary>
       <h2 class="sr-only">{{ t("integrations.routing") }}</h2>
-      <p class="text-sm leading-6 text-ink-600">{{ t("integrations.routingHint") }}</p>
+      <p class="text-sm leading-6 text-text-secondary">{{ t("integrations.routingHint") }}</p>
       <ul class="flex flex-col gap-3" :aria-busy="routing.isPending.value || undefined">
         <template v-if="routing.isPending.value">
           <li
@@ -455,7 +460,7 @@ function featureLabel(feature: string): string {
             :key="row.feature"
             class="flex flex-wrap items-center gap-3"
           >
-            <span class="min-w-40 text-sm text-ink-900">{{ featureLabel(row.feature) }}</span>
+            <span class="min-w-40 text-sm text-text">{{ featureLabel(row.feature) }}</span>
             <FnSelect
               :model-value="row.route"
               :options="routeOptions"
@@ -472,7 +477,7 @@ function featureLabel(feature: string): string {
     </details>
 
     <section v-show="tab === 'browser'" class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold tracking-[-0.02em] text-ink-900">
+      <h2 class="text-lg font-bold tracking-[-0.02em] text-text">
         {{ t("integrations.extension") }}
       </h2>
       <FnButton
@@ -485,10 +490,10 @@ function featureLabel(feature: string): string {
     </section>
 
     <section v-show="tab === 'helper'" v-if="ws.canManage" class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold tracking-[-0.02em] text-ink-900">
+      <h2 class="text-lg font-bold tracking-[-0.02em] text-text">
         {{ t("integrations.runner") }}
       </h2>
-      <p class="text-sm leading-6 text-ink-600">{{ t("integrations.runnerHint") }}</p>
+      <p class="text-sm leading-6 text-text-secondary">{{ t("integrations.runnerHint") }}</p>
       <div class="flex flex-wrap items-center gap-2">
         <div class="w-36">
           <FnSelect
@@ -505,16 +510,16 @@ function featureLabel(feature: string): string {
         >
       </div>
       <div v-if="newRunnerToken" class="flex flex-wrap items-center gap-2">
-        <code class="w-full break-all rounded-sm bg-paper-2 px-2 py-1 font-mono text-xs">{{
+        <code class="w-full break-all rounded-sm bg-surface-muted px-2 py-1 font-mono text-xs">{{
           newRunnerToken
         }}</code>
         <FnButton size="sm" tone="ghost" @click="copy(newRunnerToken)">{{
           t("common.copy")
         }}</FnButton>
-        <p class="w-full text-sm text-ink-600">{{ t("integrations.runnerTokenOnce") }}</p>
+        <p class="w-full text-sm text-text-secondary">{{ t("integrations.runnerTokenOnce") }}</p>
       </div>
       <FnSkeletonGroup v-if="runnerTokens.isPending.value" :label="t('common.loading')">
-        <ul class="divide-y divide-rule border border-rule">
+        <ul class="divide-y divide-border border border-border">
           <li
             v-for="n in 2"
             :key="n"
@@ -528,15 +533,15 @@ function featureLabel(feature: string): string {
           </li>
         </ul>
       </FnSkeletonGroup>
-      <ul v-else class="divide-y divide-rule border border-rule">
+      <ul v-else class="divide-y divide-border border border-border">
         <li
           v-for="tok in runnerTokens.data.value ?? []"
           :key="tok.id"
           class="flex flex-wrap items-center justify-between gap-3 px-3 py-3"
         >
           <div class="flex flex-col gap-1">
-            <span class="text-sm font-medium text-ink-900">{{ tok.label }}</span>
-            <span class="font-mono text-xs text-ink-600">{{ tok.mode }}</span>
+            <span class="text-sm font-medium text-text">{{ tok.label }}</span>
+            <span class="font-mono text-xs text-text-secondary">{{ tok.mode }}</span>
           </div>
           <FnButton
             size="sm"
@@ -546,24 +551,27 @@ function featureLabel(feature: string): string {
             >{{ t("integrations.revoke") }}</FnButton
           >
         </li>
-        <li v-if="!(runnerTokens.data.value ?? []).length" class="px-3 py-4 text-sm text-ink-600">
+        <li
+          v-if="!(runnerTokens.data.value ?? []).length"
+          class="px-3 py-4 text-sm text-text-secondary"
+        >
           {{ t("integrations.runnerEmpty") }}
         </li>
       </ul>
     </section>
 
     <section v-show="tab === 'advanced'" v-if="ws.canManage" class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold tracking-[-0.02em] text-ink-900">
+      <h2 class="text-lg font-bold tracking-[-0.02em] text-text">
         {{ t("integrations.platforms") }}
       </h2>
-      <p class="text-sm leading-6 text-ink-600">{{ t("integrations.platformsHint") }}</p>
-      <ul class="divide-y divide-rule border border-rule">
+      <p class="text-sm leading-6 text-text-secondary">{{ t("integrations.platformsHint") }}</p>
+      <ul class="divide-y divide-border border border-border">
         <li
           v-for="p in restricted"
           :key="p.platform"
           class="flex flex-wrap items-center justify-between gap-3 px-3 py-3"
         >
-          <span class="text-sm font-medium capitalize text-ink-900">{{ p.platform }}</span>
+          <span class="text-sm font-medium capitalize text-text">{{ p.platform }}</span>
           <div class="flex flex-wrap items-center gap-3">
             <FnCheckbox
               v-if="!p.autofill_enabled"

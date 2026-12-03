@@ -37,6 +37,11 @@ No MCP equivalent for page fill (browser-only). Clip/log-applied overlap with tr
 - Token revoked → reconnect prompt.
 - Host permission denied → status error; no silent retry through another identity.
 
+## Visual (Saasto R8.1)
+
+- Side panel width 360 to 420px uses `@kame/ui` tokens (`bg-canvas`, `text-text`, `FnButton` primary/secondary).
+- Entry: `apps/extension/entrypoints/sidepanel/App.vue`, `style.css` imports `tokens.css`.
+
 ## Implementation map
 
 - Extension: `apps/extension/`

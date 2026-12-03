@@ -11,7 +11,16 @@ import {
   type AnswerRead,
   type CanonicalKeyRead,
 } from "@kame/api-client";
-import { FnButton, FnChip, FnInput, FnSkeleton, FnSkeletonGroup, useToast } from "@kame/ui";
+import {
+  FnButton,
+  FnChip,
+  FnEmptyState,
+  FnInput,
+  FnSectionCard,
+  FnSkeleton,
+  FnSkeletonGroup,
+  useToast,
+} from "@kame/ui";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/vue-query";
 
 const { t } = useI18n();
@@ -165,101 +174,105 @@ async function saveAnswer(row: AnswerRead, text: string, approved: boolean) {
 
 <template>
   <div class="flex flex-col gap-6">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-xl font-bold text-ink-900">{{ t("career.tabs.answers") }}</h2>
-      <p class="max-w-2xl text-sm leading-6 text-ink-600">{{ t("career.answersLede") }}</p>
-    </div>
-    <FilledFromResume page="answers" :control="t('setup.control.answers')" />
-    <div class="flex flex-wrap items-center gap-2">
-      <FnInput
-        v-model="q"
-        class="max-w-sm"
-        :aria-label="t('career.search')"
-        :placeholder="t('career.searchAnswers')"
-      />
-      <FnButton tone="primary" :loading="busy" @click="runSetup">{{
-        t("career.quickSetup")
-      }}</FnButton>
-      <FnButton tone="quiet" :loading="drafting" @click="draftFromProfile">{{
-        t("career.draftAnswers")
-      }}</FnButton>
-    </div>
-    <p class="-mt-3 text-sm text-ink-600">{{ t("career.quickSetupHint") }}</p>
+    <FnSectionCard :title="t('career.tabs.answers')" :intro="t('career.answersLede')">
+      <FilledFromResume page="answers" :control="t('setup.control.answers')" />
+      <div class="flex flex-wrap items-center gap-2">
+        <FnInput
+          v-model="q"
+          class="max-w-sm"
+          :aria-label="t('career.search')"
+          :placeholder="t('career.searchAnswers')"
+        />
+        <FnButton tone="primary" :loading="busy" @click="runSetup">{{
+          t("career.quickSetup")
+        }}</FnButton>
+        <FnButton tone="quiet" :loading="drafting" @click="draftFromProfile">{{
+          t("career.draftAnswers")
+        }}</FnButton>
+      </div>
+      <p class="-mt-3 text-sm text-text-secondary">{{ t("career.quickSetupHint") }}</p>
 
-    <section v-if="drafts.length" class="flex flex-col gap-2">
-      <h3 class="text-sm font-semibold tracking-wide text-ink-600 uppercase">
-        {{ t("career.draftTitle") }}
-      </h3>
-      <ul class="flex flex-col gap-2">
-        <li
-          v-for="item in drafts"
-          :key="`${item.key}-${item.country}`"
-          class="flex flex-col gap-2 rounded-lg border border-dashed border-pencil bg-paper-0 p-3"
+      <section v-if="drafts.length" class="flex flex-col gap-2">
+        <h3 class="text-sm font-semibold text-text-secondary">
+          {{ t("career.draftTitle") }}
+        </h3>
+        <ul class="flex flex-col gap-2">
+          <li
+            v-for="item in drafts"
+            :key="`${item.key}-${item.country}`"
+            class="flex flex-col gap-2 rounded-lg border border-dashed border-pencil bg-canvas p-3"
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-medium text-text">{{ item.label }}</span>
+              <span v-if="item.country" class="text-xs text-text-secondary">{{
+                item.country
+              }}</span>
+            </div>
+            <p v-if="item.draft" class="text-sm text-pencil">{{ item.draft }}</p>
+            <p class="text-xs text-text-secondary">{{ sourceLabel(item) }}</p>
+            <div class="flex flex-wrap gap-2">
+              <FnButton v-if="item.draft" size="sm" tone="primary" @click="useDraft(item)">{{
+                t("career.useDraft")
+              }}</FnButton>
+              <FnButton
+                size="sm"
+                tone="ghost"
+                @click="drafts = drafts.filter((row) => row !== item)"
+                >{{ t("common.dismiss") }}</FnButton
+              >
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <p v-if="drafting" class="text-sm text-text-secondary">{{ t("career.drafting") }}</p>
+      <FnSkeletonGroup
+        v-if="answersLoading"
+        :label="t('common.loading')"
+        class="flex flex-col gap-6"
+      >
+        <section v-for="g in 2" :key="g" class="flex flex-col gap-3">
+          <FnSkeleton class="h-3.5 w-28" />
+          <article v-for="n in 2" :key="n" class="flex flex-col gap-2 border-t border-border py-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <FnSkeleton class="h-4 w-2/5" />
+              <FnSkeleton class="h-6 w-20 rounded-full" />
+            </div>
+            <FnSkeleton class="h-20 w-full rounded-sm" />
+            <div class="flex flex-wrap gap-2">
+              <FnSkeleton class="h-8 w-24 rounded-full" />
+              <FnSkeleton class="h-8 w-20 rounded-full" />
+            </div>
+            <FnSkeleton class="h-11 w-24 rounded-md" />
+          </article>
+        </section>
+      </FnSkeletonGroup>
+      <FnEmptyState
+        v-else-if="!answerRows.length"
+        :title="t('career.emptyAnswersTitle')"
+        :body="t('career.answersEmptyHint')"
+      />
+      <section v-for="[group, rows] in byGroup" :key="group" class="flex flex-col gap-3">
+        <h3 class="text-sm font-semibold text-text-muted">
+          {{ groupLabel(group) }}
+        </h3>
+        <article
+          v-for="row in rows"
+          :key="row.id"
+          class="flex flex-col gap-2 border-t border-border py-3"
         >
           <div class="flex flex-wrap items-center gap-2">
-            <span class="font-medium text-ink-900">{{ item.label }}</span>
-            <span v-if="item.country" class="text-xs text-ink-600">{{ item.country }}</span>
+            <h4 class="font-medium text-text">
+              {{ labelFor(row.key, keyCatalog) }}
+              <span v-if="row.country" class="font-mono text-xs text-text-secondary">{{
+                row.country
+              }}</span>
+            </h4>
+            <FnChip v-if="row.approved" tone="accent">{{ t("career.approved") }}</FnChip>
           </div>
-          <p v-if="item.draft" class="text-sm text-pencil">{{ item.draft }}</p>
-          <p class="text-xs text-ink-600">{{ sourceLabel(item) }}</p>
-          <div class="flex flex-wrap gap-2">
-            <FnButton v-if="item.draft" size="sm" tone="primary" @click="useDraft(item)">{{
-              t("career.useDraft")
-            }}</FnButton>
-            <FnButton
-              size="sm"
-              tone="ghost"
-              @click="drafts = drafts.filter((row) => row !== item)"
-              >{{ t("common.dismiss") }}</FnButton
-            >
-          </div>
-        </li>
-      </ul>
-    </section>
-
-    <p v-if="drafting" class="text-sm text-ink-600">{{ t("career.drafting") }}</p>
-    <FnSkeletonGroup v-if="answersLoading" :label="t('common.loading')" class="flex flex-col gap-6">
-      <section v-for="g in 2" :key="g" class="flex flex-col gap-3">
-        <FnSkeleton class="h-3.5 w-28" />
-        <article v-for="n in 2" :key="n" class="flex flex-col gap-2 border-t border-rule py-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <FnSkeleton class="h-4 w-2/5" />
-            <FnSkeleton class="h-6 w-20 rounded-full" />
-          </div>
-          <FnSkeleton class="h-20 w-full rounded-sm" />
-          <div class="flex flex-wrap gap-2">
-            <FnSkeleton class="h-8 w-24 rounded-full" />
-            <FnSkeleton class="h-8 w-20 rounded-full" />
-          </div>
-          <FnSkeleton class="h-11 w-24 rounded-md" />
+          <AnswerRow :row="row" :options="choicesFor(row.key)" @save="saveAnswer" />
         </article>
       </section>
-    </FnSkeletonGroup>
-    <div
-      v-else-if="!answerRows.length"
-      class="flex flex-col items-start gap-2 rounded-xl border border-dashed border-rule bg-paper-0 p-6"
-    >
-      <p class="font-semibold text-ink-900">{{ t("career.emptyAnswersTitle") }}</p>
-      <p class="max-w-lg text-sm leading-6 text-ink-600">{{ t("career.answersEmptyHint") }}</p>
-    </div>
-    <section v-for="[group, rows] in byGroup" :key="group" class="flex flex-col gap-3">
-      <h3 class="text-sm font-semibold tracking-wide text-ink-400 uppercase">
-        {{ groupLabel(group) }}
-      </h3>
-      <article
-        v-for="row in rows"
-        :key="row.id"
-        class="flex flex-col gap-2 border-t border-rule py-3"
-      >
-        <div class="flex flex-wrap items-center gap-2">
-          <h4 class="font-medium text-ink-900">
-            {{ labelFor(row.key, keyCatalog) }}
-            <span v-if="row.country" class="font-mono text-xs text-ink-600">{{ row.country }}</span>
-          </h4>
-          <FnChip v-if="row.approved" tone="accent">{{ t("career.approved") }}</FnChip>
-        </div>
-        <AnswerRow :row="row" :options="choicesFor(row.key)" @save="saveAnswer" />
-      </article>
-    </section>
+    </FnSectionCard>
   </div>
 </template>

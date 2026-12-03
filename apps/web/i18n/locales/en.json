@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Kame Apply"
+    "name": "kame apply"
   },
   "common": {
     "cancel": "Cancel",
@@ -19,13 +19,16 @@
     "confirm": "Confirm",
     "loading": "Loading",
     "retry": "Try again",
-    "copyFailed": "Could not copy"
+    "copyFailed": "Could not copy",
+    "all": "All",
+    "more": "More"
   },
   "nav": {
     "today": "Today",
     "tracks": "Searches",
     "jobs": "Jobs",
     "applications": "Applications",
+    "applicationsShort": "Apps",
     "responses": "Replies",
     "runs": "Runs",
     "studio": "Resume studio",
@@ -52,6 +55,8 @@
     "helpSetup": "Finish setup",
     "helpShortcuts": "Keyboard shortcuts",
     "helpFeedback": "Send feedback",
+    "collapseRail": "Collapse sidebar",
+    "expandRail": "Expand sidebar",
     "needsYouPage": "Needs you",
     "inbox": "Inbox"
   },
@@ -121,7 +126,10 @@
     "applicationsSubmitted": "Applications sent",
     "responseRateLabel": "Reply rate",
     "interviewsLabel": "Interviews",
-    "matchesLabel": "Matches"
+    "matchesLabel": "Matches",
+    "newMatchesLabel": "New matches",
+    "needsYouLabel": "Needs you",
+    "appliedThisWeek": "Applied this week"
   },
   "applications": {
     "export": "Export",
@@ -134,6 +142,7 @@
     "search": "Search",
     "table": "Table",
     "board": "Board",
+    "viewMode": "View",
     "saveView": "Save view",
     "viewName": "View name",
     "funnel": "Funnel",
@@ -400,7 +409,9 @@
     "newPassword": "New password",
     "passwordHint": "At least 10 characters.",
     "loginTitle": "Sign in",
+    "loginLede": "Welcome back. Pick up where you left off.",
     "registerTitle": "Create your account",
+    "registerLede": "One account for your searches, drafts, and applications.",
     "signIn": "Sign in",
     "signOut": "Sign out",
     "createAccount": "Create account",
@@ -417,7 +428,18 @@
     "resetDone": "Password updated. Sign in with it.",
     "verifyTitle": "Confirm your email",
     "verified": "Email confirmed.",
-    "signingIn": "Signing you in"
+    "signingIn": "Signing you in",
+    "panelTitle": "Job search that stays honest",
+    "panelPoint1": "We search on a schedule and score each match.",
+    "panelPoint2": "You review drafts and click Submit.",
+    "panelPoint3": "Risk is labeled in plain words, not blocked.",
+    "panelLede": "kame does the searching. You make the calls.",
+    "exampleMatch": "Example match",
+    "exampleRole": "Senior Product Designer",
+    "exampleDraft": "Draft ready",
+    "strongFit": "Strong fit",
+    "sampleDraftLine": "Led the support redesign",
+    "draftBadge": "Draft"
   },
   "invite": {
     "title": "Join a workspace",
@@ -577,6 +599,8 @@
   },
   "notifications": {
     "title": "Inbox",
+    "pageTitle": "Notifications",
+    "feedAll": "All",
     "inbox": "Inbox",
     "empty": "No notifications",
     "markAll": "Mark all read",
@@ -970,6 +994,7 @@
   },
   "beFound": {
     "title": "Be Found",
+    "back": "Back to Improve",
     "headline": "Headline",
     "about": "About",
     "skills": "Skills order",
@@ -993,6 +1018,10 @@
     "duplicate": "Duplicate",
     "archive": "Archive",
     "sections": "Search sections",
+    "shellStats": "Search numbers",
+    "statMatches": "Matches",
+    "statShortlist": "Shortlisted",
+    "statNewLast": "New last run",
     "noAgencies": "Skip agencies",
     "autonomy": "How much we do",
     "autonomyDiscover": "Find only",
@@ -1017,6 +1046,7 @@
     "dailyCap": "New jobs per day",
     "pause": "Pause",
     "resume": "Resume",
+    "openHistory": "Open run history",
     "runHistory": "History",
     "noRuns": "No runs yet.",
     "caps": "Caps",
@@ -1391,6 +1421,7 @@
     "emptyNewTitle": "No new matches",
     "emptyNewBody": "Nothing new from the last search. Find jobs again, or browse all matches.",
     "emptyFindNow": "Find jobs now",
+    "emptyOpenSearches": "Open searches",
     "emptyViewAll": "View all matches",
     "newBanner": "Showing new matches from your last search.",
     "rowNew": "Not reviewed",
@@ -1416,7 +1447,13 @@
   },
   "safety": {
     "lede": "Check a message or posting for scam signals. Flagged jobs wait here for your decision.",
-    "checkLabel": "Message or URL"
+    "flagged": "Flagged",
+    "checkTab": "Check this",
+    "checkLabel": "Message or URL",
+    "emptyFlagged": "No flagged jobs",
+    "emptyFlaggedBody": "Jobs with risk signals show up here for your decision.",
+    "checkThis": "Check this",
+    "checkIntro": "Paste a message or URL. We list scam signals only."
   },
   "studio": {
     "lede": "Check your resume, review suggested edits, and see what hiring software reads.",
@@ -1512,6 +1549,7 @@
     "ledgerHint": "Each requirement checked against your profile.",
     "changes": "Suggested edits",
     "changesHint": "Keep or drop each change before you accept.",
+    "preview": "Preview",
     "previewHint": "Check the resume and letter before you attach them.",
     "stepMatch": "How you match",
     "stepEdits": "Suggested edits",
@@ -1554,6 +1592,7 @@
     "resumeTitle": "Start with your resume",
     "resumeBody": "One file fills most of your profile.",
     "upload": "Upload a file",
+    "uploadHint": "PDF, Word, or plain text.",
     "paste": "Paste text",
     "blank": "Start blank",
     "pasteLabel": "Paste your resume text",
@@ -1619,10 +1658,21 @@
     "title": "Needs you",
     "intro": "Decisions waiting on you.",
     "empty": "Nothing needs you right now.",
+    "emptyFilter": "Nothing in this group.",
     "viewAll": "View all",
     "open": "Open",
     "count": "Nothing needs you | 1 thing needs you | {n} things need you",
-    "checkpointDetail": "Needs your decision to continue"
+    "checkpointDetail": "Needs your decision to continue",
+    "filterAll": "All",
+    "filterApplication": "Applications",
+    "filterDraft": "Drafts",
+    "filterSafety": "Safety",
+    "filterReply": "Replies",
+    "kindApplication": "Application",
+    "kindDraft": "Draft",
+    "kindSafety": "Safety",
+    "kindReply": "Reply",
+    "kindDecision": "Decision"
   },
   "searches": {
     "newTitle": "New search",
@@ -1645,17 +1695,10 @@
     "copyNone": "No other searches yet.",
     "templateSearch": "Search templates"
   },
-  "tools": {
-    "searchesHint": "Roles you want, checked on a schedule.",
-    "jobsHint": "Matches found for your searches.",
-    "applicationsHint": "Everything you applied to and its next step.",
-    "responsesHint": "Read employer replies and update a status.",
-    "studioHint": "Check and edit your resume.",
-    "answersHint": "Draft answers to application questions.",
-    "coachHint": "People you are helping apply.",
-    "contactsHint": "People you met while applying.",
-    "safetyHint": "Check a message or posting for scam signals."
+  "runs": {
+    "lede": "Discovery runs are grouped by search."
   },
+  "tools": {},
   "help": {
     "glossaryIntro": "The words this app uses, in plain language.",
     "shortcutsHint": "Shortcuts work on the job list when no field is focused."
@@ -1907,7 +1950,8 @@
     "finishTitle": "Finish checking your setup",
     "finishChip": "In progress",
     "finishBody": "We read your resume. Check the pages before saving.",
-    "finishAction": "Review"
+    "finishAction": "Review",
+    "uploadHint": "PDF or Word. We only fill what we can read."
   },
   "industry": {
     "general": {
@@ -2122,5 +2166,10 @@
     "manager": "Manager",
     "director": "Director",
     "executive": "Executive"
-  }
+  },
+  "legal": {
+    "nav": "Legal pages",
+    "footerNav": "Legal"
+  },
+  "landing": {}
 }

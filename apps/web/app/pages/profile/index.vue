@@ -1,13 +1,30 @@
 <script setup lang="ts">
 import { useActiveProfile } from "~/composables/useActiveProfile";
+import { useAuthStore } from "~/stores/auth";
 import type { ExperienceRead } from "@kame/api-client";
-import { FnButton, FnChip, FnSkeleton, FnSkeletonGroup, useToast } from "@kame/ui";
+import {
+  FnButton,
+  FnCard,
+  FnChip,
+  FnProgress,
+  FnSkeleton,
+  FnSkeletonGroup,
+  useToast,
+} from "@kame/ui";
 
 const { t } = useI18n();
+const auth = useAuthStore();
 const toast = useToast();
 const apiError = useApiError();
 const { profile, profileId, loading, ensureProfile } = useActiveProfile();
 const interviewOpen = ref(false);
+
+/** The API seeds "My profile" as a placeholder; show the person's name instead. */
+const heading = computed(() => {
+  const name = profile.value?.display_name?.trim();
+  if (!name || name === "My profile") return auth.user?.name?.trim() ?? "";
+  return name;
+});
 
 onMounted(async () => {
   try {
@@ -60,8 +77,8 @@ const nextSteps = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-8">
-    <FnSkeletonGroup v-if="loading" :label="t('common.loading')" class="flex flex-col gap-8">
+  <div class="flex flex-col gap-5">
+    <FnSkeletonGroup v-if="loading" :label="t('common.loading')" class="flex flex-col gap-5">
       <section class="flex flex-col gap-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="flex min-w-0 flex-1 flex-col gap-2">
@@ -76,7 +93,7 @@ const nextSteps = computed(() => {
         </div>
         <FnSkeleton class="h-4 w-full max-w-2xl" />
         <FnSkeleton class="h-4 w-4/5 max-w-xl" />
-        <div class="flex flex-col gap-2 rounded-xl border border-rule bg-paper-1 p-4">
+        <div class="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4">
           <div class="flex items-center justify-between gap-2">
             <FnSkeleton class="h-4 w-32" />
             <FnSkeleton class="h-4 w-10" />
@@ -91,7 +108,7 @@ const nextSteps = computed(() => {
           <FnSkeleton class="h-4 w-32" />
           <FnSkeleton class="h-3.5 w-3/5" />
         </div>
-        <div v-for="n in 2" :key="n" class="flex flex-col gap-3 border-t border-rule py-4">
+        <div v-for="n in 2" :key="n" class="flex flex-col gap-3 border-t border-border py-4">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <FnSkeleton class="h-4 w-2/5" />
             <FnSkeleton class="h-3.5 w-24" />
@@ -113,13 +130,15 @@ const nextSteps = computed(() => {
     <template v-else-if="profile">
       <FilledFromResume page="profile" :control="t('setup.control.profile')" />
       <section class="flex flex-col gap-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="min-w-0 flex-1">
-            <h2 class="text-2xl font-bold tracking-[-0.02em] text-ink-900">
-              {{ profile.display_name }}
+            <h2 v-if="heading" class="font-display text-h2 font-semibold text-text">
+              {{ heading }}
             </h2>
-            <p v-if="profile.headline" class="text-ink-600">{{ profile.headline }}</p>
-            <p v-if="profile.location" class="text-sm text-ink-600">{{ profile.location }}</p>
+            <p v-if="profile.headline" class="text-text-secondary">{{ profile.headline }}</p>
+            <p v-if="profile.location" class="text-sm text-text-secondary">
+              {{ profile.location }}
+            </p>
           </div>
           <div class="flex flex-wrap gap-2">
             <FnButton tone="ghost" @click="interviewOpen = true">{{
@@ -130,45 +149,38 @@ const nextSteps = computed(() => {
             }}</FnButton>
           </div>
         </div>
-        <p v-if="profile.summary" class="max-w-prose text-ink-900">{{ profile.summary }}</p>
+        <p v-if="profile.summary" class="max-w-prose text-body-lg text-text">
+          {{ profile.summary }}
+        </p>
 
-        <div class="flex flex-col gap-2 rounded-xl border border-rule bg-paper-1 p-4">
-          <div class="flex items-center justify-between gap-2 text-sm">
-            <span class="font-semibold text-ink-900">{{ t("career.completeness") }}</span>
-            <span class="tabular-nums text-ink-600">{{ completeness }}%</span>
-          </div>
-          <div
-            class="h-2 overflow-hidden rounded-full bg-paper-2"
-            role="progressbar"
-            :aria-valuenow="completeness"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            :aria-label="t('career.completeness')"
-          >
-            <div class="h-full rounded-full bg-brand-700" :style="{ width: `${completeness}%` }" />
-          </div>
-          <ul v-if="nextSteps.length" class="flex flex-col gap-1 text-sm">
+        <FnCard padding="sm">
+          <FnProgress :value="completeness" :label="t('career.completeness')" show-value />
+          <ul v-if="nextSteps.length" class="mt-3 flex flex-col gap-1 text-sm">
             <li v-for="step in nextSteps" :key="step.label">
-              <NuxtLink :to="step.to" class="text-brand-700 underline">{{ step.label }}</NuxtLink>
+              <NuxtLink :to="step.to" class="text-primary-700 underline">{{ step.label }}</NuxtLink>
             </li>
           </ul>
-        </div>
+        </FnCard>
       </section>
 
-      <section class="flex flex-col gap-3">
+      <FnCard as="section" padding="sm" class="gap-3">
         <div class="flex flex-col gap-1">
-          <h3 class="text-sm font-semibold tracking-wide text-ink-400 uppercase">
+          <h3 class="font-display text-h3 font-semibold text-text">
             {{ t("career.experiences") }}
           </h3>
-          <p class="text-sm leading-6 text-ink-600">{{ t("career.evidenceHint") }}</p>
+          <p class="text-sm leading-6 text-text-secondary">{{ t("career.evidenceHint") }}</p>
         </div>
-        <p v-if="!profile.experiences?.length" class="text-sm text-ink-600">
+        <p v-if="!profile.experiences?.length" class="text-sm text-text-secondary">
           {{ t("career.emptyExperiences") }}
         </p>
-        <article v-for="exp in profile.experiences" :key="exp.id" class="border-t border-rule py-4">
+        <article
+          v-for="exp in profile.experiences"
+          :key="exp.id"
+          class="border-t border-border py-4"
+        >
           <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <h4 class="font-medium text-ink-900">{{ exp.title }} · {{ exp.company }}</h4>
-            <span class="text-xs tabular-nums text-ink-600">{{ expLabel(exp) }}</span>
+            <h4 class="font-medium text-text">{{ exp.title }} · {{ exp.company }}</h4>
+            <span class="text-xs tabular-nums text-text-secondary">{{ expLabel(exp) }}</span>
           </div>
           <ul class="mt-2 flex flex-col gap-2">
             <li
@@ -179,18 +191,18 @@ const nextSteps = computed(() => {
               <FnChip :tone="chipTone(b.evidence_strength ?? 'weak')" class="mt-0.5 shrink-0">{{
                 proofLabel(b.evidence_strength)
               }}</FnChip>
-              <span :class="b.do_not_use ? 'text-ink-600 line-through' : 'text-ink-900'">{{
+              <span :class="b.do_not_use ? 'text-text-secondary line-through' : 'text-text'">{{
                 b.text
               }}</span>
             </li>
           </ul>
         </article>
-      </section>
+      </FnCard>
 
       <ProfileFacets v-if="profileId" />
 
-      <section class="flex flex-col gap-2">
-        <h3 class="text-sm font-semibold tracking-wide text-ink-400 uppercase">
+      <FnCard as="section" padding="sm" class="gap-2">
+        <h3 class="font-display text-h3 font-semibold text-text">
           {{ t("career.skills") }}
         </h3>
         <div v-if="profile.skills?.length" class="flex flex-wrap gap-2">
@@ -198,11 +210,11 @@ const nextSteps = computed(() => {
             {{ sk.name }}<template v-if="sk.years != null"> · {{ sk.years }}y</template>
           </FnChip>
         </div>
-        <p v-else class="text-sm text-ink-600">{{ t("career.emptySkills") }}</p>
-      </section>
+        <p v-else class="text-sm text-text-secondary">{{ t("career.emptySkills") }}</p>
+      </FnCard>
 
       <InterviewDrawer v-if="profileId" v-model:open="interviewOpen" :profile-id="profileId" />
     </template>
-    <p v-else class="text-sm text-ink-600">{{ t("career.missing") }}</p>
+    <p v-else class="text-sm text-text-secondary">{{ t("career.missing") }}</p>
   </div>
 </template>

@@ -43,15 +43,15 @@ function dismiss() {
 <template>
   <section
     v-if="visible"
-    class="flex flex-col gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)]"
+    class="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
     aria-labelledby="setup-done-title"
   >
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div class="flex flex-col gap-1">
-        <h2 id="setup-done-title" class="text-lg font-bold text-ink-900">
+        <h2 id="setup-done-title" class="text-lg font-bold text-text">
           {{ t("setup.donePanelTitle") }}
         </h2>
-        <p class="text-sm text-ink-600">{{ t("setup.donePanelBody") }}</p>
+        <p class="text-sm text-text-secondary">{{ t("setup.donePanelBody") }}</p>
       </div>
       <FnButton tone="ghost" @click="dismiss">{{ t("setup.donePanelDismiss") }}</FnButton>
     </div>
@@ -61,10 +61,10 @@ function dismiss() {
         :key="page.key"
         class="flex flex-wrap items-center justify-between gap-2 text-sm"
       >
-        <NuxtLink :to="page.to" class="font-semibold text-brand-700 underline">
+        <NuxtLink :to="page.to" class="font-semibold text-primary-700 underline">
           {{ t(`setup.donePage.${page.key}`) }}
         </NuxtLink>
-        <span class="text-ink-600">{{ page.control }}</span>
+        <span class="text-text-secondary">{{ page.control }}</span>
       </li>
     </ul>
   </section>

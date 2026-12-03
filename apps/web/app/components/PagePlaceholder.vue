@@ -1,15 +1,21 @@
 <script setup lang="ts">
+import { FnIconTile } from "@kame/ui";
+
 defineProps<{ name: string; phase: number }>();
 const { t } = useI18n();
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-[880px] flex-col gap-3">
+  <section class="container-content flex flex-col gap-4">
     <PageHeader :title="name" />
-    <div class="relative overflow-hidden rounded-md border border-dashed border-edge p-8">
-      <ContourBackdrop />
-      <p class="relative font-serif text-lg text-ink-900">{{ t("placeholder.title") }}</p>
-      <p class="relative mt-1 text-ink-600">{{ t("placeholder.phase", { n: phase }) }}</p>
+    <div
+      class="flex flex-col items-start gap-4 rounded-xl border border-dashed border-border bg-surface p-8"
+    >
+      <FnIconTile hue="violet" size="md">
+        <NavIcon name="ph:hammer" :size="22" />
+      </FnIconTile>
+      <p class="font-display text-h3 font-semibold text-text">{{ t("placeholder.title") }}</p>
+      <p class="text-text-secondary">{{ t("placeholder.phase", { n: phase }) }}</p>
     </div>
   </section>
 </template>

@@ -13,14 +13,15 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: "cd apps/api && uv run uvicorn app.main:app --port 8100",
-      url: "http://localhost:8100/healthz",
+      // Prefer KAME_API_PORT when 8100 is taken by another local app.
+      command: `cd apps/api && uv run uvicorn app.main:app --port ${process.env.KAME_API_PORT || "8100"}`,
+      url: `http://localhost:${process.env.KAME_API_PORT || "8100"}/healthz`,
       reuseExistingServer: true,
       timeout: 60_000,
       env: { AUTH_RATE_LIMIT_ENABLED: "false" },
     },
     {
-      command: "cd apps/web && NUXT_PUBLIC_ENABLE_DESIGN=true pnpm exec nuxt dev --port 3100",
+      command: `cd apps/web && NUXT_PUBLIC_ENABLE_DESIGN=true NUXT_PUBLIC_API_BASE=http://127.0.0.1:${process.env.KAME_API_PORT || "8100"} pnpm exec nuxt dev --port 3100`,
       url: "http://localhost:3100/login",
       reuseExistingServer: true,
       timeout: 120_000,

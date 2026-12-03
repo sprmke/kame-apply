@@ -4,7 +4,7 @@ import {
   mergePreviewApiV1ProfilesProfileIdDocumentsDocumentIdMergeGet,
   mergeResolveApiV1ProfilesProfileIdDocumentsDocumentIdMergePost,
 } from "@kame/api-client";
-import { FnButton, FnSkeleton, FnSkeletonGroup, useToast } from "@kame/ui";
+import { FnButton, FnSectionCard, FnSkeleton, FnSkeletonGroup, useToast } from "@kame/ui";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -59,11 +59,11 @@ async function resolveAllTakeIncoming() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5">
+  <div class="mx-auto flex w-full flex-col gap-5">
     <PageHeader :title="t('career.mergeTitle')" />
     <FnSkeletonGroup v-if="!preview" :label="t('common.loading')" class="flex flex-col gap-5">
       <FnSkeleton class="h-4 w-3/4" />
-      <ul class="divide-y divide-rule border-y border-rule">
+      <ul class="divide-y divide-border border-y border-border">
         <li v-for="n in 4" :key="n" class="flex items-center py-3">
           <FnSkeleton class="h-4 w-2/5" />
         </li>
@@ -71,41 +71,43 @@ async function resolveAllTakeIncoming() {
       <FnSkeleton class="h-12 w-40 rounded-md" />
     </FnSkeletonGroup>
     <template v-else>
-      <p class="text-sm text-ink-600">
-        {{
-          t("career.mergeSummary", {
+      <FnSectionCard
+        :title="t('career.mergeTitle')"
+        :intro="
+          t('career.mergeSummary', {
             n: (preview.summary as { conflicts?: number })?.conflicts ?? 0,
           })
-        }}
-      </p>
-      <ul class="divide-y divide-rule border-y border-rule text-sm">
-        <li
-          v-for="c in (preview.conflicts as { id: string; label?: string }[]) ?? []"
-          :key="c.id"
-          class="py-2"
-        >
-          {{ c.label || c.id }}
-        </li>
-      </ul>
-      <FnButton v-if="!merged" tone="primary" :loading="busy" @click="resolveAllTakeIncoming">{{
-        t("career.takeIncoming")
-      }}</FnButton>
-      <section
-        v-else
-        class="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4"
+        "
       >
-        <p class="text-sm text-ink-900">{{ t("setup.mergePrompt") }}</p>
-        <div class="flex flex-wrap gap-2">
-          <FnButton
-            tone="primary"
-            @click="navigateTo(`/start?mode=update&document=${documentId}`)"
-            >{{ t("setup.mergeReview") }}</FnButton
+        <ul class="divide-y divide-border border-y border-border text-sm">
+          <li
+            v-for="c in (preview.conflicts as { id: string; label?: string }[]) ?? []"
+            :key="c.id"
+            class="py-2"
           >
-          <FnButton tone="quiet" @click="navigateTo('/profile')">{{
-            t("setup.mergeProfileOnly")
-          }}</FnButton>
-        </div>
-      </section>
+            {{ c.label || c.id }}
+          </li>
+        </ul>
+        <FnButton v-if="!merged" tone="primary" :loading="busy" @click="resolveAllTakeIncoming">{{
+          t("career.takeIncoming")
+        }}</FnButton>
+        <section
+          v-else
+          class="flex flex-col gap-3 rounded-xl border border-primary-200 bg-primary-50 p-4"
+        >
+          <p class="text-sm text-text">{{ t("setup.mergePrompt") }}</p>
+          <div class="flex flex-wrap gap-2">
+            <FnButton
+              tone="primary"
+              @click="navigateTo(`/start?mode=update&document=${documentId}`)"
+              >{{ t("setup.mergeReview") }}</FnButton
+            >
+            <FnButton tone="quiet" @click="navigateTo('/profile')">{{
+              t("setup.mergeProfileOnly")
+            }}</FnButton>
+          </div>
+        </section>
+      </FnSectionCard>
     </template>
   </div>
 </template>

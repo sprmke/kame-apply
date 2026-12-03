@@ -11,7 +11,7 @@ export default defineConfig({
   modules: ["@wxt-dev/module-vue"],
   vite: () => ({ plugins: [tailwindcss()] }),
   manifest: {
-    name: "Kame Apply",
+    name: "kame apply",
     description: "Clip jobs and fill applications in your own browser session.",
     permissions: ["sidePanel", "storage", "activeTab", "scripting"],
     optional_host_permissions: [
@@ -33,6 +33,20 @@ export default defineConfig({
     externally_connectable: {
       matches: webOrigins,
     },
-    action: { default_title: "Kame Apply" },
+    icons: {
+      16: "icon/16.png",
+      32: "icon/32.png",
+      48: "icon/48.png",
+      128: "icon/128.png",
+    },
+    action: {
+      default_title: "kame apply",
+      default_icon: {
+        16: "icon/16.png",
+        32: "icon/32.png",
+        48: "icon/48.png",
+        128: "icon/128.png",
+      },
+    },
   },
 });

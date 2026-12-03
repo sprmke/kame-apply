@@ -195,12 +195,12 @@ watch(
   <section class="flex flex-col gap-2">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2">
-        <h2 class="text-sm font-medium tracking-wide text-ink-600 uppercase">
+        <h2 class="text-sm font-medium text-text-secondary">
           {{ t("applications.liveView") }}
         </h2>
         <FnChip>{{ controlMode }}</FnChip>
-        <span class="font-mono text-[0.6875rem] text-ink-600">{{ liveMode }}</span>
-        <span v-if="connected" class="font-mono text-[0.6875rem] text-ink-600"
+        <span class="font-mono text-[0.6875rem] text-text-secondary">{{ liveMode }}</span>
+        <span v-if="connected" class="font-mono text-[0.6875rem] text-text-secondary"
           >{{ fps.toFixed(0) }} fps · {{ viewers }}</span
         >
       </div>
@@ -215,13 +215,13 @@ watch(
     </div>
     <p
       v-if="openCheckpointKind"
-      class="border border-rule bg-paper-1 px-3 py-2 text-sm text-ink-900"
+      class="border border-border bg-surface px-3 py-2 text-sm text-text"
     >
       {{ openCheckpointKind }}
     </p>
     <canvas
       ref="canvasRef"
-      class="w-full touch-none border border-rule bg-ink-900"
+      class="w-full touch-none border border-border bg-text"
       tabindex="0"
       role="img"
       :aria-label="t('applications.liveView')"

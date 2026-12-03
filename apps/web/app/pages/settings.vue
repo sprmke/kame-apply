@@ -61,38 +61,40 @@ function isActive(to: string) {
 }
 function linkClass(to: string) {
   return isActive(to)
-    ? "bg-brand-50 font-semibold text-brand-700"
-    : "text-ink-600 hover:bg-paper-2 hover:text-ink-900";
+    ? "bg-surface font-semibold text-primary-700 shadow-[var(--shadow-card)]"
+    : "text-text-secondary hover:bg-surface-muted hover:text-text";
 }
 </script>
 
 <template>
   <div
-    class="mx-auto flex w-full max-w-[1080px] flex-col gap-6 xl:grid xl:grid-cols-[13.5rem_minmax(0,1fr)] xl:items-start xl:gap-10"
+    class="app-page flex w-full flex-col gap-5 xl:grid xl:grid-cols-[13.5rem_minmax(0,1fr)] xl:items-start xl:gap-10"
   >
     <nav class="hidden xl:block" :aria-label="t('settings.nav')">
-      <div class="sticky top-24 flex max-h-[calc(100dvh-8rem)] flex-col gap-5 overflow-y-auto">
+      <div
+        class="sticky top-24 flex max-h-[calc(100dvh-8rem)] flex-col gap-5 overflow-y-auto rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-card)]"
+      >
         <div v-for="group in groups" :key="group.key" class="flex flex-col gap-0.5">
-          <p
-            class="px-3 pb-1 text-[0.6875rem] font-medium tracking-[0.14em] text-ink-400 uppercase"
-          >
+          <p class="px-3 pb-1 text-caption font-semibold text-text-muted">
             {{ group.label }}
           </p>
           <NuxtLink
             v-for="link in group.links"
             :key="link.to"
             :to="link.to"
-            class="flex min-h-11 items-center rounded-md px-3 text-sm transition-colors duration-150"
+            class="flex min-h-11 items-center rounded-lg px-3 text-sm transition-colors duration-150"
             :class="linkClass(link.to)"
             :aria-current="isActive(link.to) ? 'page' : undefined"
             >{{ link.label }}</NuxtLink
           >
         </div>
-        <div class="border-t border-rule pt-3">
+        <div class="border-t border-border pt-3">
           <NuxtLink
             :to="danger.to"
-            class="flex min-h-11 items-center rounded-md px-3 text-sm text-oxblood-600"
-            :class="isActive(danger.to) ? 'bg-paper-2 font-semibold' : 'hover:bg-paper-2'"
+            class="flex min-h-11 items-center rounded-lg px-3 text-sm text-danger-700 transition-colors"
+            :class="
+              isActive(danger.to) ? 'bg-surface-muted font-semibold' : 'hover:bg-surface-muted'
+            "
             :aria-current="isActive(danger.to) ? 'page' : undefined"
             >{{ danger.label }}</NuxtLink
           >
@@ -103,13 +105,13 @@ function linkClass(to: string) {
     <div class="xl:hidden">
       <button
         type="button"
-        class="flex min-h-12 w-full items-center gap-2 rounded-xl border border-rule bg-paper-1 px-4 text-left shadow-[var(--shadow-card)]"
+        class="flex min-h-12 w-full items-center gap-2 rounded-xl border border-border bg-surface px-4 text-left shadow-[var(--shadow-card)]"
         :aria-expanded="mobileOpen"
         @click="mobileOpen = true"
       >
-        <span class="text-sm font-semibold text-ink-900">{{ t("settings.nav") }}</span>
+        <span class="text-sm font-semibold text-text">{{ t("settings.nav") }}</span>
         <span class="flex-1" />
-        <NavIcon name="ph:caret-down" :size="16" class="shrink-0 text-ink-600" />
+        <NavIcon name="ph:caret-down" :size="16" class="shrink-0 text-text-secondary" />
       </button>
       <FnDialog
         v-model:open="mobileOpen"
@@ -118,26 +120,26 @@ function linkClass(to: string) {
       >
         <nav class="flex flex-col gap-0.5" :aria-label="t('settings.nav')">
           <div v-for="group in groups" :key="group.key" class="flex flex-col gap-0.5 pb-2">
-            <p
-              class="px-3 pt-2 pb-1 text-[0.6875rem] font-medium tracking-[0.14em] text-ink-400 uppercase"
-            >
+            <p class="px-3 pt-2 pb-1 text-caption font-semibold text-text-muted uppercase">
               {{ group.label }}
             </p>
             <NuxtLink
               v-for="link in group.links"
               :key="link.to"
               :to="link.to"
-              class="flex min-h-12 items-center rounded-md px-3 text-sm"
+              class="flex min-h-12 items-center rounded-lg px-3 text-sm"
               :class="linkClass(link.to)"
               :aria-current="isActive(link.to) ? 'page' : undefined"
               >{{ link.label }}</NuxtLink
             >
           </div>
-          <div class="border-t border-rule pt-2">
+          <div class="border-t border-border pt-2">
             <NuxtLink
               :to="danger.to"
-              class="flex min-h-12 items-center rounded-md px-3 text-sm text-oxblood-600"
-              :class="isActive(danger.to) ? 'bg-paper-2 font-semibold' : 'hover:bg-paper-2'"
+              class="flex min-h-12 items-center rounded-lg px-3 text-sm text-danger-700"
+              :class="
+                isActive(danger.to) ? 'bg-surface-muted font-semibold' : 'hover:bg-surface-muted'
+              "
               :aria-current="isActive(danger.to) ? 'page' : undefined"
               >{{ danger.label }}</NuxtLink
             >

@@ -17,12 +17,15 @@ async function stopSearch() {
 <template>
   <div
     v-if="store.bannerVisible"
-    class="sticky top-16 z-20 border-b border-brand-200 bg-brand-50 px-4 py-2 sm:px-6 md:px-8 lg:px-10"
+    class="sticky top-16 z-20 border-b border-primary-200 bg-primary-50 px-4 py-2 sm:px-6 md:px-8 lg:px-10"
     role="status"
   >
     <div class="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3">
-      <p class="inline-flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold text-ink-900">
-        <span class="size-2 shrink-0 animate-pulse rounded-full bg-brand-700" aria-hidden="true" />
+      <p class="inline-flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold text-text">
+        <span
+          class="size-2 shrink-0 animate-pulse rounded-full bg-primary-700"
+          aria-hidden="true"
+        />
         <span class="truncate">
           {{
             store.trackName

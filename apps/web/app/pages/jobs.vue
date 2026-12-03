@@ -13,10 +13,14 @@ import {
   FnButton,
   FnChip,
   FnEmptyState,
+  FnGradeRing,
+  FnMenu,
+  FnPopover,
   FnRiskSeal,
   FnSelect,
   FnSkeleton,
   FnSkeletonGroup,
+  type MenuItem,
   useToast,
 } from "@kame/ui";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/vue-query";
@@ -50,6 +54,14 @@ const statusFilter = ref(statusFromQuery(route.query.status));
 const salaryOnly = ref(false);
 const remoteOnly = ref(false);
 const moreOpen = ref(false);
+const activeFilterCount = computed(
+  () => [salaryOnly.value, remoteOnly.value, includeIneligible.value].filter(Boolean).length,
+);
+function clearFilters() {
+  salaryOnly.value = false;
+  remoteOnly.value = false;
+  includeIneligible.value = false;
+}
 const statusChips = computed(() => [
   { value: "", label: t("jobs.filtersAll") },
   { value: "new", label: t("jobs.filtersNew") },
@@ -457,11 +469,39 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
   if (v === "partial") return "pencil";
   return "neutral";
 }
+
+const gradeLabel = computed(() => {
+  const s = selected.value?.score;
+  if (s == null) return "-";
+  return String(Math.round(s));
+});
+
+const jobMoreActions = computed((): MenuItem[] => {
+  if (!selected.value) return [];
+  return [
+    {
+      label: t("jobs.openOriginal"),
+      disabled: !selected.value.apply_url,
+      onSelect: () => openOriginal(),
+    },
+    {
+      label: t("applications.markApplied"),
+      onSelect: () => markApplied(),
+    },
+    { type: "separator" },
+    {
+      label: t("jobs.skip"),
+      onSelect: () => {
+        skipOpen.value = true;
+      },
+    },
+  ];
+});
 </script>
 
 <template>
   <div
-    class="mx-auto flex w-full max-w-[1600px] flex-col gap-4"
+    class="app-page flex w-full flex-col gap-4"
     :class="
       mobileDetail
         ? 'min-h-[calc(100dvh-8rem)]'
@@ -469,23 +509,18 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
     "
   >
     <header class="flex flex-col gap-3" :class="mobileDetail ? 'max-lg:hidden' : ''">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div class="min-w-0">
-          <h1 class="text-2xl font-bold tracking-[-0.03em] text-ink-900 sm:text-3xl">
-            {{ t("nav.jobs") }}
-          </h1>
-          <p class="mt-1 max-w-2xl text-sm leading-6 text-ink-600">{{ t("jobs.intro") }}</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-sm text-ink-600">{{ t("jobs.sort") }}</span>
-          <div class="w-36">
-            <FnSelect v-model="sortValue" :options="sortOptions" :aria-label="t('jobs.sort')" />
-          </div>
-        </div>
+      <div class="min-w-0">
+        <h1 class="font-display text-h1 font-semibold tracking-[-0.02em] text-text">
+          {{ t("nav.jobs") }}
+        </h1>
+        <p class="mt-1 max-w-2xl text-sm leading-6 text-text-secondary">{{ t("jobs.intro") }}</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <div class="flex gap-1 overflow-x-auto rounded-lg bg-paper-2 p-1" role="tablist">
+        <div
+          class="flex w-fit max-w-full min-w-0 gap-1 overflow-x-auto rounded-lg bg-surface-muted p-1"
+          role="tablist"
+        >
           <button
             v-for="chip in statusChips"
             :key="chip.value"
@@ -494,8 +529,8 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
             class="min-h-11 shrink-0 rounded-md px-3 text-sm font-semibold whitespace-nowrap"
             :class="
               statusFilter === chip.value
-                ? 'bg-paper-1 text-brand-700 shadow-[var(--shadow-card)]'
-                : 'text-ink-600 hover:text-ink-900'
+                ? 'bg-surface text-primary-700 shadow-[var(--shadow-card)]'
+                : 'text-text-secondary hover:text-text'
             "
             :aria-selected="statusFilter === chip.value"
             :title="chip.value === 'new' ? t('jobs.filtersNewHelp') : undefined"
@@ -504,57 +539,87 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
             {{ chip.label }}
           </button>
         </div>
-        <button
-          type="button"
-          class="min-h-11 rounded-md px-3 text-sm font-semibold text-ink-600 hover:bg-paper-2 hover:text-ink-900"
-          :aria-expanded="moreOpen"
-          @click="moreOpen = !moreOpen"
-        >
-          {{ t("jobs.moreFilters") }}
-        </button>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <FnPopover v-model:open="moreOpen" side="bottom" align="end">
+            <template #trigger>
+              <FnButton
+                tone="quiet"
+                size="md"
+                :aria-expanded="moreOpen"
+                :aria-label="t('jobs.moreFilters')"
+              >
+                <NavIcon name="ph:funnel-simple" :size="16" />
+                <span class="hidden sm:inline">{{ t("jobs.moreFilters") }}</span>
+                <span
+                  v-if="activeFilterCount"
+                  class="grid min-w-5 place-items-center rounded-full bg-primary-50 px-1.5 text-[0.625rem] leading-5 font-semibold text-primary-700"
+                  >{{ activeFilterCount }}</span
+                >
+                <NavIcon name="ph:caret-down" :size="12" class="text-text-muted" />
+              </FnButton>
+            </template>
+            <div class="flex w-64 flex-col gap-1">
+              <p class="px-1 pb-1 text-xs font-semibold tracking-wide text-text-muted uppercase">
+                {{ t("jobs.moreFilters") }}
+              </p>
+              <label
+                class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-1 hover:bg-surface-muted"
+              >
+                <input
+                  v-model="salaryOnly"
+                  type="checkbox"
+                  class="size-4 shrink-0 rounded border-border accent-primary-600"
+                />
+                <span class="text-sm text-text">{{ t("jobs.filtersSalary") }}</span>
+              </label>
+              <label
+                class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-1 hover:bg-surface-muted"
+              >
+                <input
+                  v-model="remoteOnly"
+                  type="checkbox"
+                  class="size-4 shrink-0 rounded border-border accent-primary-600"
+                />
+                <span class="text-sm text-text">{{ t("jobs.filtersRemote") }}</span>
+              </label>
+              <label
+                class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-1 hover:bg-surface-muted"
+              >
+                <input
+                  v-model="includeIneligible"
+                  type="checkbox"
+                  class="size-4 shrink-0 rounded border-border accent-primary-600"
+                />
+                <span class="text-sm text-text">{{ t("jobs.includeIneligible") }}</span>
+              </label>
+              <button
+                type="button"
+                class="min-h-11 self-end rounded-md px-2 text-sm font-semibold text-primary-700 hover:bg-primary-50 disabled:opacity-50"
+                :disabled="!activeFilterCount"
+                @click="clearFilters"
+              >
+                {{ t("jobs.clear") }}
+              </button>
+            </div>
+          </FnPopover>
+          <span class="hidden text-sm text-text-secondary sm:inline">{{ t("jobs.sort") }}</span>
+          <div class="w-36">
+            <FnSelect v-model="sortValue" :options="sortOptions" :aria-label="t('jobs.sort')" />
+          </div>
+        </div>
       </div>
-      <p v-if="filteringNew" class="text-sm text-ink-600">{{ t("jobs.filtersNewHelp") }}</p>
-
-      <div
-        v-if="moreOpen"
-        class="flex flex-wrap items-center gap-3 rounded-xl border border-rule bg-paper-1 p-3"
-      >
-        <label class="flex min-h-11 items-center gap-2 text-sm text-ink-900">
-          <input
-            v-model="salaryOnly"
-            type="checkbox"
-            class="size-5 rounded border-rule accent-brand-600"
-          />
-          {{ t("jobs.filtersSalary") }}
-        </label>
-        <label class="flex min-h-11 items-center gap-2 text-sm text-ink-900">
-          <input
-            v-model="remoteOnly"
-            type="checkbox"
-            class="size-5 rounded border-rule accent-brand-600"
-          />
-          {{ t("jobs.filtersRemote") }}
-        </label>
-        <label class="flex min-h-11 items-center gap-2 text-sm text-ink-900">
-          <input
-            v-model="includeIneligible"
-            type="checkbox"
-            class="size-5 rounded border-rule accent-brand-600"
-          />
-          {{ t("jobs.includeIneligible") }}
-        </label>
-      </div>
+      <p v-if="filteringNew" class="text-sm text-text-secondary">{{ t("jobs.filtersNewHelp") }}</p>
 
       <p
         v-if="helpOpen"
-        class="rounded-lg border border-rule bg-paper-2 px-3 py-2 text-sm text-ink-600"
+        class="rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-text-secondary"
       >
         {{ t("jobs.shortcutsLine") }}
       </p>
 
       <p
         v-if="filteringNew && rows.length"
-        class="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-ink-900"
+        class="rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-sm text-text"
         role="status"
       >
         {{ t("jobs.newBanner") }}
@@ -564,18 +629,18 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
     <FnSkeletonGroup
       v-if="loading"
       :label="t('common.loading')"
-      class="grid min-h-0 flex-1 gap-0 rounded-xl border border-rule bg-paper-1 p-0 shadow-[var(--shadow-card)] lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,19rem)]"
+      class="grid min-h-0 flex-1 gap-0 rounded-xl border border-border bg-surface p-0 shadow-[var(--shadow-card)] lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,19rem)]"
     >
-      <div class="flex min-h-0 min-w-0 flex-col lg:border-r lg:border-rule">
+      <div class="flex min-h-0 min-w-0 flex-col lg:border-r lg:border-border">
         <div
-          class="flex items-center gap-3 border-b border-rule px-4 py-2 text-[0.6875rem] font-semibold tracking-[0.12em] uppercase max-sm:hidden"
+          class="flex items-center gap-3 border-b border-border px-4 py-2 text-[0.6875rem] font-semibold tracking-[0.12em] uppercase max-sm:hidden"
           aria-hidden="true"
         >
           <span class="w-9 shrink-0"><FnSkeleton class="ml-auto h-3 w-7" /></span>
           <span class="flex-1"><FnSkeleton class="h-3 w-12" /></span>
         </div>
         <ul class="min-h-0 flex-1 pb-20 lg:overflow-hidden lg:pb-0">
-          <li v-for="n in 7" :key="n" class="border-b border-rule last:border-b-0">
+          <li v-for="n in 7" :key="n" class="border-b border-border last:border-b-0">
             <div class="flex items-start gap-3 px-3 py-3">
               <FnSkeleton class="mt-0.5 h-4 w-9 shrink-0" />
               <div class="flex min-h-14 min-w-0 flex-1 flex-col gap-2">
@@ -596,7 +661,7 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
           </div>
           <FnSkeleton class="h-7 w-24 shrink-0 rounded-full" />
         </div>
-        <div class="mt-5 flex flex-wrap gap-2 border-y border-rule py-3">
+        <div class="mt-5 flex flex-wrap gap-2 border-y border-border py-3">
           <FnSkeleton class="h-11 w-32 rounded-md" />
           <FnSkeleton class="h-11 w-24 rounded-md" />
           <FnSkeleton class="h-11 w-28 rounded-md" />
@@ -619,7 +684,7 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
       </section>
 
       <section
-        class="hidden min-h-0 flex-col gap-5 border-t border-rule bg-paper-0 px-4 py-5 xl:flex xl:overflow-y-auto xl:border-t-0 xl:border-l"
+        class="hidden min-h-0 flex-col gap-5 border-t border-border bg-canvas px-4 py-5 xl:flex xl:overflow-y-auto xl:border-t-0 xl:border-l"
       >
         <section class="flex flex-col gap-3">
           <div class="flex flex-col gap-1">
@@ -634,7 +699,7 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
           </div>
           <FnSkeleton class="h-24 w-full rounded-lg" />
         </section>
-        <section class="flex flex-col gap-2 border-t border-rule pt-4">
+        <section class="flex flex-col gap-2 border-t border-border pt-4">
           <div class="flex items-center justify-between gap-2">
             <FnSkeleton class="h-4 w-16" />
             <FnSkeleton class="h-3 w-16" />
@@ -668,13 +733,17 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
       :body="t('jobs.emptyBody')"
     >
       <FnButton tone="primary" size="sm" @click="router.push(findJobsTo)">{{
-        trackFilter ? t("jobs.emptyFindNow") : t("nav.tracks")
+        trackFilter ? t("jobs.emptyFindNow") : t("jobs.emptyOpenSearches")
       }}</FnButton>
       <ul
         v-if="relax.data.value?.length"
-        class="flex flex-wrap items-center gap-2 text-sm text-ink-600"
+        class="flex flex-wrap items-center gap-2 text-sm text-text-secondary"
       >
-        <li v-for="s in relax.data.value" :key="s.label" class="rounded-full bg-paper-2 px-3 py-1">
+        <li
+          v-for="s in relax.data.value"
+          :key="s.label"
+          class="rounded-full bg-surface-muted px-3 py-1"
+        >
           {{ s.label }}: +{{ s.gained }}
         </li>
       </ul>
@@ -682,14 +751,14 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
 
     <div
       v-else
-      class="grid min-h-0 flex-1 gap-0 rounded-xl border border-rule bg-paper-1 p-0 shadow-[var(--shadow-card)] lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,19rem)]"
+      class="grid min-h-0 flex-1 gap-0 rounded-xl border border-border bg-surface p-0 shadow-[var(--shadow-card)] lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,19rem)]"
     >
       <div
         :class="mobileDetail ? 'hidden lg:flex' : 'flex'"
-        class="min-h-0 min-w-0 flex-col lg:border-r lg:border-rule"
+        class="min-h-0 min-w-0 flex-col lg:border-r lg:border-border"
       >
         <div
-          class="flex items-center gap-3 border-b border-rule px-4 py-2 text-[0.6875rem] font-semibold tracking-[0.12em] text-ink-400 uppercase max-sm:hidden"
+          class="flex items-center gap-3 border-b border-border px-4 py-2 text-[0.6875rem] font-semibold tracking-[0.12em] text-text-muted uppercase max-sm:hidden"
         >
           <span class="w-9 shrink-0 text-right">{{ t("jobs.colMatch") }}</span>
           <span class="flex-1">{{ t("jobs.colJob") }}</span>
@@ -701,7 +770,7 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
         >
           <section v-for="group in foundGroups" :key="group.key">
             <h2
-              class="sticky top-0 z-10 border-b border-rule bg-paper-1 px-4 py-2 text-[0.6875rem] font-semibold tracking-[0.12em] text-ink-400 uppercase"
+              class="sticky top-0 z-10 border-b border-border bg-surface px-4 py-2 text-[0.6875rem] font-semibold tracking-[0.12em] text-text-muted uppercase"
             >
               {{ foundHeading(group.key) }}
             </h2>
@@ -711,23 +780,23 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
                 :key="row.id"
                 role="option"
                 :aria-selected="row.id === selectedId"
-                class="cursor-pointer border-b border-rule transition-colors last:border-b-0"
+                class="cursor-pointer border-b border-border transition-colors last:border-b-0"
                 :class="
                   row.id === selectedId
-                    ? 'bg-brand-50 shadow-[inset_2px_0_0_0_var(--brand-500)]'
-                    : 'hover:bg-paper-2'
+                    ? 'bg-primary-50 shadow-[inset_2px_0_0_0_var(--primary-500)]'
+                    : 'hover:bg-surface-muted'
                 "
                 @click="selectJob(row.id)"
               >
                 <div class="flex items-start gap-3 px-3 py-3">
                   <span
                     class="w-9 shrink-0 pt-0.5 text-right text-sm font-semibold tabular-nums"
-                    :class="row.id === selectedId ? 'text-brand-700' : 'text-ink-600'"
+                    :class="row.id === selectedId ? 'text-primary-700' : 'text-text-secondary'"
                     >{{ row.score != null ? Math.round(row.score) : "-" }}</span
                   >
                   <div class="min-h-14 min-w-0 flex-1">
                     <p
-                      class="truncate text-sm font-semibold text-ink-900"
+                      class="truncate text-sm font-semibold text-text"
                       :title="row.title ?? undefined"
                     >
                       {{ row.title }}
@@ -735,33 +804,38 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
                     <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs">
                       <span
                         v-if="row.status === 'new'"
-                        class="inline-flex shrink-0 items-center gap-1 font-semibold text-brand-700"
+                        class="inline-flex shrink-0 items-center gap-1 font-semibold text-primary-700"
                       >
                         <span aria-hidden="true">{{ t("jobs.rowNewMark") }}</span>
                         {{ t("jobs.rowNew") }}
                       </span>
-                      <span class="min-w-0 truncate text-ink-600">{{ row.company_name }}</span>
-                      <span v-if="row.work_mode" class="shrink-0 text-ink-400"
+                      <span class="min-w-0 truncate text-text-secondary">{{
+                        row.company_name
+                      }}</span>
+                      <span v-if="row.work_mode" class="shrink-0 text-text-muted"
                         >· {{ workModeLabel(row.work_mode) }}</span
                       >
                       <span
                         v-if="row.risk_level === 'red'"
-                        class="inline-flex shrink-0 items-center gap-1 font-semibold text-oxblood-600"
+                        class="inline-flex shrink-0 items-center gap-1 font-semibold text-danger-700"
                         ><span aria-hidden="true">✕</span>{{ t("jobs.highRisk") }}</span
                       >
                       <span
                         v-else-if="row.risk_level === 'yellow'"
-                        class="inline-flex shrink-0 items-center gap-1 font-semibold text-saffron-600"
+                        class="inline-flex shrink-0 items-center gap-1 font-semibold text-warning-700"
                         ><span aria-hidden="true">!</span>{{ t("jobs.caution") }}</span
                       >
                       <span
                         v-if="row.eligibility === 'not_eligible'"
-                        class="shrink-0 text-ink-400"
+                        class="shrink-0 text-text-muted"
                         :title="t('jobs.notEligibleReason')"
                         >· {{ t("jobs.ineligible") }}</span
                       >
                     </p>
-                    <p v-if="payLabel(row.salary)" class="mt-0.5 text-xs tabular-nums text-ink-600">
+                    <p
+                      v-if="payLabel(row.salary)"
+                      class="mt-0.5 text-xs tabular-nums text-text-secondary"
+                    >
                       {{ payLabel(row.salary) }}
                     </p>
                   </div>
@@ -779,7 +853,7 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
       >
         <button
           type="button"
-          class="mb-3 flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-semibold text-ink-600 hover:bg-paper-2 lg:hidden"
+          class="mb-3 flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-semibold text-text-secondary hover:bg-surface-muted lg:hidden"
           @click="mobileDetail = false"
         >
           <NavIcon name="ph:arrow-left" :size="16" /> {{ t("jobs.backToList") }}
@@ -792,7 +866,7 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
             </div>
             <FnSkeleton class="h-7 w-24 shrink-0 rounded-full" />
           </div>
-          <div class="flex flex-wrap gap-2 border-y border-rule py-3">
+          <div class="flex flex-wrap gap-2 border-y border-border py-3">
             <FnSkeleton class="h-11 w-32 rounded-md" />
             <FnSkeleton class="h-11 w-24 rounded-md" />
             <FnSkeleton class="h-11 w-28 rounded-md" />
@@ -822,7 +896,7 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
       >
         <button
           type="button"
-          class="mb-3 flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-semibold text-ink-600 hover:bg-paper-2 lg:hidden"
+          class="mb-3 flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-semibold text-text-secondary hover:bg-surface-muted lg:hidden"
           @click="mobileDetail = false"
         >
           <NavIcon name="ph:arrow-left" :size="16" /> {{ t("jobs.backToList") }}
@@ -830,10 +904,10 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
 
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="min-w-0">
-            <h2 class="text-2xl font-bold tracking-[-0.03em] text-ink-900 sm:text-3xl">
+            <h2 class="text-2xl font-bold tracking-[-0.03em] text-text sm:text-3xl">
               {{ selected.title }}
             </h2>
-            <p class="mt-1 text-sm text-ink-600">
+            <p class="mt-1 text-sm text-text-secondary">
               {{ selected.company_name }}
               <span v-if="selected.work_mode"> · {{ workModeLabel(selected.work_mode) }}</span>
               <span v-if="salaryLabel(selected.salary)"> · {{ salaryLabel(selected.salary) }}</span>
@@ -849,77 +923,76 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
 
         <p
           v-if="selected.eligibility_quote"
-          class="mt-3 border-l-2 border-brand-700 pl-3 text-sm leading-6 text-ink-600 italic"
+          class="mt-3 border-l-2 border-primary-700 pl-3 text-sm leading-6 text-text-secondary italic"
         >
           {{ selected.eligibility_quote }}
         </p>
-        <p v-if="selected.few_stated_requirements" class="mt-2 text-xs text-ink-400">
+        <p v-if="selected.few_stated_requirements" class="mt-2 text-xs text-text-muted">
           {{ t("jobs.fewRequirements") }}
         </p>
 
-        <div class="mt-5 flex flex-wrap gap-2 border-y border-rule py-3">
+        <div class="mt-5 flex flex-wrap items-center gap-2 border-y border-border py-3">
           <FnButton size="sm" tone="primary" @click="router.push(`/tailor/${selectedId}`)">
             {{ t("jobs.tailorResume") }}
           </FnButton>
-          <FnButton size="sm" tone="quiet" @click="triage('shortlist')">
+          <FnButton size="sm" tone="secondary" @click="triage('shortlist')">
             {{ t("jobs.shortlist") }}
           </FnButton>
-          <FnButton size="sm" tone="quiet" :disabled="!selected.apply_url" @click="openOriginal">
-            {{ t("jobs.openOriginal") }}
-          </FnButton>
-          <FnButton size="sm" tone="ghost" @click="markApplied">{{
-            t("applications.markApplied")
-          }}</FnButton>
           <FnButton size="sm" tone="ghost" @click="skipOpen = true">{{ t("jobs.skip") }}</FnButton>
+          <FnMenu v-if="jobMoreActions.length" :items="jobMoreActions" class="sm:ml-auto">
+            <FnButton size="sm" tone="ghost" :icon-only="true" :aria-label="t('common.more')">
+              <NavIcon name="ph:dots-three-outline" :size="20" />
+            </FnButton>
+          </FnMenu>
         </div>
 
         <section
           v-if="visibleReasons(selected.reasons).length"
           class="mt-4 flex flex-col gap-1 xl:hidden"
         >
-          <h3 class="text-sm font-semibold tracking-wide text-ink-400 uppercase">
+          <h3 class="text-sm font-semibold text-text-muted">
             {{ t("jobs.whyMatch") }}
           </h3>
           <ul class="flex flex-col gap-1">
             <li
               v-for="r in visibleReasons(selected.reasons).slice(0, 3)"
               :key="String(r)"
-              class="flex items-start gap-2 text-sm leading-6 text-ink-600"
+              class="flex items-start gap-2 text-sm leading-6 text-text-secondary"
             >
-              <span class="mt-2 size-1.5 shrink-0 rounded-full bg-fern-600" aria-hidden="true" />
+              <span class="mt-2 size-1.5 shrink-0 rounded-full bg-success-700" aria-hidden="true" />
               {{ reasonText(r) }}
             </li>
           </ul>
         </section>
 
         <section v-if="selected.qualifications?.length" class="mt-4 flex flex-col gap-1 xl:hidden">
-          <h3 class="text-sm font-semibold tracking-wide text-ink-400 uppercase">
+          <h3 class="text-sm font-semibold text-text-muted">
             {{ t("jobs.fit") }}
           </h3>
-          <p class="text-sm leading-6 text-ink-600">
+          <p class="text-sm leading-6 text-text-secondary">
             {{ t("jobs.fitCompact", { met: fitMet, total: selected.qualifications.length }) }}
           </p>
           <NuxtLink
             v-if="allUnproven"
             to="/profile/onboarding"
-            class="text-sm font-semibold text-brand-700 underline"
+            class="text-sm font-semibold text-primary-700 underline"
             >{{ t("jobs.addResume") }}</NuxtLink
           >
         </section>
 
-        <div class="mt-5 border-t border-rule pt-5">
+        <div class="mt-5 border-t border-border pt-5">
           <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h3 class="text-sm font-semibold tracking-wide text-ink-400 uppercase">
+            <h3 class="text-sm font-semibold text-text-muted">
               {{ t("jobs.description") }}
             </h3>
             <label
               v-if="selected.match_terms?.length"
-              class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-ink-600"
+              class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-text-secondary"
             >
               <input
                 v-model="highlightMatches"
                 type="checkbox"
-                class="size-5 rounded border-rule accent-brand-600"
+                class="size-5 rounded border-border accent-primary-600"
               />
               {{ t("jobs.highlightMatches") }}
             </label>
@@ -936,27 +1009,37 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
       <aside
         v-if="selected"
         :class="mobileDetail ? 'block' : 'hidden xl:block'"
-        class="flex min-h-0 flex-col gap-5 border-t border-rule bg-paper-0 px-4 py-5 xl:overflow-y-auto xl:border-t-0 xl:border-l"
+        class="flex min-h-0 flex-col gap-5 border-t border-border bg-canvas px-4 py-5 xl:overflow-y-auto xl:border-t-0 xl:border-l"
       >
         <section class="flex flex-col gap-3">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <div class="text-3xl font-bold tabular-nums text-brand-700">
-                {{ selected.score != null ? Math.round(selected.score) : "-" }}
-              </div>
-              <p class="text-xs text-ink-400">{{ t("jobs.matchScore") }}</p>
-            </div>
+          <div class="flex items-center gap-3">
+            <FnGradeRing
+              :grade="gradeLabel"
+              :simulation-label="t('jobs.matchScore')"
+              size="md"
+              class="[&>span:last-child]:sr-only"
+            />
+            <p class="text-sm text-text-muted">{{ t("jobs.matchScore") }}</p>
           </div>
-          <h3 class="text-sm font-semibold tracking-wide text-ink-400 uppercase">
-            {{ t("jobs.whyMatch") }}
-          </h3>
-          <ul v-if="visibleReasons(selected.reasons).length" class="flex flex-col gap-1">
+          <FnRiskSeal
+            v-if="selected.risk_level"
+            class="self-start"
+            :level="sealLevel(selected.risk_level)"
+            :label="sealLabel(selected.risk_level)"
+          />
+          <h3 class="text-sm font-semibold text-text-muted">{{ t("jobs.whyMatch") }}</h3>
+          <ul v-if="visibleReasons(selected.reasons).length" class="flex flex-col gap-2">
             <li
               v-for="r in visibleReasons(selected.reasons).slice(0, 5)"
               :key="String(r)"
-              class="flex items-start gap-2 text-sm leading-6 text-ink-600"
+              class="flex items-start gap-2 text-sm leading-6 text-text-secondary"
             >
-              <span class="mt-2 size-1.5 shrink-0 rounded-full bg-fern-600" aria-hidden="true" />
+              <NavIcon
+                name="ph:check-circle"
+                :size="16"
+                class="mt-0.5 shrink-0 text-success-700"
+                aria-hidden="true"
+              />
               {{ reasonText(r) }}
             </li>
           </ul>
@@ -965,54 +1048,50 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
               visibleRiskReasons.length &&
               (selected.risk_level === 'yellow' || selected.risk_level === 'red')
             "
-            class="space-y-1 border-l-2 border-oxblood-600 pl-3 text-sm leading-6 text-ink-600"
+            class="space-y-1 border-l-2 border-danger-700 pl-3 text-sm leading-6 text-text-secondary"
           >
             <li v-for="(r, i) in visibleRiskReasons" :key="i">{{ reasonText(r) }}</li>
           </ul>
           <ScoreBreakdown :components="selected.score_components" />
         </section>
 
-        <section class="flex flex-col gap-2 border-t border-rule pt-4">
+        <section class="flex flex-col gap-2 border-t border-border pt-4">
           <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold tracking-wide text-ink-400 uppercase">
+            <h3 class="text-sm font-semibold text-text-muted">
               {{ t("jobs.fit") }}
             </h3>
-            <span v-if="selected.qualifications?.length" class="text-xs text-ink-400">
+            <span v-if="selected.qualifications?.length" class="text-xs text-text-muted">
               {{ t("jobs.checks", { n: selected.qualifications.length }) }}
             </span>
           </div>
-          <p class="text-sm leading-6 text-ink-600">{{ t("jobs.fitHint") }}</p>
+          <p class="text-sm leading-6 text-text-secondary">{{ t("jobs.fitHint") }}</p>
           <p
             v-if="allUnproven"
-            class="rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm leading-6 text-ink-900"
+            class="rounded-lg border border-primary-200 bg-primary-50 p-3 text-sm leading-6 text-text"
           >
             {{ t("jobs.addResumeFacts") }}
             <NuxtLink
               to="/profile/onboarding"
-              class="font-semibold whitespace-nowrap text-brand-700 underline"
+              class="font-semibold whitespace-nowrap text-primary-700 underline"
               >{{ t("jobs.addResume") }}</NuxtLink
             >
           </p>
-          <ul class="space-y-2">
-            <li
-              v-for="q in visibleQualifications"
-              :key="String(q.id)"
-              class="rounded-lg border border-rule bg-paper-1 p-3"
-            >
+          <ul class="divide-y divide-border">
+            <li v-for="q in visibleQualifications" :key="String(q.id)" class="py-3 first:pt-0">
               <div class="flex flex-wrap items-center gap-2">
                 <FnChip :tone="chipTone(String(q.verdict || ''))">{{
                   verdictLabel(String(q.verdict || ""))
                 }}</FnChip>
-                <span class="text-xs font-semibold tracking-wide text-ink-400 uppercase">{{
+                <span class="text-xs font-semibold text-text-muted">{{
                   kindLabel(String(q.kind || ""))
                 }}</span>
               </div>
-              <p class="mt-2 line-clamp-3 text-sm leading-6 text-ink-900" :title="qualText(q)">
+              <p class="mt-2 line-clamp-3 text-sm leading-6 text-text" :title="qualText(q)">
                 {{ qualText(q) }}
               </p>
               <p
                 v-if="q.evidence_quote && q.evidence_quote !== q.text"
-                class="mt-1 line-clamp-2 text-xs leading-5 text-ink-400"
+                class="mt-1 line-clamp-2 text-xs leading-5 text-text-muted"
               >
                 {{ q.evidence_quote }}
               </p>
@@ -1030,9 +1109,9 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
 
         <section
           v-if="selected.risk_level === 'red' || selected.risk_level === 'yellow'"
-          class="flex flex-col gap-2 border-t border-rule pt-4"
+          class="flex flex-col gap-2 border-t border-border pt-4"
         >
-          <p class="text-sm leading-6 text-ink-600">
+          <p class="text-sm leading-6 text-text-secondary">
             {{ selected.risk_level === "red" ? t("jobs.riskHighBody") : t("jobs.riskCautionBody") }}
           </p>
           <FnButton size="sm" tone="danger" class="self-start" @click="riskConfirmOpen = true">
@@ -1042,7 +1121,7 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
 
         <div
           v-if="riskConfirmOpen && selected"
-          class="space-y-2 rounded-lg border border-oxblood-600 bg-paper-1 p-3 text-sm"
+          class="space-y-2 rounded-lg border border-danger-700 bg-surface p-3 text-sm"
         >
           <p class="leading-6">{{ t("jobs.riskConfirm") }}</p>
           <div class="flex gap-2">
@@ -1055,8 +1134,8 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
           </div>
         </div>
 
-        <div v-if="skipOpen" class="space-y-2 rounded-lg border border-rule bg-paper-1 p-3">
-          <p class="text-sm font-medium text-ink-900">{{ t("jobs.skipPrompt") }}</p>
+        <div v-if="skipOpen" class="space-y-2 rounded-lg border border-border bg-surface p-3">
+          <p class="text-sm font-medium text-text">{{ t("jobs.skipPrompt") }}</p>
           <FnSelect
             v-model="skipReason"
             :options="skipOptions"
@@ -1067,15 +1146,15 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
           }}</FnButton>
         </div>
 
-        <div v-if="selected.other_roles?.length" class="border-t border-rule pt-4">
-          <h3 class="mb-2 text-sm font-semibold tracking-wide text-ink-400 uppercase">
+        <div v-if="selected.other_roles?.length" class="border-t border-border pt-4">
+          <h3 class="mb-2 text-sm font-semibold text-text-muted">
             {{ t("jobs.otherRoles") }}
           </h3>
           <ul class="space-y-1 text-sm">
             <li v-for="r in selected.other_roles" :key="r.id">
               <a
                 :href="r.apply_url"
-                class="text-brand-700 underline"
+                class="text-primary-700 underline"
                 target="_blank"
                 rel="noopener"
                 >{{ r.title }}</a
@@ -1088,7 +1167,7 @@ function chipTone(v?: string | null): "neutral" | "accent" | "pencil" {
 
     <div
       v-if="mobileDetail && selected"
-      class="fixed inset-x-0 bottom-16 z-20 flex gap-2 md:bottom-0 border-t border-rule bg-paper-1 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(16,24,40,0.35)] lg:hidden"
+      class="fixed inset-x-0 bottom-16 z-20 flex gap-2 md:bottom-0 border-t border-border bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(16,24,40,0.35)] lg:hidden"
     >
       <FnButton size="sm" tone="quiet" class="shrink-0" @click="triage('shortlist')">{{
         t("jobs.shortlist")

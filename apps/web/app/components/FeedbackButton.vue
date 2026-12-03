@@ -65,8 +65,8 @@ async function send() {
       {{ t("feedback.open") }}
     </FnButton>
     <FnDialog v-model:open="open" :title="t('feedback.title')" :close-label="t('common.close')">
-      <p v-if="error" role="alert" class="text-sm text-oxblood-600">{{ error }}</p>
-      <p class="text-sm text-ink-600">{{ t("feedback.hint") }}</p>
+      <p v-if="error" role="alert" class="text-sm text-danger-700">{{ error }}</p>
+      <p class="text-sm text-text-secondary">{{ t("feedback.hint") }}</p>
       <FnField v-slot="{ id }" :label="t('feedback.category')">
         <FnSelect :id="id" v-model="category" :options="categories" />
       </FnField>

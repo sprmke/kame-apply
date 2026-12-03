@@ -10,6 +10,7 @@ import {
   FnButton,
   FnChip,
   FnEmptyState,
+  FnIconTile,
   FnField,
   FnInput,
   FnSectionCard,
@@ -223,10 +224,15 @@ function statusLabel(status: string): string {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5">
+  <div class="app-page flex w-full flex-col gap-5">
     <PageHeader :title="t('responses.title')" :lede="t('responses.lede')" />
 
     <FnSectionCard :title="t('responses.paste')" :intro="t('responses.pasteIntro')">
+      <template #actions>
+        <FnIconTile hue="blue" size="sm" :label="t('responses.paste')">
+          <NavIcon name="ph:envelope-simple" :size="18" />
+        </FnIconTile>
+      </template>
       <FnField v-slot="{ id }" :label="t('responses.sender')">
         <FnInput
           :id="id"
@@ -245,7 +251,7 @@ function statusLabel(status: string): string {
 
       <p
         v-if="match && chosenId === match.id"
-        class="rounded-lg bg-brand-50 px-3 py-2 text-sm leading-6 text-brand-800"
+        class="rounded-lg bg-primary-50 px-3 py-2 text-sm leading-6 text-primary-800"
       >
         {{
           t("responses.matchFound", {
@@ -272,17 +278,26 @@ function statusLabel(status: string): string {
         >
           {{ t("responses.classify") }}
         </FnButton>
-        <span v-if="serverBusy" class="text-sm text-ink-600">{{ t("responses.reading") }}</span>
-        <span v-else-if="match" class="text-sm text-ink-600">{{ t("responses.matched") }}</span>
+        <span v-if="serverBusy" class="text-sm text-text-secondary">{{
+          t("responses.reading")
+        }}</span>
+        <span v-else-if="match" class="text-sm text-text-secondary">{{
+          t("responses.matched")
+        }}</span>
       </div>
-      <p v-if="!applications.data.value?.length" class="text-sm text-ink-600">
+      <p v-if="!applications.data.value?.length" class="text-sm text-text-secondary">
         {{ t("responses.noApplications") }}
       </p>
     </FnSectionCard>
 
     <FnSectionCard :title="t('responses.proposals')" :intro="t('responses.proposalsIntro')">
+      <template #actions>
+        <FnIconTile hue="yellow" size="sm" :label="t('responses.proposals')">
+          <NavIcon name="ph:arrows-left-right" :size="18" />
+        </FnIconTile>
+      </template>
       <FnSkeletonGroup v-if="proposals.isPending.value" :label="t('common.loading')">
-        <ul class="divide-y divide-rule">
+        <ul class="divide-y divide-border">
           <li
             v-for="n in 3"
             :key="n"
@@ -308,23 +323,23 @@ function statusLabel(status: string): string {
         v-else-if="!(proposals.data.value ?? []).length"
         :title="t('responses.emptyProposals')"
       />
-      <ul v-else class="divide-y divide-rule">
+      <ul v-else class="divide-y divide-border">
         <li
           v-for="p in proposals.data.value ?? []"
           :key="p.id"
           class="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between"
         >
           <div class="min-w-0">
-            <p class="font-medium text-ink-900">
+            <p class="font-medium text-text">
               {{ p.job_title || t("applications.title") }}
-              <span class="text-ink-600">· {{ p.company_name }}</span>
+              <span class="text-text-secondary">· {{ p.company_name }}</span>
             </p>
-            <p class="flex flex-wrap items-center gap-1.5 text-sm text-ink-600">
+            <p class="flex flex-wrap items-center gap-1.5 text-sm text-text-secondary">
               <FnChip>{{ statusLabel(p.from_status) }}</FnChip>
               <span aria-hidden="true">→</span>
               <FnChip tone="accent">{{ statusLabel(p.to_status) }}</FnChip>
             </p>
-            <p v-if="p.citation" class="mt-1 text-sm text-ink-600">{{ p.citation }}</p>
+            <p v-if="p.citation" class="mt-1 text-sm text-text-secondary">{{ p.citation }}</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <FnButton

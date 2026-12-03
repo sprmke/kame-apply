@@ -507,14 +507,16 @@ async function saveMore() {
             <FnButton tone="quiet" :disabled="!nl.trim() || compiling" @click="review">
               {{ compiling ? t("tracks.suggesting") : t("tracks.checkSettings") }}
             </FnButton>
-            <span v-if="briefDirty" class="text-sm text-ink-600">{{ t("common.unsaved") }}</span>
+            <span v-if="briefDirty" class="text-sm text-text-secondary">{{
+              t("common.unsaved")
+            }}</span>
           </div>
 
           <div
             v-if="preview"
-            class="flex flex-col gap-3 rounded-lg border border-dashed border-pencil bg-paper-0 p-4"
+            class="flex flex-col gap-3 rounded-lg border border-dashed border-pencil bg-canvas p-4"
           >
-            <p class="text-sm font-semibold text-ink-900">{{ t("tracks.changesTitle") }}</p>
+            <p class="text-sm font-semibold text-text">{{ t("tracks.changesTitle") }}</p>
             <ul class="flex flex-col gap-1 text-sm text-pencil">
               <li v-for="(d, i) in diff" :key="i">{{ d.label || d.op }}</li>
             </ul>
@@ -531,14 +533,14 @@ async function saveMore() {
           <FnSummaryLine v-if="summaryLine" :text="summaryLine" />
           <div
             v-if="relaxations.data.value?.length"
-            class="flex flex-col gap-1 text-sm text-ink-600"
+            class="flex flex-col gap-1 text-sm text-text-secondary"
           >
-            <p class="font-semibold text-ink-900">{{ t("tracks.relaxTitle") }}</p>
+            <p class="font-semibold text-text">{{ t("tracks.relaxTitle") }}</p>
             <ul class="flex flex-wrap gap-2">
               <li
                 v-for="row in relaxations.data.value.slice(0, 4)"
                 :key="row.label"
-                class="rounded-full bg-paper-2 px-3 py-1"
+                class="rounded-full bg-surface-muted px-3 py-1"
               >
                 {{ row.label }}: +{{ row.gained }}
               </li>
@@ -549,7 +551,7 @@ async function saveMore() {
         <FnSectionCard :title="t('tracks.matchesOn')" :intro="t('tracks.matchesOnIntro')">
           <div class="grid gap-4 sm:grid-cols-2">
             <div v-if="shown?.titles?.filter((x) => !x.exclude).length" class="flex flex-col gap-2">
-              <h3 class="text-xs font-semibold tracking-wide text-ink-600 uppercase">
+              <h3 class="text-xs font-semibold text-text-secondary">
                 {{ t("tracks.groupRoles") }}
               </h3>
               <div class="flex flex-wrap gap-2">
@@ -562,7 +564,7 @@ async function saveMore() {
               </div>
             </div>
             <div v-if="shown?.skills?.must?.length" class="flex flex-col gap-2">
-              <h3 class="text-xs font-semibold tracking-wide text-ink-600 uppercase">
+              <h3 class="text-xs font-semibold text-text-secondary">
                 {{ t("tracks.groupSkills") }}
               </h3>
               <div class="flex flex-wrap gap-2">
@@ -578,7 +580,7 @@ async function saveMore() {
               </div>
             </div>
             <div v-if="shown?.skills?.nice?.length" class="flex flex-col gap-2">
-              <h3 class="text-xs font-semibold tracking-wide text-ink-600 uppercase">
+              <h3 class="text-xs font-semibold text-text-secondary">
                 {{ t("tracks.groupNice") }}
               </h3>
               <div class="flex flex-wrap gap-2">
@@ -594,7 +596,7 @@ async function saveMore() {
               </div>
             </div>
             <div class="flex flex-col gap-2">
-              <h3 class="text-xs font-semibold tracking-wide text-ink-600 uppercase">
+              <h3 class="text-xs font-semibold text-text-secondary">
                 {{ t("tracks.groupRules") }}
               </h3>
               <div class="flex flex-wrap items-center gap-2">
@@ -603,8 +605,8 @@ async function saveMore() {
                   class="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors"
                   :class="
                     shown?.companies?.exclude_agencies
-                      ? 'border-rule bg-paper-2 text-ink-900'
-                      : 'border-dashed border-edge bg-paper-1 text-ink-600 hover:bg-paper-2'
+                      ? 'border-border bg-surface-muted text-text'
+                      : 'border-dashed border-border-strong bg-surface text-text-secondary hover:bg-surface-muted'
                   "
                   :aria-pressed="Boolean(shown?.companies?.exclude_agencies)"
                   @click="toggleAgencies"
@@ -633,17 +635,17 @@ async function saveMore() {
         >
           <div class="grid gap-4 sm:grid-cols-2">
             <fieldset v-if="showField('work_modes')" class="flex flex-col gap-1">
-              <legend class="text-sm font-semibold text-ink-900">
+              <legend class="text-sm font-semibold text-text">
                 {{ t("tracks.workModes") }}
               </legend>
               <label
                 v-for="m in modeValues"
                 :key="m"
-                class="flex min-h-11 items-center gap-3 text-sm text-ink-900"
+                class="flex min-h-11 items-center gap-3 text-sm text-text"
               >
                 <input
                   type="checkbox"
-                  class="size-5 rounded border-rule accent-brand-600"
+                  class="size-5 rounded border-border accent-primary-600"
                   :checked="workModes.includes(m)"
                   @change="toggleMode(m)"
                 />
@@ -651,17 +653,17 @@ async function saveMore() {
               </label>
             </fieldset>
             <fieldset v-if="showField('employment_types')" class="flex flex-col gap-1">
-              <legend class="text-sm font-semibold text-ink-900">
+              <legend class="text-sm font-semibold text-text">
                 {{ t("tracks.employment") }}
               </legend>
               <label
                 v-for="e in employmentValues"
                 :key="e"
-                class="flex min-h-11 items-center gap-3 text-sm text-ink-900"
+                class="flex min-h-11 items-center gap-3 text-sm text-text"
               >
                 <input
                   type="checkbox"
-                  class="size-5 rounded border-rule accent-brand-600"
+                  class="size-5 rounded border-border accent-primary-600"
                   :checked="employmentTypes.includes(e)"
                   @change="toggleEmployment(e)"
                 />
@@ -669,15 +671,15 @@ async function saveMore() {
               </label>
             </fieldset>
             <fieldset v-if="showField('shifts')" class="flex flex-col gap-1">
-              <legend class="text-sm font-semibold text-ink-900">{{ t("tracks.shifts") }}</legend>
+              <legend class="text-sm font-semibold text-text">{{ t("tracks.shifts") }}</legend>
               <label
                 v-for="item in shiftValues"
                 :key="item"
-                class="flex min-h-11 items-center gap-3 text-sm text-ink-900"
+                class="flex min-h-11 items-center gap-3 text-sm text-text"
               >
                 <input
                   type="checkbox"
-                  class="size-5 rounded border-rule accent-brand-600"
+                  class="size-5 rounded border-border accent-primary-600"
                   :checked="shifts.includes(item)"
                   @change="toggleShift(item)"
                 />
@@ -693,8 +695,8 @@ async function saveMore() {
               <FnSelect :id="id" v-model="postingAgeText" :options="postingOptions" />
             </FnField>
             <fieldset v-if="showField('locations')" class="flex flex-col gap-3 sm:col-span-2">
-              <legend class="text-sm font-semibold text-ink-900">{{ t("tracks.location") }}</legend>
-              <p class="-mt-1 text-sm text-ink-600">{{ t("tracks.locationHelp") }}</p>
+              <legend class="text-sm font-semibold text-text">{{ t("tracks.location") }}</legend>
+              <p class="-mt-1 text-sm text-text-secondary">{{ t("tracks.locationHelp") }}</p>
               <div
                 v-for="(row, index) in places"
                 :key="index"
@@ -733,39 +735,39 @@ async function saveMore() {
               <FnSelect :id="id" v-model="regionPreset" :options="regionOptions" />
             </FnField>
             <label v-if="showField('remote_eligibility')" class="flex flex-col gap-2 text-sm">
-              <span class="font-semibold text-ink-900">{{ t("tracks.tzOverlap") }}</span>
+              <span class="font-semibold text-text">{{ t("tracks.tzOverlap") }}</span>
               <input
                 v-model.number="tzOverlap"
                 type="range"
                 min="0"
                 max="12"
-                class="min-h-11 w-full accent-brand-600"
+                class="min-h-11 w-full accent-primary-600"
               />
-              <span class="text-sm tabular-nums text-ink-600">{{ tzOverlap }}h</span>
+              <span class="text-sm tabular-nums text-text-secondary">{{ tzOverlap }}h</span>
             </label>
             <label
               v-if="showField('visa_sponsorship')"
-              class="flex min-h-11 items-center gap-3 text-sm text-ink-900"
+              class="flex min-h-11 items-center gap-3 text-sm text-text"
             >
               <input
                 v-model="visa"
                 type="checkbox"
-                class="size-5 rounded border-rule accent-brand-600"
+                class="size-5 rounded border-border accent-primary-600"
               />
               {{ t("tracks.visa") }}
             </label>
             <fieldset v-if="showField('salary_includes')" class="flex flex-col gap-1">
-              <legend class="text-sm font-semibold text-ink-900">
+              <legend class="text-sm font-semibold text-text">
                 {{ t("tracks.salaryIncludes") }}
               </legend>
               <label
                 v-for="item in includeValues"
                 :key="item"
-                class="flex min-h-11 items-center gap-3 text-sm text-ink-900"
+                class="flex min-h-11 items-center gap-3 text-sm text-text"
               >
                 <input
                   type="checkbox"
-                  class="size-5 rounded border-rule accent-brand-600"
+                  class="size-5 rounded border-border accent-primary-600"
                   :checked="salaryIncludes.includes(item)"
                   @change="toggleInclude(item)"
                 />
@@ -777,17 +779,17 @@ async function saveMore() {
               :key="facet.key"
               class="flex flex-col gap-1"
             >
-              <legend class="text-sm font-semibold text-ink-900">
+              <legend class="text-sm font-semibold text-text">
                 {{ exp.facetLabel(facet) }}
               </legend>
               <label
                 v-for="option in facet.options"
                 :key="option.key"
-                class="flex min-h-11 items-center gap-3 text-sm text-ink-900"
+                class="flex min-h-11 items-center gap-3 text-sm text-text"
               >
                 <input
                   type="checkbox"
-                  class="size-5 rounded border-rule accent-brand-600"
+                  class="size-5 rounded border-border accent-primary-600"
                   :checked="(facetValues[facet.key] ?? []).includes(option.key)"
                   @change="toggleFacet(facet, option.key)"
                 />

@@ -124,7 +124,7 @@ const columns = computed(() => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-6">
+  <section class="flex flex-col gap-5">
     <PageHeader :title="t('settings.members')">
       <template #actions>
         <FnButton v-if="ws.canManage" tone="primary" @click="inviteOpen = true">{{
@@ -133,7 +133,7 @@ const columns = computed(() => {
       </template>
     </PageHeader>
     <FnSkeleton v-if="limits.isPending.value" class="h-4 w-32" />
-    <p v-else-if="limits.data.value" class="text-sm text-ink-600">
+    <p v-else-if="limits.data.value" class="text-sm text-text-secondary">
       {{
         t("members.seats", {
           used: limits.data.value.members_used,
@@ -145,7 +145,7 @@ const columns = computed(() => {
     <FnSkeletonGroup v-if="members.isPending.value" :label="t('common.loading')">
       <SkeletonTable stack :columns="3" :rows="4" />
     </FnSkeletonGroup>
-    <p v-else-if="members.isError.value" role="alert" class="text-sm text-oxblood-600">
+    <p v-else-if="members.isError.value" role="alert" class="text-sm text-danger-700">
       {{ apiError(members.error.value) }}
     </p>
     <FnTable
@@ -160,7 +160,7 @@ const columns = computed(() => {
       <template #cell-who="{ row }">
         <div class="flex flex-col py-1">
           <span class="font-medium">{{ row.who }}</span>
-          <span v-if="row.name" class="text-xs text-ink-600">{{ row.email }}</span>
+          <span v-if="row.name" class="text-xs text-text-secondary">{{ row.email }}</span>
         </div>
       </template>
       <template #cell-role="{ row }">
@@ -180,7 +180,11 @@ const columns = computed(() => {
             { label: t('members.remove'), tone: 'danger', onSelect: () => (removing = row) },
           ]"
         >
-          <FnButton tone="ghost" size="sm" :aria-label="t('members.actionsFor', { name: row.who })"
+          <FnButton
+            tone="ghost"
+            size="sm"
+            icon-only
+            :aria-label="t('members.actionsFor', { name: row.who })"
             ><NavIcon name="ph:dots-three"
           /></FnButton>
         </FnMenu>
@@ -191,11 +195,11 @@ const columns = computed(() => {
       v-if="ws.canManage && (invites.isError.value || (invites.data.value?.length ?? 0) > 0)"
       class="flex flex-col gap-2"
     >
-      <h2 class="text-lg font-bold tracking-[-0.02em] text-ink-900">{{ t("members.pending") }}</h2>
-      <p v-if="invites.isError.value" role="alert" class="text-sm text-oxblood-600">
+      <h2 class="text-lg font-bold tracking-[-0.02em] text-text">{{ t("members.pending") }}</h2>
+      <p v-if="invites.isError.value" role="alert" class="text-sm text-danger-700">
         {{ apiError(invites.error.value) }}
       </p>
-      <ul v-else class="flex flex-col divide-y divide-rule border-y border-rule">
+      <ul v-else class="flex flex-col divide-y divide-border border-y border-border">
         <li
           v-for="i in invites.data.value"
           :key="i.id"
@@ -203,7 +207,7 @@ const columns = computed(() => {
         >
           <span class="min-w-0 flex-1 truncate">{{ i.email }}</span>
           <FnChip>{{ t(`role.${i.role}`) }}</FnChip>
-          <span class="text-xs text-ink-600">{{
+          <span class="text-xs text-text-secondary">{{
             t("members.expires", { date: fmt.date(i.expires_at) })
           }}</span>
           <FnButton size="sm" tone="ghost" @click="onRevoke(i.id)">{{
@@ -219,7 +223,7 @@ const columns = computed(() => {
       :close-label="t('common.close')"
     >
       <form class="flex flex-col gap-4" novalidate @submit.prevent="submitInvite">
-        <p v-if="inviteError" role="alert" class="text-sm text-oxblood-600">{{ inviteError }}</p>
+        <p v-if="inviteError" role="alert" class="text-sm text-danger-700">{{ inviteError }}</p>
         <FnField
           v-slot="{ id, describedby, invalid }"
           :label="t('auth.email')"

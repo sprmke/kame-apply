@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     ai_retry_base_seconds: float = 0.6
 
     # Mail: SMTP (Mailpit locally) or Resend when RESEND_API_KEY is set.
-    mail_from: str = "Kame Apply <no-reply@kame-apply.local>"
+    mail_from: str = "kame apply <no-reply@kame-apply.local>"
     smtp_host: str = "127.0.0.1"
     smtp_port: int = 1125
     smtp_user: str | None = None

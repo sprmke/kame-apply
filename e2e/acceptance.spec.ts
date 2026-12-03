@@ -95,8 +95,7 @@ test.describe("Phase 2 acceptance", () => {
 
   test("3. owner adds a Gemini key, sets a $5 budget, usage shows $0.00", async ({ page }) => {
     await signUp(page);
-    await open(page, "/");
-    await page.getByRole("link", { name: "Turn on AI" }).click();
+    await open(page, "/settings/ai");
     await expect(page.getByRole("heading", { level: 1, name: "Connect AI" })).toBeVisible();
     await expect(page.getByText("$0.00 of $5.00 this month")).toBeVisible();
 

@@ -225,15 +225,18 @@ function payloadLabel(p: ProposalRead): string {
         <FnSkeleton class="h-12 w-28 rounded-md" />
       </FnSkeletonGroup>
       <template v-else>
-        <div v-if="typed" class="rounded-sm border border-rule bg-paper-0 p-3 text-sm text-ink-900">
+        <div
+          v-if="typed"
+          class="rounded-xl border border-border bg-canvas p-4 text-sm text-text shadow-[var(--shadow-control)]"
+        >
           <FnPencilText>{{ typed }}</FnPencilText>
           <span
             v-if="streaming"
-            class="ml-1 inline-block h-3 w-1 animate-pulse bg-ink-600"
+            class="ml-1 inline-block h-3 w-1 animate-pulse bg-text-secondary"
             aria-hidden="true"
           />
         </div>
-        <p v-else-if="!pending.length" class="text-sm text-ink-600">
+        <p v-else-if="!pending.length" class="text-sm text-text-secondary">
           {{ t("career.interviewDone") }}
         </p>
 
@@ -244,12 +247,12 @@ function payloadLabel(p: ProposalRead): string {
           }}</FnButton>
         </form>
 
-        <div v-if="shownProposals.length" class="flex flex-col gap-3 border-t border-rule pt-4">
-          <h3 class="text-sm font-medium text-ink-900">{{ t("career.proposals") }}</h3>
+        <div v-if="shownProposals.length" class="flex flex-col gap-3 border-t border-border pt-4">
+          <h3 class="text-sm font-medium text-text">{{ t("career.proposals") }}</h3>
           <article
             v-for="p in shownProposals"
             :key="p.id"
-            class="flex flex-col gap-2 rounded-sm border border-dashed border-pencil p-3"
+            class="flex flex-col gap-2 rounded-xl border border-dashed border-pencil bg-surface p-4 shadow-[var(--shadow-card)]"
           >
             <FnPencilText class="text-sm">{{ payloadLabel(p) }}</FnPencilText>
             <div class="flex gap-2">

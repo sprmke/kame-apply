@@ -22,11 +22,11 @@ const submit = form.handleSubmit(async (v) => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <h1 class="font-serif text-2xl font-semibold">{{ t("auth.forgotTitle") }}</h1>
-    <p v-if="sent" role="status" class="text-sm">{{ t("auth.forgotSent") }}</p>
+  <div class="flex flex-col gap-5">
+    <h1 class="font-display text-h1 font-semibold text-text">{{ t("auth.forgotTitle") }}</h1>
+    <p v-if="sent" role="status" class="text-sm text-text-secondary">{{ t("auth.forgotSent") }}</p>
     <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="submit">
-      <p v-if="formError" role="alert" class="text-sm text-oxblood-600">{{ formError }}</p>
+      <p v-if="formError" role="alert" class="text-sm text-danger-700">{{ formError }}</p>
       <FnField v-slot="{ id, describedby, invalid }" :label="t('auth.email')" :error="err('email')">
         <FnInput
           :id="id"
@@ -43,8 +43,8 @@ const submit = form.handleSubmit(async (v) => {
         t("auth.sendLink")
       }}</FnButton>
     </form>
-    <NuxtLink to="/login" class="text-sm text-brand-700 underline underline-offset-2">{{
-      t("auth.backToSignIn")
-    }}</NuxtLink>
+    <FnButton as-child tone="secondary" size="sm" class="self-start">
+      <NuxtLink to="/login">{{ t("auth.backToSignIn") }}</NuxtLink>
+    </FnButton>
   </div>
 </template>

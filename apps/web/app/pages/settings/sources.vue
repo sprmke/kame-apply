@@ -77,13 +77,13 @@ async function addCareers() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div class="flex flex-col gap-5">
     <PageHeader :title="t('sources.title')" :lede="t('settings.sourcesLede')" />
     <FnSkeleton v-if="stats.isPending.value" class="h-4 w-40" />
-    <p v-else-if="stats.data.value" class="text-sm text-ink-600">
+    <p v-else-if="stats.data.value" class="text-sm text-text-secondary">
       {{ t("sources.directoryLine", { n: stats.data.value.boards_active }) }}
     </p>
-    <p class="text-sm leading-6 text-ink-600">{{ t("sources.legend") }}</p>
+    <p class="text-sm leading-6 text-text-secondary">{{ t("sources.legend") }}</p>
     <form class="flex flex-wrap items-end gap-2" @submit.prevent="addCareers">
       <FnField v-slot="{ id }" :label="t('sources.careersLabel')" class="min-w-[16rem] flex-1">
         <FnInput :id="id" v-model="careersUrl" type="url" inputmode="url" required />
@@ -91,7 +91,7 @@ async function addCareers() {
       <FnButton type="submit" tone="primary" :disabled="busy">{{ t("sources.add") }}</FnButton>
     </form>
     <FnSkeletonGroup v-if="loading" :label="t('common.loading')">
-      <ul class="divide-y divide-rule border-y border-rule">
+      <ul class="divide-y divide-border border-y border-border">
         <li v-for="n in 4" :key="n" class="flex flex-wrap items-center gap-3 py-3 text-sm">
           <div class="flex min-w-0 flex-1 flex-col gap-2">
             <FnSkeleton class="h-4 w-2/5" />
@@ -104,34 +104,36 @@ async function addCareers() {
         </li>
       </ul>
     </FnSkeletonGroup>
-    <p v-else-if="health.isError.value" class="text-sm text-oxblood-600">
+    <p v-else-if="health.isError.value" class="text-sm text-danger-700">
       {{ t("sources.loadError") }}
     </p>
-    <p v-else-if="rows.length === 0" class="text-sm text-ink-600">
+    <p v-else-if="rows.length === 0" class="text-sm text-text-secondary">
       {{ t("sources.empty") }}
     </p>
-    <ul v-else class="divide-y divide-rule border-y border-rule">
+    <ul v-else class="divide-y divide-border border-y border-border">
       <li
         v-for="s in rows"
         :key="s.id"
         class="flex flex-col gap-2 py-3 text-sm sm:flex-row sm:items-center sm:gap-3"
       >
         <div class="min-w-0 sm:flex-1">
-          <p class="font-medium text-ink-900">{{ s.name }}</p>
-          <p class="text-xs text-ink-600">{{ kindLabel(s.kind) }} · {{ accessLabel(s) }}</p>
+          <p class="font-medium text-text">{{ s.name }}</p>
+          <p class="text-xs text-text-secondary">{{ kindLabel(s.kind) }} · {{ accessLabel(s) }}</p>
         </div>
         <div class="grid grid-cols-2 gap-x-4 gap-y-1 sm:flex sm:flex-wrap sm:justify-end sm:gap-3">
-          <span v-if="s.circuit_open" class="text-brand-700">{{ t("sources.circuit") }}</span>
-          <span class="text-ink-600">{{ t("sources.jobs") }} {{ s.jobs_ingested }}</span>
-          <span class="text-ink-600">{{ t("sources.errors") }} {{ s.error_count }}</span>
-          <span class="text-ink-600">{{ t("sources.paywalls") }} {{ s.paywall_rejections }}</span>
-          <span class="text-ink-600"
+          <span v-if="s.circuit_open" class="text-primary-700">{{ t("sources.circuit") }}</span>
+          <span class="text-text-secondary">{{ t("sources.jobs") }} {{ s.jobs_ingested }}</span>
+          <span class="text-text-secondary">{{ t("sources.errors") }} {{ s.error_count }}</span>
+          <span class="text-text-secondary"
+            >{{ t("sources.paywalls") }} {{ s.paywall_rejections }}</span
+          >
+          <span class="text-text-secondary"
             >{{ t("sources.latency") }}
             {{
               s.avg_latency_ms != null ? Math.round(s.avg_latency_ms) + " ms" : t("sources.noData")
             }}</span
           >
-          <span class="text-ink-600">{{ t("sources.blocks") }} {{ s.block_signals }}</span>
+          <span class="text-text-secondary">{{ t("sources.blocks") }} {{ s.block_signals }}</span>
         </div>
       </li>
     </ul>

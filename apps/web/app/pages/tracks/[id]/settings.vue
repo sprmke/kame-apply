@@ -458,7 +458,7 @@ async function togglePause() {
       <FnSkeletonGroup
         v-if="recommended.isPending.value"
         :label="t('common.loading')"
-        class="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4 sm:p-5"
+        class="flex flex-col gap-3 rounded-xl border border-primary-200 bg-primary-50 p-4 sm:p-5"
       >
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="flex min-w-0 flex-1 flex-col gap-2">
@@ -472,14 +472,14 @@ async function togglePause() {
 
       <section
         v-else-if="recommended.data.value"
-        class="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4 sm:p-5"
+        class="flex flex-col gap-3 rounded-xl border border-primary-200 bg-primary-50 p-4 sm:p-5"
       >
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="flex flex-col gap-1">
-            <p class="text-xs font-bold tracking-[0.12em] text-brand-700 uppercase">
+            <p class="text-xs font-bold tracking-[0.12em] text-primary-700 uppercase">
               {{ t("tracks.recommendedForSearch") }}
             </p>
-            <p class="text-base font-semibold text-ink-900">
+            <p class="text-base font-semibold text-text">
               {{
                 t("tracks.recommendedLine", {
                   preset:
@@ -497,7 +497,7 @@ async function togglePause() {
             {{ t("tracks.useRecommended") }}
           </FnButton>
         </div>
-        <ul class="flex flex-col gap-1 text-sm text-ink-600">
+        <ul class="flex flex-col gap-1 text-sm text-text-secondary">
           <li v-for="reason in recommended.data.value.reasons" :key="reason">· {{ reason }}</li>
         </ul>
       </section>
@@ -516,19 +516,19 @@ async function togglePause() {
 
         <div
           v-if="autonomy === 'auto_submit' && autoCfg.data.value"
-          class="flex flex-col gap-3 rounded-lg border border-rule bg-paper-0 p-4"
+          class="flex flex-col gap-3 rounded-lg border border-border bg-canvas p-4"
         >
-          <h3 class="text-sm font-semibold text-ink-900">{{ t("autoSubmit.title") }}</h3>
-          <p class="text-sm text-ink-600">{{ t("autoSubmit.practiceExplainer") }}</p>
+          <h3 class="text-sm font-semibold text-text">{{ t("autoSubmit.title") }}</h3>
+          <p class="text-sm text-text-secondary">{{ t("autoSubmit.practiceExplainer") }}</p>
           <dl class="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <dt class="text-ink-600">{{ t("autoSubmit.practiceRuns") }}</dt>
+              <dt class="text-text-secondary">{{ t("autoSubmit.practiceRuns") }}</dt>
               <dd class="font-semibold tabular-nums">
                 {{ Math.max(0, 3 - (autoCfg.data.value.dry_run_remaining ?? 0)) }} of 3 done
               </dd>
             </div>
             <div>
-              <dt class="text-ink-600">{{ t("autoSubmit.threshold") }}</dt>
+              <dt class="text-text-secondary">{{ t("autoSubmit.threshold") }}</dt>
               <dd class="font-semibold tabular-nums">
                 {{ Math.round((autoCfg.data.value.score_threshold ?? 0.85) * 100) }}
               </dd>
@@ -551,8 +551,11 @@ async function togglePause() {
               }}</FnButton
             >
           </div>
-          <p class="text-sm text-ink-600">{{ t("autoSubmit.alwaysManual") }}</p>
-          <ul v-if="dryRuns.data.value?.length" class="flex flex-col gap-1 text-sm text-ink-600">
+          <p class="text-sm text-text-secondary">{{ t("autoSubmit.alwaysManual") }}</p>
+          <ul
+            v-if="dryRuns.data.value?.length"
+            class="flex flex-col gap-1 text-sm text-text-secondary"
+          >
             <li v-for="d in dryRuns.data.value" :key="d.id">
               {{ d.would_submit ? t("autoSubmit.wouldSubmit") : t("autoSubmit.blocked") }} ·
               {{ fmt.dateTime(d.created_at) }}
@@ -567,10 +570,10 @@ async function togglePause() {
         :summary="scheduleSummary"
       >
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="inline-flex items-center gap-1.5 text-sm text-ink-600">
+          <span class="inline-flex items-center gap-1.5 text-sm text-text-secondary">
             <span
               class="size-1.5 rounded-full"
-              :class="paused ? 'bg-saffron-600' : 'bg-fern-600'"
+              :class="paused ? 'bg-warning-700' : 'bg-success-700'"
               aria-hidden="true"
             />
             {{ paused ? t("tracks.paused") : t("tracks.active") }}
@@ -581,7 +584,7 @@ async function togglePause() {
         </div>
 
         <FnSkeletonGroup v-if="schedules.isPending.value" :label="t('common.loading')">
-          <ul class="divide-y divide-rule border-y border-rule">
+          <ul class="divide-y divide-border border-y border-border">
             <li
               v-for="n in 2"
               :key="n"
@@ -599,21 +602,21 @@ async function togglePause() {
           </ul>
         </FnSkeletonGroup>
 
-        <p v-else-if="!scheduleRows.length" class="text-sm text-ink-600">
+        <p v-else-if="!scheduleRows.length" class="text-sm text-text-secondary">
           {{ t("tracks.noSchedules") }}
         </p>
-        <ul v-else class="divide-y divide-rule border-y border-rule">
+        <ul v-else class="divide-y divide-border border-y border-border">
           <li
             v-for="s in scheduleRows"
             :key="s.id"
             class="flex flex-wrap items-center justify-between gap-3 py-3"
           >
             <div class="flex min-w-0 flex-col gap-0.5">
-              <span class="text-sm font-semibold text-ink-900"
+              <span class="text-sm font-semibold text-text"
                 >{{ presetLabel(s.preset) }} · {{ s.timezone.replaceAll("_", " ") }}</span
               >
-              <span class="text-xs text-ink-600">{{ scheduleMeta(s) }}</span>
-              <span v-if="s.last_skip_reason" class="text-xs text-saffron-600">{{
+              <span class="text-xs text-text-secondary">{{ scheduleMeta(s) }}</span>
+              <span v-if="s.last_skip_reason" class="text-xs text-warning-700">{{
                 s.last_skip_reason
               }}</span>
             </div>
@@ -630,7 +633,7 @@ async function togglePause() {
           </li>
         </ul>
 
-        <div v-if="addOpen" class="grid gap-4 rounded-lg border border-rule p-4 sm:grid-cols-2">
+        <div v-if="addOpen" class="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-2">
           <FnField v-slot="{ id }" :label="t('tracks.frequency')">
             <FnSelect :id="id" v-model="preset" :options="presetOptions" />
           </FnField>
@@ -666,7 +669,7 @@ async function togglePause() {
         <template #actions>
           <button
             type="button"
-            class="min-h-11 rounded-md px-3 text-sm font-semibold text-brand-700 hover:bg-paper-2"
+            class="min-h-11 rounded-md px-3 text-sm font-semibold text-primary-700 hover:bg-surface-muted"
             :aria-expanded="sourcesOpen"
             @click="sourcesOpen = !sourcesOpen"
           >
@@ -685,17 +688,17 @@ async function togglePause() {
         </FnSkeletonGroup>
         <div v-else-if="sourcesOpen" class="flex flex-col gap-4 sm:grid sm:grid-cols-2">
           <div v-for="group in sourceGroups" :key="group.key" class="flex flex-col gap-1">
-            <h3 class="text-xs font-semibold tracking-wide text-ink-600 uppercase">
+            <h3 class="text-xs font-semibold text-text-secondary">
               {{ group.label }}
             </h3>
             <label
               v-for="row in group.rows"
               :key="row.id"
-              class="flex min-h-11 items-center gap-3 text-sm text-ink-900"
+              class="flex min-h-11 items-center gap-3 text-sm text-text"
             >
               <input
                 type="checkbox"
-                class="size-5 rounded border-rule accent-brand-600"
+                class="size-5 rounded border-border accent-primary-600"
                 :checked="row.enabled"
                 @change="toggleSource(row)"
               />

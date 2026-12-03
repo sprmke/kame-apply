@@ -14,9 +14,11 @@ test.describe("Phase 5 discovery", () => {
     await page.getByRole("button", { name: "Find jobs now" }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByText(/Finding jobs|Searching company boards/i).first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await page
       .getByRole("navigation", { name: "Search sections" })
-      .getByRole("link", { name: "How we work" })
+      .getByRole("tab", { name: "How we work" })
       .click();
     await expect(page.getByText("Where we look", { exact: true }).first()).toBeVisible();
     await open(page, "/settings/sources");

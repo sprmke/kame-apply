@@ -31,26 +31,26 @@ const rows = computed(() =>
 <template>
   <details v-if="rows.length" class="group">
     <summary
-      class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-ink-900 [&::-webkit-details-marker]:hidden"
+      class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-text [&::-webkit-details-marker]:hidden"
     >
       {{ t("jobs.whyScore") }}
       <NavIcon
         name="ph:caret-down"
         :size="14"
-        class="text-ink-400 transition-transform group-open:rotate-180"
+        class="text-text-muted transition-transform group-open:rotate-180"
       />
     </summary>
     <ul class="mt-2 flex flex-col gap-2.5">
       <li v-for="row in rows" :key="row.key">
         <div class="flex items-baseline justify-between gap-2 text-xs">
-          <span class="text-ink-600">{{ row.label }}</span>
-          <span class="font-semibold tabular-nums text-ink-900">{{ row.value }}</span>
+          <span class="text-text-secondary">{{ row.label }}</span>
+          <span class="font-semibold tabular-nums text-text">{{ row.value }}</span>
         </div>
-        <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-paper-2" aria-hidden="true">
-          <div class="h-full rounded-full bg-ink-600" :style="{ width: `${row.value}%` }" />
+        <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
+          <div class="h-full rounded-full bg-text-secondary" :style="{ width: `${row.value}%` }" />
         </div>
       </li>
     </ul>
-    <p class="mt-3 text-xs text-ink-400">{{ t("jobs.scoreNote") }}</p>
+    <p class="mt-3 text-xs text-text-muted">{{ t("jobs.scoreNote") }}</p>
   </details>
 </template>

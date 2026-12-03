@@ -63,7 +63,8 @@
     "migrate:host:prod": "bash scripts/deploy/migrate-host.sh prod",
     "db:roles:host:dev": "bash scripts/deploy/ensure-host-db-roles.sh dev",
     "db:roles:host:prod": "bash scripts/deploy/ensure-host-db-roles.sh prod",
-    "audit:ui": "playwright test e2e/visual-audit.spec.ts --reporter=list"
+    "audit:ui": "playwright test e2e/visual-audit.spec.ts --reporter=list",
+    "brand:assets": "node scripts/brand/generate-brand-assets.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",

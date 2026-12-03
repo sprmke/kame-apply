@@ -64,12 +64,12 @@ async function onRevoke(id: string) {
 </script>
 
 <template>
-  <section class="flex max-w-2xl flex-col gap-6">
+  <section class="flex flex-col gap-5">
     <PageHeader :title="t('settings.sessions')" :lede="t('sessions.lede')" />
 
     <FnSkeletonGroup v-if="sessions.isPending.value" :label="t('common.loading')">
       <SkeletonSectionCard headed :intro="false">
-        <ul class="flex flex-col divide-y divide-rule">
+        <ul class="flex flex-col divide-y divide-border">
           <li v-for="n in 2" :key="n" class="flex min-h-16 flex-wrap items-center gap-3 py-2">
             <div class="flex min-w-0 flex-1 flex-col gap-2">
               <div class="flex flex-wrap items-center gap-2">
@@ -96,18 +96,18 @@ async function onRevoke(id: string) {
     <FnEmptyState v-else-if="!sessions.data.value?.length" :title="t('sessions.empty')" />
 
     <FnSectionCard v-else :title="t('sessions.cardTitle')">
-      <ul class="flex flex-col divide-y divide-rule">
+      <ul class="flex flex-col divide-y divide-border">
         <li
           v-for="s in sessions.data.value"
           :key="s.id"
           class="flex min-h-16 flex-wrap items-center gap-3 py-2"
         >
           <div class="min-w-0 flex-1">
-            <p class="flex flex-wrap items-center gap-2 font-medium text-ink-900">
+            <p class="flex flex-wrap items-center gap-2 font-medium text-text">
               {{ device(s.user_agent) }}
               <FnChip v-if="s.current" tone="accent">{{ t("sessions.current") }}</FnChip>
             </p>
-            <p class="text-sm text-ink-600">
+            <p class="text-sm text-text-secondary">
               <span v-if="ip(s.ip)">{{ ip(s.ip) }} · </span
               >{{ t("sessions.lastUsed", { when: fmt.dateTime(s.last_used_at) }) }}
             </p>

@@ -35,6 +35,12 @@ test.describe("4. shell at 375 / 820 / 1440", () => {
       } else {
         await expect(nav.getByRole("link", { name: "Jobs" })).toBeVisible();
       }
+      if (width >= 1280) {
+        await page.getByRole("button", { name: "Collapse sidebar" }).click();
+        await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
+        await page.getByRole("button", { name: "Expand sidebar" }).click();
+        await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeVisible();
+      }
     });
   }
 
@@ -61,6 +67,17 @@ test.describe("4. shell at 375 / 820 / 1440", () => {
     await page.keyboard.press("Escape");
   });
 
+  test("icon rail keeps Tools labels in a flyout, not a wrapped column", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await signUp(page);
+    await open(page, "/answers");
+    const nav = page.getByRole("navigation", { name: "Main" }).first();
+    await nav.getByRole("button", { name: "Tools" }).click();
+    await expect(page.getByRole("link", { name: /Resume studio/ })).toBeVisible();
+    const overflow = await nav.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
   test("theme can be switched and persists", async ({ page }) => {
     await signUp(page);
     await open(page, "/settings/profile");
@@ -69,6 +86,18 @@ test.describe("4. shell at 375 / 820 / 1440", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  });
+
+  test("topbar theme switch toggles the theme", async ({ page }) => {
+    await signUp(page);
+    const toggle = page.getByRole("switch", { name: "Dark" });
+    await expect(toggle).toBeVisible();
+    const before = await page.locator("html").getAttribute("data-theme");
+    await toggle.click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-theme",
+      before === "dark" ? "light" : "dark",
+    );
   });
 
   test("unknown routes show the 404 page", async ({ page }) => {

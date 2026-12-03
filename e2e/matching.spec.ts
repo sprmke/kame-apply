@@ -10,4 +10,15 @@ test.describe("Phase 6 matching board", () => {
     await page.keyboard.press("?");
     await expect(page.getByText("j/k move")).toBeVisible();
   });
+
+  test("jobs filters open in a dropdown beside sort", async ({ page }) => {
+    await signUp(page);
+    await open(page, "/jobs");
+    await page.getByRole("button", { name: /More filters/ }).click();
+    const remote = page.getByRole("checkbox", { name: "Remote" });
+    await expect(remote).toBeVisible();
+    await remote.check();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: /More filters/ })).toContainText("1");
+  });
 });

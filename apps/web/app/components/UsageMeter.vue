@@ -16,7 +16,7 @@ const state = computed(() => (pct.value >= 100 ? "full" : pct.value >= 80 ? "nea
       {{ t("usage.of", { spent: fmt.usd(spentMicros), budget: fmt.usdCents(budgetCents) }) }}
     </p>
     <div
-      class="h-2 overflow-hidden rounded-full border border-edge bg-paper-2"
+      class="h-2 overflow-hidden rounded-full border border-border-strong bg-surface-muted"
       role="meter"
       :aria-valuenow="Math.round(pct)"
       aria-valuemin="0"
@@ -25,12 +25,12 @@ const state = computed(() => (pct.value >= 100 ? "full" : pct.value >= 80 ? "nea
     >
       <div
         class="h-full rounded-full"
-        :class="state === 'ok' ? 'bg-ink-600' : 'bg-oxblood-600'"
+        :class="state === 'ok' ? 'bg-text-secondary' : 'bg-danger-700'"
         :style="{ width: `${pct}%` }"
       />
     </div>
     <p v-if="state !== 'ok'" class="flex gap-2 text-sm">
-      <span class="text-oxblood-600" aria-hidden="true">{{ state === "full" ? "✕" : "!" }}</span
+      <span class="text-danger-700" aria-hidden="true">{{ state === "full" ? "✕" : "!" }}</span
       >{{ state === "full" ? t("usage.full") : t("usage.near") }}
     </p>
   </div>

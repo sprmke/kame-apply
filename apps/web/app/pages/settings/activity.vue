@@ -90,13 +90,13 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <section class="flex flex-col gap-4">
+  <section class="flex flex-col gap-5">
     <PageHeader :title="t('settings.activity')" />
     <div class="max-w-56"><FnSelect v-model="filter" :options="options" /></div>
-    <p v-if="error" role="alert" class="text-sm text-oxblood-600">{{ error }}</p>
+    <p v-if="error" role="alert" class="text-sm text-danger-700">{{ error }}</p>
     <FnSkeletonGroup v-if="loading && !items.length" :label="t('common.loading')">
       <ul
-        class="flex flex-col divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-paper-1 sm:hidden"
+        class="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface sm:hidden"
       >
         <li v-for="n in 6" :key="n" class="flex flex-col gap-2 px-4 py-3">
           <FnSkeleton class="h-4 w-2/5" />
@@ -107,13 +107,13 @@ const rows = computed(() =>
     </FnSkeletonGroup>
     <template v-else>
       <ul
-        class="flex flex-col divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-paper-1 sm:hidden"
+        class="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface sm:hidden"
       >
         <li v-for="r in rows" :key="r.id" class="flex flex-col gap-0.5 px-4 py-3">
-          <p class="text-sm font-medium text-ink-900">{{ r.action }}</p>
-          <p class="text-xs text-ink-600">{{ r.target }} · {{ r.when }}</p>
+          <p class="text-sm font-medium text-text">{{ r.action }}</p>
+          <p class="text-xs text-text-secondary">{{ r.target }} · {{ r.when }}</p>
         </li>
-        <li v-if="!rows.length" class="px-4 py-8 text-center text-sm text-ink-600">
+        <li v-if="!rows.length" class="px-4 py-8 text-center text-sm text-text-secondary">
           {{ t("activity.empty") }}
         </li>
       </ul>

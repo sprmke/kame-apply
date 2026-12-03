@@ -24,6 +24,7 @@ import {
   FnButton,
   FnChip,
   FnSectionCard,
+  FnSegmented,
   FnSelect,
   FnSkeleton,
   FnSkeletonGroup,
@@ -429,7 +430,7 @@ const contentPreview = computed(() => {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-6xl flex-col gap-5">
+  <div class="app-page flex w-full flex-col gap-5">
     <PageHeader :title="t('nav.studio')" :lede="t('studio.lede')">
       <template #actions>
         <FnButton
@@ -459,22 +460,22 @@ const contentPreview = computed(() => {
       </div>
 
       <div class="flex flex-col gap-2">
-        <div class="flex gap-1 rounded-lg bg-paper-2 p-1">
-          <FnSkeleton v-for="n in 5" :key="n" class="h-11 w-24 rounded-md bg-paper-1" />
+        <div class="flex gap-1 rounded-lg bg-surface-muted p-1">
+          <FnSkeleton v-for="n in 5" :key="n" class="h-11 w-24 rounded-md bg-surface" />
         </div>
         <FnSkeleton class="h-4 w-3/5" />
       </div>
 
       <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
         <section
-          class="min-w-0 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] sm:p-5"
+          class="min-w-0 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
         >
           <div class="flex flex-col gap-4">
             <div class="grid gap-2 sm:grid-cols-2">
               <div
                 v-for="n in 6"
                 :key="n"
-                class="flex items-center justify-between gap-2 rounded-lg border border-rule bg-paper-0 px-3 py-2"
+                class="flex items-center justify-between gap-2 rounded-lg border border-border bg-canvas px-3 py-2"
               >
                 <FnSkeleton class="h-4 w-24" />
                 <FnSkeleton class="h-4 w-8" />
@@ -490,7 +491,7 @@ const contentPreview = computed(() => {
         </section>
 
         <aside
-          class="flex flex-col gap-4 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)]"
+          class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
         >
           <div v-for="n in 2" :key="n" class="flex flex-col gap-2">
             <FnSkeleton class="h-4 w-24" />
@@ -541,42 +542,31 @@ const contentPreview = computed(() => {
       </div>
 
       <div class="flex flex-col gap-2">
-        <div class="flex gap-1 overflow-x-auto rounded-lg bg-paper-2 p-1" role="tablist">
-          <button
-            v-for="item in tabs"
-            :key="item.value"
-            type="button"
-            role="tab"
-            class="min-h-11 shrink-0 rounded-md px-3 text-sm font-semibold whitespace-nowrap transition-colors sm:px-4"
-            :class="
-              tab === item.value
-                ? 'bg-paper-1 text-brand-700 shadow-[var(--shadow-card)]'
-                : 'text-ink-600 hover:text-ink-900'
-            "
-            :aria-selected="tab === item.value"
-            @click="tab = item.value"
-          >
-            {{ item.label }}
-          </button>
-        </div>
-        <p class="text-sm leading-6 text-ink-600">{{ t(`studio.help.${tab}`) }}</p>
+        <FnSegmented
+          v-model="tab"
+          :items="tabs.map((item) => ({ value: item.value, label: item.label }))"
+          :label="t('nav.studio')"
+        />
+        <p class="text-sm leading-6 text-text-secondary">{{ t(`studio.help.${tab}`) }}</p>
       </div>
 
       <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
         <section
-          class="min-w-0 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] sm:p-5"
+          class="min-w-0 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
         >
-          <div v-if="!selected" class="text-sm text-ink-600">{{ t("studio.emptySelect") }}</div>
+          <div v-if="!selected" class="text-sm text-text-secondary">
+            {{ t("studio.emptySelect") }}
+          </div>
 
           <div v-else-if="tab === 'critique'" class="flex flex-col gap-4">
-            <div v-if="critiqueMut.isPending.value" class="text-sm text-ink-600">
+            <div v-if="critiqueMut.isPending.value" class="text-sm text-text-secondary">
               {{ t("studio.checking") }}
             </div>
             <div
               v-else-if="!critique || !Object.keys(critique.categories || {}).length"
               class="flex flex-col items-start gap-3"
             >
-              <p class="text-sm text-ink-600">{{ t("studio.noChanges") }}</p>
+              <p class="text-sm text-text-secondary">{{ t("studio.noChanges") }}</p>
               <FnButton size="sm" tone="primary" @click="critiqueMut.mutate()">
                 {{ t("studio.runCheck") }}
               </FnButton>
@@ -586,24 +576,24 @@ const contentPreview = computed(() => {
                 <li
                   v-for="(cat, key) in critique.categories"
                   :key="String(key)"
-                  class="flex items-center justify-between gap-2 rounded-lg border border-rule bg-paper-0 px-3 py-2 text-sm"
+                  class="flex items-center justify-between gap-2 rounded-lg border border-border bg-canvas px-3 py-2 text-sm"
                 >
-                  <span class="font-medium text-ink-900">{{ categoryLabel(String(key)) }}</span>
-                  <span class="tabular-nums text-ink-600">
+                  <span class="font-medium text-text">{{ categoryLabel(String(key)) }}</span>
+                  <span class="tabular-nums text-text-secondary">
                     {{ (cat as { score?: number }).score }}/{{ (cat as { max?: number }).max }}
                   </span>
                 </li>
               </ul>
               <div v-if="critique.top_fixes?.length" class="flex flex-col gap-2">
-                <h3 class="text-sm font-semibold text-ink-900">{{ t("studio.topFixes") }}</h3>
+                <h3 class="text-sm font-semibold text-text">{{ t("studio.topFixes") }}</h3>
                 <ol class="flex flex-col gap-2">
                   <li
                     v-for="(fix, i) in critique.top_fixes || []"
                     :key="i"
-                    class="flex gap-2 text-sm leading-6 text-ink-900"
+                    class="flex gap-2 text-sm leading-6 text-text"
                   >
                     <span
-                      class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand-100 text-[0.6875rem] font-bold text-brand-700"
+                      class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary-100 text-[0.6875rem] font-bold text-primary-700"
                       >{{ i + 1 }}</span
                     >
                     {{ (fix as { message?: string }).message }}
@@ -633,7 +623,7 @@ const contentPreview = computed(() => {
               <FnButton size="sm" @click="applyAccepted">{{ t("studio.applyAccepted") }}</FnButton>
             </div>
             <FnSkeletonGroup v-if="changesQ.isPending.value" :label="t('common.loading')">
-              <ul class="flex flex-col divide-y divide-rule">
+              <ul class="flex flex-col divide-y divide-border">
                 <li v-for="n in 3" :key="n" class="flex flex-col gap-2 py-3 sm:flex-row">
                   <div class="flex min-w-0 flex-1 flex-col gap-2">
                     <FnSkeleton class="h-3.5 w-2/5" />
@@ -647,20 +637,20 @@ const contentPreview = computed(() => {
                 </li>
               </ul>
             </FnSkeletonGroup>
-            <p v-else-if="!(changesQ.data.value || []).length" class="text-sm text-ink-600">
+            <p v-else-if="!(changesQ.data.value || []).length" class="text-sm text-text-secondary">
               {{ t("studio.noChanges") }}
             </p>
-            <ul v-else class="flex flex-col divide-y divide-rule">
+            <ul v-else class="flex flex-col divide-y divide-border">
               <li
                 v-for="ch in changesQ.data.value"
                 :key="String(ch.id)"
                 class="flex flex-col gap-2 py-3 text-sm sm:flex-row"
               >
                 <div class="min-w-0 flex-1">
-                  <p class="text-ink-600">{{ ch.reason }}</p>
-                  <p v-if="ch.before" class="mt-1 text-ink-400 line-through">{{ ch.before }}</p>
-                  <p v-if="ch.after" class="text-ink-900">{{ ch.after }}</p>
-                  <p v-if="ch.ask" class="mt-1 text-brand-800">{{ ch.ask }}</p>
+                  <p class="text-text-secondary">{{ ch.reason }}</p>
+                  <p v-if="ch.before" class="mt-1 text-text-muted line-through">{{ ch.before }}</p>
+                  <p v-if="ch.after" class="text-text">{{ ch.after }}</p>
+                  <p v-if="ch.ask" class="mt-1 text-primary-800">{{ ch.ask }}</p>
                 </div>
                 <div v-if="ch.status === 'proposed'" class="flex shrink-0 gap-1">
                   <FnButton size="sm" @click="decide(String(ch.id), 'accepted')">{{
@@ -675,7 +665,7 @@ const contentPreview = computed(() => {
           </div>
 
           <div v-else-if="tab === 'insights'" class="flex flex-col gap-3">
-            <div v-if="!activeTrackId" class="text-sm text-ink-600">
+            <div v-if="!activeTrackId" class="text-sm text-text-secondary">
               {{ t("studio.noInsights") }}
             </div>
             <FnSkeletonGroup
@@ -694,21 +684,21 @@ const contentPreview = computed(() => {
               </div>
             </FnSkeletonGroup>
             <div v-else-if="activeInsights" class="flex flex-col gap-3">
-              <p class="text-sm text-ink-600">
+              <p class="text-sm text-text-secondary">
                 {{ t("studio.sampleSize", { n: activeInsights.sample_size }) }}
                 <span v-if="activeInsights.low_confidence"> · {{ t("studio.lowConfidence") }}</span>
               </p>
               <div class="overflow-x-auto">
                 <table class="w-full min-w-[28rem] border-collapse text-left text-sm">
                   <thead>
-                    <tr class="border-b border-rule text-ink-600">
+                    <tr class="border-b border-border text-text-secondary">
                       <th class="py-1 pr-2 font-medium">{{ t("studio.colSkill") }}</th>
                       <th class="py-1 pr-2 font-medium">{{ t("studio.colFrequency") }}</th>
                       <th class="py-1 font-medium">{{ t("studio.colStatus") }}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="(sk, i) in insightSkills" :key="i" class="border-b border-rule">
+                    <tr v-for="(sk, i) in insightSkills" :key="i" class="border-b border-border">
                       <td class="py-2 pr-2">{{ sk.name }}</td>
                       <td class="py-2 pr-2 tabular-nums">{{ sk.frequency }}</td>
                       <td class="py-2">
@@ -720,12 +710,12 @@ const contentPreview = computed(() => {
                   </tbody>
                 </table>
               </div>
-              <ul v-if="insightTitles.length" class="text-sm text-ink-600">
+              <ul v-if="insightTitles.length" class="text-sm text-text-secondary">
                 <li v-for="(ti, i) in insightTitles" :key="i">{{ ti.title }} ({{ ti.count }})</li>
               </ul>
             </div>
             <div v-else class="flex flex-col items-start gap-3">
-              <p class="text-sm text-ink-600">{{ t("studio.noInsights") }}</p>
+              <p class="text-sm text-text-secondary">{{ t("studio.noInsights") }}</p>
               <FnButton
                 size="sm"
                 tone="primary"
@@ -738,15 +728,15 @@ const contentPreview = computed(() => {
           </div>
 
           <div v-else-if="tab === 'skim'" class="flex flex-col gap-3">
-            <div class="border border-brand-200 bg-brand-50/40 p-3 text-sm">
-              <p class="font-medium text-ink-900">{{ t("studio.skimTitle") }}</p>
-              <p class="mt-2 whitespace-pre-wrap text-ink-900">
+            <div class="border border-primary-200 bg-primary-50/40 p-3 text-sm">
+              <p class="font-medium text-text">{{ t("studio.skimTitle") }}</p>
+              <p class="mt-2 whitespace-pre-wrap text-text">
                 {{ skim?.summary || contentPreview.slice(0, 280) }}
               </p>
-              <p v-if="skim?.first_role" class="mt-2 text-ink-600">{{ skim.first_role }}</p>
+              <p v-if="skim?.first_role" class="mt-2 text-text-secondary">{{ skim.first_role }}</p>
             </div>
             <pre
-              class="overflow-x-auto whitespace-pre-wrap rounded-lg border border-rule bg-paper-0 p-3 text-xs text-ink-900"
+              class="overflow-x-auto whitespace-pre-wrap rounded-lg border border-border bg-canvas p-3 text-xs text-text"
               >{{ contentPreview }}</pre>
           </div>
 
@@ -767,20 +757,20 @@ const contentPreview = computed(() => {
             <template v-else-if="parseQ.data.value">
               <dl class="grid gap-2 sm:grid-cols-2">
                 <div>
-                  <dt class="text-ink-600">{{ t("studio.parseName") }}</dt>
-                  <dd class="text-ink-900">{{ parseQ.data.value.name || "-" }}</dd>
+                  <dt class="text-text-secondary">{{ t("studio.parseName") }}</dt>
+                  <dd class="text-text">{{ parseQ.data.value.name || "-" }}</dd>
                 </div>
                 <div>
-                  <dt class="text-ink-600">{{ t("studio.parseEmail") }}</dt>
-                  <dd class="text-ink-900">{{ parseQ.data.value.email || "-" }}</dd>
+                  <dt class="text-text-secondary">{{ t("studio.parseEmail") }}</dt>
+                  <dd class="text-text">{{ parseQ.data.value.email || "-" }}</dd>
                 </div>
                 <div class="sm:col-span-2">
-                  <dt class="text-ink-600">{{ t("studio.parseSections") }}</dt>
-                  <dd class="text-ink-900">{{ (parseQ.data.value.sections || []).join(", ") }}</dd>
+                  <dt class="text-text-secondary">{{ t("studio.parseSections") }}</dt>
+                  <dd class="text-text">{{ (parseQ.data.value.sections || []).join(", ") }}</dd>
                 </div>
                 <div class="sm:col-span-2">
-                  <dt class="text-ink-600">{{ t("studio.parseEmployers") }}</dt>
-                  <dd class="text-ink-900">
+                  <dt class="text-text-secondary">{{ t("studio.parseEmployers") }}</dt>
+                  <dd class="text-text">
                     <span
                       v-for="(emp, i) in parseQ.data.value.employers || []"
                       :key="i"
@@ -792,8 +782,8 @@ const contentPreview = computed(() => {
                   </dd>
                 </div>
                 <div class="sm:col-span-2">
-                  <dt class="text-ink-600">{{ t("studio.parseSkills") }}</dt>
-                  <dd class="text-ink-900">{{ (parseQ.data.value.skills || []).join(", ") }}</dd>
+                  <dt class="text-text-secondary">{{ t("studio.parseSkills") }}</dt>
+                  <dd class="text-text">{{ (parseQ.data.value.skills || []).join(", ") }}</dd>
                 </div>
               </dl>
             </template>
@@ -801,10 +791,10 @@ const contentPreview = computed(() => {
         </section>
 
         <aside
-          class="flex flex-col gap-4 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)]"
+          class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
         >
           <div class="flex flex-col gap-2">
-            <span class="text-sm font-semibold text-ink-900">{{ t("studio.template") }}</span>
+            <span class="text-sm font-semibold text-text">{{ t("studio.template") }}</span>
             <FnSelect
               v-model="template"
               :options="templateOptions"
@@ -812,15 +802,15 @@ const contentPreview = computed(() => {
             />
           </div>
           <div class="flex flex-col gap-2">
-            <span class="text-sm font-semibold text-ink-900">{{ t("studio.pageSize") }}</span>
+            <span class="text-sm font-semibold text-text">{{ t("studio.pageSize") }}</span>
             <FnSelect
               v-model="pageValue"
               :options="pageOptions"
               :aria-label="t('studio.pageSize')"
             />
           </div>
-          <p class="text-sm leading-6 text-ink-600">{{ t("studio.usedWhenRendered") }}</p>
-          <div v-if="parseGate" class="text-xs text-ink-600">
+          <p class="text-sm leading-6 text-text-secondary">{{ t("studio.usedWhenRendered") }}</p>
+          <div v-if="parseGate" class="text-xs text-text-secondary">
             {{ t("studio.exportCheck") }}:
             {{ parseGate.ok ? t("studio.exportPassed") : t("studio.exportFailed") }}
           </div>
@@ -828,10 +818,10 @@ const contentPreview = computed(() => {
             v-if="renderUrls.pdf || renderUrls.docx || renderUrls.txt"
             class="flex flex-col gap-1"
           >
-            <span class="text-sm font-semibold text-ink-900">{{ t("studio.downloads") }}</span>
+            <span class="text-sm font-semibold text-text">{{ t("studio.downloads") }}</span>
             <a
               v-if="renderUrls.pdf"
-              class="text-brand-700 underline"
+              class="text-primary-700 underline"
               :href="renderUrls.pdf"
               target="_blank"
               rel="noopener"
@@ -839,7 +829,7 @@ const contentPreview = computed(() => {
             >
             <a
               v-if="renderUrls.docx"
-              class="text-brand-700 underline"
+              class="text-primary-700 underline"
               :href="renderUrls.docx"
               target="_blank"
               rel="noopener"
@@ -847,7 +837,7 @@ const contentPreview = computed(() => {
             >
             <a
               v-if="renderUrls.txt"
-              class="text-brand-700 underline"
+              class="text-primary-700 underline"
               :href="renderUrls.txt"
               target="_blank"
               rel="noopener"

@@ -36,11 +36,16 @@ const submit = form.handleSubmit(async (v) => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <h1 class="font-serif text-2xl font-semibold">{{ t("auth.loginTitle") }}</h1>
-    <p v-if="oauthError || formError" role="alert" class="flex gap-2 text-sm">
-      <span class="text-oxblood-600" aria-hidden="true">✕</span
-      ><span>{{ oauthError || formError }}</span>
+  <div class="flex flex-col gap-5">
+    <h1 class="font-display text-h1 font-semibold text-text">{{ t("auth.loginTitle") }}</h1>
+    <p class="-mt-2 text-sm leading-6 text-text-secondary">{{ t("auth.loginLede") }}</p>
+    <p
+      v-if="oauthError || formError"
+      role="alert"
+      class="flex items-start gap-2 text-sm text-danger-700"
+    >
+      <NavIcon name="ph:x-circle" :size="18" class="mt-0.5 shrink-0" aria-hidden="true" />
+      <span>{{ oauthError || formError }}</span>
     </p>
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <FnField v-slot="{ id, describedby, invalid }" :label="t('auth.email')" :error="err('email')">
@@ -75,18 +80,19 @@ const submit = form.handleSubmit(async (v) => {
       }}</FnButton>
     </form>
     <GoogleButton />
-    <div class="flex flex-col gap-2 text-sm text-ink-600">
-      <NuxtLink to="/forgot-password" class="text-brand-700 underline underline-offset-2">{{
-        t("auth.forgot")
-      }}</NuxtLink>
-      <span
-        >{{ t("auth.noAccount") }}
-        <NuxtLink
-          :to="{ path: '/register', query: route.query.next ? { next: route.query.next } : {} }"
-          class="text-brand-700 underline underline-offset-2"
-          >{{ t("auth.createAccount") }}</NuxtLink
-        ></span
-      >
+    <div class="flex flex-col gap-2 text-sm text-text-secondary">
+      <FnButton as-child tone="secondary" size="sm" class="self-start">
+        <NuxtLink to="/forgot-password">{{ t("auth.forgot") }}</NuxtLink>
+      </FnButton>
+      <p>
+        {{ t("auth.noAccount") }}
+        <FnButton as-child tone="link" size="sm" class="inline">
+          <NuxtLink
+            :to="{ path: '/register', query: route.query.next ? { next: route.query.next } : {} }"
+            >{{ t("auth.createAccount") }}</NuxtLink
+          >
+        </FnButton>
+      </p>
     </div>
   </div>
 </template>

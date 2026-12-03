@@ -1,6 +1,12 @@
-# Route: `/ (Today)`
+# Route: `/` (landing or Today)
 
-**Page:** `apps/web/app/pages/index.vue` · **Layout:** `default` · **Access:** signed in
+**Page:** `apps/web/app/pages/index.vue` · **Layout:** `landing` when signed out, `default` when signed in · **Access:** public at `/` for marketing; Today requires sign-in
+
+## Signed out (public landing)
+
+Marketing page for visitors who are not signed in (`PublicLanding.vue`, decision D6 / Saasto R8.2). Sections: hero with illustrative stat cards (not live metrics), how it works, features, safety promises (P1 to P4), FAQ, and footer links to `/legal/*`. Primary actions go to `/register` and `/login`. `auth.global` treats `/` as a public path; Vue queries on Today stay disabled until `auth.isAuthed`.
+
+## Signed in (Today)
 
 ## Progress overview
 

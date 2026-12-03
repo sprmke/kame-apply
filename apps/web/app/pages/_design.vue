@@ -1,28 +1,39 @@
 <script setup lang="ts">
 import {
+  FnAlert,
+  FnAvatar,
+  FnBadge,
   FnButton,
+  FnCard,
   FnCheckbox,
   FnChip,
   FnChoiceCards,
   FnCommandBar,
   FnDialog,
+  FnDivider,
   FnEmptyState,
   FnField,
-  FnFolderTab,
   FnGradeRing,
+  FnIconTile,
   FnInput,
   FnMenu,
   FnMoreOptions,
   FnPencilText,
   FnPopover,
+  FnProgress,
   FnProofMark,
+  FnRadio,
   FnRiskSeal,
   FnRouteLine,
+  FnSearchInput,
   FnSectionCard,
+  FnSegmented,
   FnSelect,
   FnSkeleton,
+  FnStatCard,
   FnStepper,
   FnSummaryLine,
+  FnSwitch,
   FnTable,
   FnTabs,
   FnTerm,
@@ -81,28 +92,30 @@ const steps = [
 ];
 
 const swatches = [
-  ["paper-0", "bg-paper-0"],
-  ["paper-1", "bg-paper-1"],
-  ["paper-2", "bg-paper-2"],
-  ["rule", "bg-rule"],
-  ["edge", "bg-edge"],
-  ["ink-900", "bg-ink-900"],
-  ["ink-600", "bg-ink-600"],
-  ["ink-400", "bg-ink-400"],
-  ["brand-500", "bg-brand-500"],
-  ["brand-700", "bg-brand-700"],
+  ["canvas", "bg-canvas"],
+  ["surface", "bg-surface"],
+  ["surface-muted", "bg-surface-muted"],
+  ["border", "bg-border"],
+  ["border-strong", "bg-border-strong"],
+  ["text", "bg-text"],
+  ["text-secondary", "bg-text-secondary"],
+  ["text-muted", "bg-text-muted"],
+  ["primary-400", "bg-primary-400"],
+  ["primary-500", "bg-primary-500"],
+  ["primary-600", "bg-primary-600"],
+  ["primary-700", "bg-primary-700"],
+  ["accent-400", "bg-accent-400"],
+  ["accent-700", "bg-accent-700"],
   ["pencil", "bg-pencil"],
-  ["fern-600", "bg-fern-600"],
-  ["saffron-600", "bg-saffron-600"],
-  ["oxblood-600", "bg-oxblood-600"],
-  ["track-1", "bg-track-1"],
-  ["track-2", "bg-track-2"],
-  ["track-3", "bg-track-3"],
-  ["track-4", "bg-track-4"],
-  ["track-5", "bg-track-5"],
-  ["track-6", "bg-track-6"],
-  ["track-7", "bg-track-7"],
-  ["track-8", "bg-track-8"],
+  ["success-700", "bg-success-700"],
+  ["warning-700", "bg-warning-700"],
+  ["danger-700", "bg-danger-700"],
+  ["info-700", "bg-info-700"],
+  ["tile-sky", "bg-tile-sky"],
+  ["tile-violet", "bg-tile-violet"],
+  ["tile-blue", "bg-tile-blue"],
+  ["tile-yellow", "bg-tile-yellow"],
+  ["tile-mint", "bg-tile-mint"],
 ];
 const cols = [
   { key: "role", label: "Role" },
@@ -136,7 +149,7 @@ const opts = [
 </script>
 
 <template>
-  <div class="min-h-dvh bg-paper-0 px-4 py-8 text-ink-900 md:px-10" data-testid="design-root">
+  <div class="min-h-dvh bg-canvas px-4 py-8 text-text md:px-10" data-testid="design-root">
     <div class="mx-auto flex max-w-5xl flex-col gap-12">
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -144,10 +157,10 @@ const opts = [
           <h1
             class="mt-3 text-[length:var(--text-display)] leading-tight font-bold tracking-[-0.04em]"
           >
-            Signal
+            Saasto
           </h1>
-          <p class="max-w-prose text-lg text-ink-600">
-            Living style guide. Every component and state, in the current theme.
+          <p class="max-w-prose text-lg text-text-secondary">
+            Living style guide: Saasto Home 02. Every component and state, in the current theme.
           </p>
         </div>
         <div class="flex gap-2">
@@ -166,37 +179,86 @@ const opts = [
         <h2 id="d-color" class="text-xl font-bold">Color</h2>
         <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-6">
           <li v-for="[name, cls] in swatches" :key="name" class="flex flex-col gap-1">
-            <span class="h-12 rounded-sm border border-rule" :class="cls" />
-            <span class="font-mono text-[0.6875rem] text-ink-600">{{ name }}</span>
+            <span class="h-12 rounded-sm border border-border" :class="cls" />
+            <span class="font-mono text-[0.6875rem] text-text-secondary">{{ name }}</span>
           </li>
         </ul>
       </section>
 
       <section aria-labelledby="d-type" class="flex flex-col gap-2">
-        <h2 id="d-type" class="text-xl font-bold">Type</h2>
-        <p class="text-[length:var(--text-display)] leading-tight font-bold tracking-[-0.04em]">
-          Manrope display
-        </p>
-        <p class="text-xl font-bold">Documents and briefs set in Manrope</p>
-        <p class="text-base">Manrope carries the interface at 16px.</p>
+        <h2 id="d-type" class="font-display text-xl font-semibold">Type</h2>
+        <p class="font-display text-display font-bold text-text">Poppins display</p>
+        <p class="font-display text-h1 font-semibold">Headings use Poppins</p>
+        <p class="text-body-lg">Documents and briefs set in Nunito Sans</p>
+        <p class="text-base">Nunito Sans carries the interface at 16px.</p>
         <p class="text-sm tabular-nums">Tabular numerals 0123456789 for data and logs</p>
       </section>
 
       <section aria-labelledby="d-buttons" class="flex flex-col gap-3">
-        <h2 id="d-buttons" class="text-xl font-bold">Buttons</h2>
+        <h2 id="d-buttons" class="font-display text-xl font-semibold">Buttons</h2>
         <div class="flex flex-wrap items-center gap-3">
           <FnButton tone="primary">Primary</FnButton>
+          <FnButton tone="secondary">Secondary</FnButton>
+          <FnButton tone="soft">Soft</FnButton>
           <FnButton>Quiet</FnButton>
           <FnButton tone="ghost">Ghost</FnButton>
+          <FnButton tone="link">Link</FnButton>
           <FnButton tone="danger">Danger</FnButton>
           <FnButton size="sm">Small</FnButton>
+          <FnButton size="lg" tone="primary">Large</FnButton>
           <FnButton tone="primary" loading>Loading</FnButton>
           <FnButton disabled>Disabled</FnButton>
         </div>
       </section>
 
+      <section aria-labelledby="d-display" class="flex flex-col gap-4">
+        <h2 id="d-display" class="font-display text-xl font-semibold">Display</h2>
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <FnStatCard label="New matches" :value="24" hue="violet">
+            <template #icon><NavIcon name="ph:target" :size="24" /></template>
+          </FnStatCard>
+          <FnStatCard label="Needs you" :value="3" hue="yellow" trend="2 vs last week" trend-up>
+            <template #icon><NavIcon name="ph:hand-pointing" :size="24" /></template>
+          </FnStatCard>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <FnIconTile hue="sky" size="md"><NavIcon name="ph:briefcase" :size="24" /></FnIconTile>
+          <FnIconTile hue="violet" size="md"><NavIcon name="ph:path" :size="24" /></FnIconTile>
+          <FnIconTile hue="mint" size="sm"><NavIcon name="ph:check" :size="18" /></FnIconTile>
+          <FnBadge tone="primary">Primary</FnBadge>
+          <FnBadge tone="success">Success</FnBadge>
+          <FnBadge tone="danger">Danger</FnBadge>
+          <FnAvatar name="Luke Sky" />
+          <div class="w-48"><FnProgress :value="62" label="Profile" show-value /></div>
+        </div>
+        <FnAlert tone="info" title="Info">Inline banner for quiet status.</FnAlert>
+        <FnCard>
+          <template #header>
+            <h3 class="font-display text-h4 font-semibold">Card</h3>
+          </template>
+          Plain card with header and footer slots.
+          <template #footer>
+            <FnButton size="sm" tone="primary">Action</FnButton>
+          </template>
+        </FnCard>
+        <FnDivider />
+        <FnSegmented
+          v-model="tab"
+          label="View"
+          :items="[
+            { value: 'one', label: 'List' },
+            { value: 'two', label: 'Board' },
+          ]"
+        />
+        <FnSearchInput placeholder="Search jobs" />
+        <div class="flex flex-wrap items-center gap-6">
+          <FnSwitch v-model="checked" label="Notify me" />
+          <FnRadio v-model="sel" label="Pick one" :options="opts" />
+        </div>
+      </section>
+
       <section aria-labelledby="d-forms" class="flex flex-col gap-4">
-        <h2 id="d-forms" class="text-xl font-bold">Forms</h2>
+        <h2 id="d-forms" class="font-display text-xl font-semibold">Forms</h2>
         <div class="grid gap-4 md:grid-cols-2">
           <FnField
             v-slot="{ id, describedby, invalid }"
@@ -242,9 +304,9 @@ const opts = [
           ><FnChip removable remove-label="Remove Manila">Manila</FnChip>
         </div>
         <FnTabs v-model="tab" :items="tabs" label="Example tabs">
-          <template #one><p class="text-sm text-ink-600">Overview content</p></template>
-          <template #two><p class="text-sm text-ink-600">Evidence content</p></template>
-          <template #three><p class="text-sm text-ink-600">Notes content</p></template>
+          <template #one><p class="text-sm text-text-secondary">Overview content</p></template>
+          <template #two><p class="text-sm text-text-secondary">Evidence content</p></template>
+          <template #three><p class="text-sm text-text-secondary">Notes content</p></template>
         </FnTabs>
       </section>
 
@@ -340,11 +402,15 @@ const opts = [
           /><FnRiskSeal level="danger" label="Danger" />
           <FnGradeRing grade="A-" from="C" simulation-label="Simulation" />
         </div>
-        <div class="flex border-b border-rule">
-          <FnFolderTab :hue="1" active>Platform engineer</FnFolderTab
-          ><FnFolderTab :hue="5">Data roles</FnFolderTab
-          ><FnFolderTab :hue="7">Remote only</FnFolderTab>
-        </div>
+        <FnSegmented
+          v-model="tab"
+          label="Search identity"
+          :items="[
+            { value: 'one', label: 'Platform engineer' },
+            { value: 'two', label: 'Data roles' },
+            { value: 'three', label: 'Remote only' },
+          ]"
+        />
       </section>
       <section aria-labelledby="d-clarity" class="flex flex-col gap-5">
         <h2 id="d-clarity" class="text-xl font-bold">Clarity blocks</h2>
@@ -363,7 +429,7 @@ const opts = [
           title="When we search"
           intro="We check every four hours, then rest overnight."
         >
-          <p class="text-sm text-ink-600">
+          <p class="text-sm text-text-secondary">
             Read
             <FnTerm term="minimum match" definition="Only jobs scoring at least this high." />
             before you change it.
@@ -371,7 +437,7 @@ const opts = [
           <FnSummaryLine text="Checks 14 sources every 4 hours, 7 am to 10 pm Manila time." />
           <template #more>
             <FnMoreOptions label="Advanced schedule">
-              <p class="text-sm text-ink-600">Quiet hours, daily limit, and timezone.</p>
+              <p class="text-sm text-text-secondary">Quiet hours, daily limit, and timezone.</p>
             </FnMoreOptions>
           </template>
         </FnSectionCard>
@@ -393,7 +459,7 @@ const opts = [
         <h2 id="d-setup" class="text-xl font-bold">Setup review</h2>
 
         <div
-          class="flex flex-wrap items-center gap-2 rounded-lg border border-brand-100 bg-brand-50 px-3 py-2 text-sm text-ink-600"
+          class="flex flex-wrap items-center gap-2 rounded-lg border border-primary-100 bg-primary-50 px-3 py-2 text-sm text-text-secondary"
         >
           <span class="min-w-0 flex-1">
             Filled from your resume. Check it, then use Strengthen your profile to improve it.
@@ -401,27 +467,35 @@ const opts = [
           <FnButton tone="ghost" size="sm">Got it</FnButton>
         </div>
 
-        <div class="flex flex-col gap-3 rounded-xl border border-rule bg-paper-1 p-4">
+        <div class="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
           <div class="flex flex-wrap items-center gap-2">
             <label class="flex min-h-11 items-center gap-2">
-              <input type="checkbox" checked class="size-5 rounded border-edge text-brand-600" />
-              <span class="text-sm font-semibold text-ink-900">Skill</span>
+              <input
+                type="checkbox"
+                checked
+                class="size-5 rounded border-border-strong text-primary-600"
+              />
+              <span class="text-sm font-semibold text-text">Skill</span>
             </label>
             <FnChip>From your resume</FnChip>
             <FnChip tone="neutral">Already there</FnChip>
           </div>
           <FnPencilText class="text-sm" draft-label="">Zendesk · 6 yrs</FnPencilText>
-          <details class="text-xs text-ink-600">
+          <details class="text-xs text-text-secondary">
             <summary class="cursor-pointer">Where this came from</summary>
-            <p class="mt-1 border-l-2 border-rule pl-2 italic">
+            <p class="mt-1 border-l-2 border-border pl-2 italic">
               "2020 - 2025 Support Lead at Acme"
             </p>
           </details>
 
-          <div class="flex flex-wrap items-center gap-2 border-t border-rule pt-3">
+          <div class="flex flex-wrap items-center gap-2 border-t border-border pt-3">
             <label class="flex min-h-11 items-center gap-2">
-              <input type="checkbox" checked class="size-5 rounded border-edge text-brand-600" />
-              <span class="text-sm font-semibold text-ink-900">Work authorization (PH)</span>
+              <input
+                type="checkbox"
+                checked
+                class="size-5 rounded border-border-strong text-primary-600"
+              />
+              <span class="text-sm font-semibold text-text">Work authorization (PH)</span>
             </label>
             <FnChip tone="accent">Only you can answer this</FnChip>
           </div>
@@ -430,7 +504,7 @@ const opts = [
             aria-label="Work authorization"
           />
 
-          <div class="flex flex-wrap gap-2 border-t border-rule pt-3">
+          <div class="flex flex-wrap gap-2 border-t border-border pt-3">
             <FnChip>From your resume</FnChip>
             <FnChip>You said</FnChip>
             <FnChip>Suggested</FnChip>
@@ -438,18 +512,22 @@ const opts = [
           </div>
         </div>
 
-        <div class="flex flex-col gap-2 rounded-xl border border-rule bg-paper-1 p-4">
+        <div class="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4">
           <div class="flex flex-wrap items-center gap-2">
             <label class="flex min-h-11 items-center gap-2">
-              <input type="checkbox" checked class="size-5 rounded border-edge text-brand-600" />
-              <span class="text-sm font-semibold text-ink-900">
+              <input
+                type="checkbox"
+                checked
+                class="size-5 rounded border-border-strong text-primary-600"
+              />
+              <span class="text-sm font-semibold text-text">
                 Frontend engineer, Manila or remote
               </span>
             </label>
             <FnChip tone="accent">Edited</FnChip>
             <FnButton tone="ghost" size="sm" class="ml-auto">Edit</FnButton>
           </div>
-          <p class="text-sm text-ink-600">
+          <p class="text-sm text-text-secondary">
             Frontend engineer, UI engineer · React, TypeScript · Manila · remote
           </p>
         </div>

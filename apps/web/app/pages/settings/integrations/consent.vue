@@ -119,20 +119,20 @@ async function approve() {
       <FnSkeleton class="h-12 w-28 rounded-md" />
     </FnSkeletonGroup>
     <template v-else-if="pending.data.value">
-      <p class="text-sm text-ink-600">
+      <p class="text-sm text-text-secondary">
         {{ t("integrations.consentClient", { name: pending.data.value.client_name }) }}
       </p>
-      <p class="font-mono text-xs text-ink-600 break-all">
+      <p class="font-mono text-xs text-text-secondary break-all">
         {{ pending.data.value.redirect_uri }}
       </p>
-      <label class="text-sm text-ink-900">{{ t("integrations.profile") }}</label>
+      <label class="text-sm text-text">{{ t("integrations.profile") }}</label>
       <FnSelect
         v-model="profileId"
         :options="profileOptions"
         :aria-label="t('integrations.profile')"
       />
       <fieldset class="flex flex-col gap-2">
-        <legend class="text-sm text-ink-900">{{ t("integrations.scopes") }}</legend>
+        <legend class="text-sm text-text">{{ t("integrations.scopes") }}</legend>
         <label
           v-for="scope in pending.data.value.scopes"
           :key="scope"

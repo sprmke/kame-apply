@@ -80,7 +80,7 @@ def collect_fact_notes(profile: dict[str, Any], *, limit: int = 6) -> list[dict[
 
 def default_ai_stance() -> str:
     return (
-        "Yes. I used Kame Apply to organize my profile facts and draft wording, "
+        "Yes. I used kame apply to organize my profile facts and draft wording, "
         "then I edited the answers myself so every claim matches my experience."
     )
 

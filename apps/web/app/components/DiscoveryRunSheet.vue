@@ -84,10 +84,10 @@ const liveRows = computed(() => liveJobs.data.value ?? []);
     :description="description"
     :close-label="t('common.close')"
   >
-    <div class="flex flex-col gap-4 text-sm text-ink-600">
+    <div class="flex flex-col gap-4 text-sm text-text-secondary">
       <template v-if="phase === 'searching'">
-        <p class="inline-flex items-center gap-2 font-semibold text-ink-900">
-          <span class="size-2 animate-pulse rounded-full bg-ink-600" aria-hidden="true" />
+        <p class="inline-flex items-center gap-2 font-semibold text-text">
+          <span class="size-2 animate-pulse rounded-full bg-text-secondary" aria-hidden="true" />
           {{ t("tracks.searchingBoards") }} · {{ seconds }}s
         </p>
         <p v-if="progress">
@@ -100,18 +100,16 @@ const liveRows = computed(() => liveJobs.data.value ?? []);
             })
           }}
         </p>
-        <p class="text-ink-400">{{ t("tracks.sheetSearchingHint") }}</p>
+        <p class="text-text-muted">{{ t("tracks.sheetSearchingHint") }}</p>
 
-        <div v-if="liveRows.length" class="rounded-xl border border-rule bg-paper-0">
-          <p
-            class="border-b border-rule px-3 py-2 text-xs font-semibold tracking-wide text-ink-400 uppercase"
-          >
+        <div v-if="liveRows.length" class="rounded-xl border border-border bg-canvas">
+          <p class="border-b border-border px-3 py-2 text-xs font-semibold text-text-muted">
             {{ t("tracks.sheetLiveFound") }}
           </p>
-          <ul class="divide-y divide-rule">
+          <ul class="divide-y divide-border">
             <li v-for="job in liveRows" :key="job.id" class="px-3 py-2">
-              <p class="font-semibold text-ink-900">{{ job.title }}</p>
-              <p class="text-xs text-ink-600">
+              <p class="font-semibold text-text">{{ job.title }}</p>
+              <p class="text-xs text-text-secondary">
                 {{ job.company_name }}
                 <span v-if="job.found_at"> · {{ t("jobs.foundJustNow") }} </span>
               </p>
@@ -121,7 +119,7 @@ const liveRows = computed(() => liveJobs.data.value ?? []);
       </template>
 
       <template v-else-if="phase === 'done' && newCount > 0">
-        <p class="text-base font-semibold text-ink-900">
+        <p class="text-base font-semibold text-text">
           {{ t("tracks.sheetDoneNewSummary", newCount) }}
         </p>
         <p v-if="progress">
@@ -135,20 +133,20 @@ const liveRows = computed(() => liveJobs.data.value ?? []);
           }}
         </p>
         <p v-if="qualitySummary">{{ qualitySummary }}</p>
-        <p v-if="progress?.source_concentration_warning" class="text-brand-700">
+        <p v-if="progress?.source_concentration_warning" class="text-primary-700">
           {{ t("tracks.sourceConcentration") }}
         </p>
-        <ul v-if="liveRows.length" class="divide-y divide-rule rounded-xl border border-rule">
+        <ul v-if="liveRows.length" class="divide-y divide-border rounded-xl border border-border">
           <li v-for="job in liveRows.slice(0, 5)" :key="job.id" class="px-3 py-2">
-            <p class="font-semibold text-ink-900">{{ job.title }}</p>
-            <p class="text-xs text-ink-600">{{ job.company_name }}</p>
+            <p class="font-semibold text-text">{{ job.title }}</p>
+            <p class="text-xs text-text-secondary">{{ job.company_name }}</p>
           </li>
         </ul>
       </template>
 
       <template v-else-if="phase === 'done'">
         <p v-if="qualitySummary">{{ qualitySummary }}</p>
-        <p v-if="progress?.source_concentration_warning" class="text-brand-700">
+        <p v-if="progress?.source_concentration_warning" class="text-primary-700">
           {{ t("tracks.sourceConcentration") }}
         </p>
         <p v-if="searchUnconfigured">{{ t("tracks.sheetDoneNeedsSourcesHint") }}</p>
@@ -157,7 +155,7 @@ const liveRows = computed(() => liveJobs.data.value ?? []);
         <NuxtLink
           v-if="searchUnconfigured"
           to="/settings/sources"
-          class="font-semibold text-brand-700 underline underline-offset-2"
+          class="font-semibold text-primary-700 underline underline-offset-2"
           @click="open = false"
         >
           {{ t("tracks.openSources") }}
@@ -165,7 +163,7 @@ const liveRows = computed(() => liveJobs.data.value ?? []);
         <NuxtLink
           v-else
           :to="`/tracks/${trackId}/look-for`"
-          class="font-semibold text-brand-700 underline underline-offset-2"
+          class="font-semibold text-primary-700 underline underline-offset-2"
           @click="open = false"
         >
           {{ t("tracks.tabCriteria") }}
@@ -173,7 +171,7 @@ const liveRows = computed(() => liveJobs.data.value ?? []);
       </template>
 
       <template v-else-if="phase === 'error'">
-        <p class="text-oxblood-700">{{ errorMessage || t("tracks.sheetErrorBody") }}</p>
+        <p class="text-danger-700">{{ errorMessage || t("tracks.sheetErrorBody") }}</p>
       </template>
     </div>
 

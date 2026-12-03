@@ -6,7 +6,18 @@ import {
   startTailorApiV1TrackJobsTrackJobIdTailorPost,
   type TailorRunRead,
 } from "@kame/api-client";
-import { FnButton, FnChip, FnSkeleton, FnSkeletonGroup, FnStepper, useToast } from "@kame/ui";
+import {
+  FnButton,
+  FnChip,
+  FnGradeRing,
+  FnPencilText,
+  FnSectionCard,
+  FnSegmented,
+  FnSkeleton,
+  FnSkeletonGroup,
+  FnStepper,
+  useToast,
+} from "@kame/ui";
 import { useMutation } from "@tanstack/vue-query";
 import { useWorkspaceStore } from "~/stores/workspace";
 
@@ -20,6 +31,10 @@ const { waiting: inboxWaiting } = useAgentInboxStatus();
 
 const trackJobId = computed(() => String(route.params.trackJobId || ""));
 const tab = ref<"preview" | "letter">("preview");
+const previewTabs = computed(() => [
+  { value: "preview", label: t("tailor.resume") },
+  { value: "letter", label: t("tailor.letter") },
+]);
 const step = ref("match");
 const run = ref<TailorRunRead | null>(null);
 
@@ -184,16 +199,43 @@ const previewText = computed(() => {
 const letter = computed(
   () => run.value?.cover_letter as { content?: string; word_count?: number } | null,
 );
+
+const mobilePane = ref<"work" | "doc">("work");
+
+const readyAccept = computed(() =>
+  Boolean(run.value?.status === "ready" && !acceptMut.isPending.value),
+);
+
+const mobilePaneItems = computed(() => [
+  {
+    value: "work",
+    label:
+      step.value === "edits"
+        ? t("tailor.changes")
+        : step.value === "check"
+          ? t("tailor.stepCheck")
+          : t("tailor.ledger"),
+  },
+  { value: "doc", label: t("tailor.resume") },
+]);
+
+watch(step, (value) => {
+  mobilePane.value = value === "check" ? "doc" : "work";
+});
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-4xl flex-col gap-5">
+  <div
+    class="mx-auto flex w-full flex-col gap-5"
+    :class="readyAccept && (step === 'check' || step === 'edits') ? 'pb-28 md:pb-5' : 'pb-5'"
+  >
     <PageHeader :title="t('jobs.tailorResume')" :lede="t('tailor.lede')">
       <template #actions>
         <FnButton size="sm" tone="ghost" @click="router.push('/jobs')">{{
           t("start.back")
         }}</FnButton>
         <FnButton
+          class="hidden md:inline-flex"
           size="sm"
           tone="primary"
           :disabled="!run || acceptMut.isPending.value || run.status !== 'ready'"
@@ -214,8 +256,14 @@ const letter = computed(
       :label="t('jobs.tailorResume')"
       clickable
     />
-    <div class="flex flex-wrap items-center gap-2 text-sm text-ink-600">
-      <span class="tabular-nums">{{ beforeGrade }} → {{ afterGrade }}</span>
+    <div class="flex flex-wrap items-center gap-3">
+      <FnGradeRing
+        v-if="afterGrade !== '-'"
+        :grade="afterGrade"
+        :from="beforeGrade !== '-' ? beforeGrade : undefined"
+        :simulation-label="t('jobs.matchScore')"
+        size="sm"
+      />
       <FnChip v-if="run && (run.status === 'queued' || run.status === 'running')">{{
         run.status
       }}</FnChip>
@@ -225,13 +273,13 @@ const letter = computed(
 
     <FnSkeletonGroup v-if="startMut.isPending.value" :label="t('common.loading')">
       <section
-        class="min-w-0 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] sm:p-5"
+        class="min-w-0 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
       >
         <div class="mb-3 flex flex-col gap-2">
           <FnSkeleton class="h-6 w-40" />
           <FnSkeleton class="h-4 w-3/5" />
         </div>
-        <ul class="divide-y divide-rule">
+        <ul class="divide-y divide-border">
           <li v-for="n in 4" :key="n" class="flex gap-2 px-1 py-3">
             <FnSkeleton class="mt-0.5 size-4 shrink-0 rounded" />
             <div class="flex min-w-0 flex-1 flex-col gap-2">
@@ -248,26 +296,21 @@ const letter = computed(
     </FnSkeletonGroup>
 
     <template v-else-if="run">
-      <section
+      <FnSectionCard
         v-if="step === 'match'"
-        class="min-w-0 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] sm:p-5"
+        :title="t('tailor.ledger')"
+        :intro="t('tailor.ledgerHint')"
       >
-        <div class="mb-3 flex flex-col gap-1">
-          <h2 class="text-lg font-bold tracking-[-0.02em] text-ink-900">
-            {{ t("tailor.ledger") }}
-          </h2>
-          <p class="text-sm leading-6 text-ink-600">{{ t("tailor.ledgerHint") }}</p>
-        </div>
         <div
           v-if="knockouts.length"
-          class="mb-3 rounded-lg border border-oxblood-600 bg-paper-0 p-3 text-sm"
+          class="mb-3 rounded-lg border border-danger-700 bg-canvas p-3 text-sm"
         >
-          <p class="font-medium text-ink-900">{{ t("tailor.knockouts") }}</p>
-          <ul class="mt-1 space-y-1 text-ink-600">
+          <p class="font-medium text-text">{{ t("tailor.knockouts") }}</p>
+          <ul class="mt-1 space-y-1 text-text-secondary">
             <li v-for="(k, i) in knockouts" :key="i">{{ k.reason }} · {{ k.quote }}</li>
           </ul>
         </div>
-        <ul class="divide-y divide-rule text-sm">
+        <ul class="divide-y divide-border text-sm">
           <li v-for="(row, i) in ledgerRows" :key="i" class="px-1 py-3">
             <div class="flex gap-2">
               <span class="mt-0.5 w-4 shrink-0 text-center text-xs font-bold">{{
@@ -276,9 +319,9 @@ const letter = computed(
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <FnChip>{{ row.kind }}</FnChip>
-                  <span class="text-ink-900">{{ row.text }}</span>
+                  <span class="text-text">{{ row.text }}</span>
                 </div>
-                <p class="mt-1 text-xs leading-5 text-ink-400">
+                <p class="mt-1 text-xs leading-5 text-text-muted">
                   {{ row.before || "-" }} → {{ row.verdict }}
                   <span v-if="row.evidence_quote"> · {{ row.evidence_quote }}</span>
                 </p>
@@ -287,104 +330,114 @@ const letter = computed(
           </li>
         </ul>
         <ul v-if="gaps.length" class="mt-3 space-y-2 text-sm">
-          <li v-for="(g, i) in gaps" :key="i" class="rounded-lg border border-rule bg-paper-0 p-3">
+          <li v-for="(g, i) in gaps" :key="i" class="rounded-lg border border-border bg-canvas p-3">
             <p class="font-medium">{{ g.text }}</p>
-            <p class="text-ink-600">{{ g.message }}</p>
+            <p class="text-text-secondary">{{ g.message }}</p>
           </li>
         </ul>
         <FnButton class="mt-4" size="sm" tone="primary" @click="step = 'edits'">
           {{ t("start.next") }}
         </FnButton>
-      </section>
+      </FnSectionCard>
 
-      <section
+      <FnSectionCard
         v-else-if="step === 'edits'"
-        class="min-w-0 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] sm:p-5"
+        :title="t('tailor.changes')"
+        :intro="t('tailor.changesHint')"
       >
-        <div class="mb-3 flex flex-col gap-1">
-          <h2 class="text-lg font-bold tracking-[-0.02em] text-ink-900">
-            {{ t("tailor.changes") }}
-          </h2>
-          <p class="text-sm leading-6 text-ink-600">{{ t("tailor.changesHint") }}</p>
+        <div class="mb-4 lg:hidden">
+          <FnSegmented v-model="mobilePane" :items="mobilePaneItems" :label="t('tailor.changes')" />
         </div>
-        <p v-if="!changes.length" class="text-sm text-ink-600">{{ t("tailor.noChanges") }}</p>
-        <ul v-else class="divide-y divide-rule text-sm">
-          <li v-for="(ch, i) in changes" :key="ch.change_id || i" class="py-3">
-            <p class="text-ink-600">{{ ch.reason }}</p>
-            <p v-if="ch.before" class="mt-1 text-ink-400 line-through">{{ ch.before }}</p>
-            <p v-if="ch.after" class="text-ink-900">{{ ch.after }}</p>
-            <div v-if="ch.change_id" class="mt-2 flex gap-1">
-              <FnButton
-                size="sm"
-                :tone="ch.status === 'accepted' ? 'quiet' : 'ghost'"
-                :disabled="ch.status === 'accepted' || changeMut.isPending.value"
-                @click="decideChange(ch.change_id, 'accepted')"
-              >
-                {{ t("tailor.keep") }}
-              </FnButton>
-              <FnButton
-                size="sm"
-                :tone="ch.status === 'rejected' ? 'quiet' : 'ghost'"
-                :disabled="ch.status === 'rejected' || changeMut.isPending.value"
-                @click="decideChange(ch.change_id, 'rejected')"
-              >
-                {{ t("tailor.remove") }}
-              </FnButton>
+        <div class="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
+          <div class="flex flex-col gap-3" :class="mobilePane !== 'work' ? 'max-lg:hidden' : ''">
+            <p v-if="!changes.length" class="text-sm text-text-secondary">
+              {{ t("tailor.noChanges") }}
+            </p>
+            <ul v-else class="divide-y divide-border text-sm">
+              <li v-for="(ch, i) in changes" :key="ch.change_id || i" class="py-3">
+                <p class="text-text-secondary">{{ ch.reason }}</p>
+                <p v-if="ch.before" class="mt-1 text-text-muted line-through">{{ ch.before }}</p>
+                <FnPencilText
+                  v-if="ch.after"
+                  :state="ch.status === 'accepted' ? 'ink' : 'draft'"
+                  class="text-text"
+                >
+                  {{ ch.after }}
+                </FnPencilText>
+                <div v-if="ch.change_id" class="mt-2 flex gap-1">
+                  <FnButton
+                    size="sm"
+                    :tone="ch.status === 'accepted' ? 'quiet' : 'ghost'"
+                    :disabled="ch.status === 'accepted' || changeMut.isPending.value"
+                    @click="decideChange(ch.change_id, 'accepted')"
+                  >
+                    {{ t("tailor.keep") }}
+                  </FnButton>
+                  <FnButton
+                    size="sm"
+                    :tone="ch.status === 'rejected' ? 'quiet' : 'ghost'"
+                    :disabled="ch.status === 'rejected' || changeMut.isPending.value"
+                    @click="decideChange(ch.change_id, 'rejected')"
+                  >
+                    {{ t("tailor.remove") }}
+                  </FnButton>
+                </div>
+              </li>
+            </ul>
+            <div class="flex flex-wrap gap-2">
+              <FnButton size="sm" tone="ghost" @click="step = 'match'">{{
+                t("start.back")
+              }}</FnButton>
+              <FnButton size="sm" tone="primary" @click="step = 'check'">{{
+                t("start.next")
+              }}</FnButton>
             </div>
-          </li>
-        </ul>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <FnButton size="sm" tone="ghost" @click="step = 'match'">{{ t("start.back") }}</FnButton>
-          <FnButton size="sm" tone="primary" @click="step = 'check'">{{
-            t("start.next")
-          }}</FnButton>
+          </div>
+          <div
+            class="min-w-0 rounded-xl border border-border bg-canvas p-4 shadow-[var(--shadow-control)]"
+            :class="mobilePane !== 'doc' ? 'max-lg:hidden' : ''"
+          >
+            <p class="mb-2 text-xs font-semibold text-text-muted">{{ t("tailor.resume") }}</p>
+            <pre
+              class="max-h-[60vh] overflow-x-auto whitespace-pre-wrap text-body-lg text-text lg:max-h-[70vh]"
+              >{{ previewText }}</pre>
+          </div>
         </div>
-      </section>
+      </FnSectionCard>
 
-      <section
-        v-else
-        class="min-w-0 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] sm:p-5"
-      >
-        <p class="mb-3 text-sm leading-6 text-ink-600">{{ t("tailor.previewHint") }}</p>
-        <div class="mb-3 flex gap-1 rounded-lg bg-paper-2 p-1">
-          <button
-            type="button"
-            class="min-h-11 rounded-md px-4 text-sm font-semibold"
-            :class="
-              tab !== 'letter'
-                ? 'bg-paper-1 text-brand-700 shadow-[var(--shadow-card)]'
-                : 'text-ink-600'
-            "
-            @click="tab = 'preview'"
-          >
-            {{ t("tailor.resume") }}
-          </button>
-          <button
-            type="button"
-            class="min-h-11 rounded-md px-4 text-sm font-semibold"
-            :class="
-              tab === 'letter'
-                ? 'bg-paper-1 text-brand-700 shadow-[var(--shadow-card)]'
-                : 'text-ink-600'
-            "
-            @click="tab = 'letter'"
-          >
-            {{ t("tailor.letter") }}
-          </button>
+      <FnSectionCard v-else :title="t('tailor.preview')" :intro="t('tailor.previewHint')">
+        <div class="mb-4 lg:hidden">
+          <FnSegmented v-model="mobilePane" :items="mobilePaneItems" :label="t('tailor.preview')" />
         </div>
-        <pre
-          v-if="tab !== 'letter'"
-          class="overflow-x-auto whitespace-pre-wrap rounded-lg bg-paper-0 p-4 text-sm text-ink-900"
-          >{{ previewText }}</pre>
-        <div v-else class="rounded-lg bg-paper-0 p-4 text-sm text-ink-900">
-          <p v-if="!letter" class="text-ink-600">{{ t("tailor.noLetter") }}</p>
-          <template v-else>
-            <p class="mb-2 text-xs text-ink-400">{{ letter.word_count }} {{ t("tailor.words") }}</p>
-            <pre class="whitespace-pre-wrap font-sans">{{ letter.content }}</pre>
-          </template>
+        <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
+          <div class="min-w-0" :class="mobilePane !== 'doc' ? 'max-lg:hidden' : ''">
+            <FnSegmented v-model="tab" :items="previewTabs" :label="t('tailor.preview')" />
+            <pre
+              v-if="tab !== 'letter'"
+              class="mt-3 max-h-[60vh] overflow-x-auto whitespace-pre-wrap rounded-lg bg-canvas p-4 text-body-lg text-text lg:max-h-[70vh]"
+              >{{ previewText }}</pre>
+            <div v-else class="mt-3 rounded-lg bg-canvas p-4 text-body-lg text-text">
+              <p v-if="!letter" class="text-text-secondary">{{ t("tailor.noLetter") }}</p>
+              <template v-else>
+                <p class="mb-2 text-xs text-text-muted">
+                  {{ letter.word_count }} {{ t("tailor.words") }}
+                </p>
+                <pre class="whitespace-pre-wrap font-sans">{{ letter.content }}</pre>
+              </template>
+            </div>
+          </div>
+          <aside
+            class="flex flex-col gap-2 rounded-xl border border-border bg-surface-muted p-4 text-sm"
+            :class="mobilePane !== 'work' ? 'max-lg:hidden' : ''"
+          >
+            <p class="font-semibold text-text">{{ t("tailor.stepCheck") }}</p>
+            <p class="text-text-secondary">{{ t("tailor.previewHint") }}</p>
+            <FnButton size="sm" tone="ghost" class="mt-2 self-start" @click="step = 'edits'">
+              {{ t("start.back") }}
+            </FnButton>
+          </aside>
         </div>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <FnButton size="sm" tone="ghost" @click="step = 'edits'">{{ t("start.back") }}</FnButton>
+        <div class="mt-4 hidden flex-wrap gap-2 md:flex">
           <FnButton
             size="sm"
             tone="primary"
@@ -394,7 +447,21 @@ const letter = computed(
             {{ t("tailor.acceptAttach") }}
           </FnButton>
         </div>
-      </section>
+      </FnSectionCard>
     </template>
+
+    <div
+      v-if="run && readyAccept && (step === 'check' || step === 'edits')"
+      class="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-20 border-t border-border bg-surface p-3 shadow-[var(--shadow-float)] md:hidden"
+    >
+      <FnButton
+        class="w-full"
+        tone="primary"
+        :disabled="!run || acceptMut.isPending.value || run.status !== 'ready'"
+        @click="acceptMut.mutate()"
+      >
+        {{ t("tailor.acceptAttach") }}
+      </FnButton>
+    </div>
   </div>
 </template>

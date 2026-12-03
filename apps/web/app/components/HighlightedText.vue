@@ -47,13 +47,13 @@ function hint(term: MatchTerm): string {
   margin: 0 -0.02em;
   border-radius: 3px;
   padding: 0.05em 0.16em;
-  color: var(--ink-900);
+  color: var(--text);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
 
 .match-met {
-  background: color-mix(in oklab, var(--brand-500) 16%, transparent);
+  background: color-mix(in oklab, var(--primary-500) 16%, transparent);
 }
 
 .match-partial {
@@ -61,7 +61,7 @@ function hint(term: MatchTerm): string {
 }
 
 .match-gap {
-  background: color-mix(in oklab, var(--ink-400) 14%, transparent);
+  background: color-mix(in oklab, var(--text-muted) 14%, transparent);
 }
 </style>
 
@@ -70,7 +70,7 @@ function hint(term: MatchTerm): string {
    selectors that begin with :global(). The class names are component-specific. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .match-met {
-    background: color-mix(in oklab, var(--brand-500) 30%, transparent);
+    background: color-mix(in oklab, var(--primary-500) 30%, transparent);
   }
 
   :root:not([data-theme="light"]) .match-partial {
@@ -78,12 +78,12 @@ function hint(term: MatchTerm): string {
   }
 
   :root:not([data-theme="light"]) .match-gap {
-    background: color-mix(in oklab, var(--ink-400) 22%, transparent);
+    background: color-mix(in oklab, var(--text-muted) 22%, transparent);
   }
 }
 
 :root[data-theme="dark"] .match-met {
-  background: color-mix(in oklab, var(--brand-500) 30%, transparent);
+  background: color-mix(in oklab, var(--primary-500) 30%, transparent);
 }
 
 :root[data-theme="dark"] .match-partial {
@@ -91,6 +91,6 @@ function hint(term: MatchTerm): string {
 }
 
 :root[data-theme="dark"] .match-gap {
-  background: color-mix(in oklab, var(--ink-400) 22%, transparent);
+  background: color-mix(in oklab, var(--text-muted) 22%, transparent);
 }
 </style>

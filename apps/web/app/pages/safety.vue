@@ -6,7 +6,17 @@ import {
   type CheckThisRead,
   type FlaggedJobRead,
 } from "@kame/api-client";
-import { FnButton, FnRiskSeal, FnSkeleton, FnSkeletonGroup, FnTextarea, useToast } from "@kame/ui";
+import {
+  FnButton,
+  FnEmptyState,
+  FnRiskSeal,
+  FnSectionCard,
+  FnSegmented,
+  FnSkeleton,
+  FnSkeletonGroup,
+  FnTextarea,
+  useToast,
+} from "@kame/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { useWorkspaceStore } from "~/stores/workspace";
 
@@ -17,6 +27,10 @@ const ws = useWorkspaceStore();
 const qc = useQueryClient();
 
 const tab = ref<"flagged" | "check">("flagged");
+const tabItems = computed(() => [
+  { value: "flagged", label: t("safety.flagged") },
+  { value: "check", label: t("safety.checkTab") },
+]);
 const checkInput = ref("");
 const checkResult = ref<CheckThisRead | null>(null);
 const confirmJobId = ref<string | null>(null);
@@ -133,50 +147,20 @@ async function decide(jobId: string, decision: "continue" | "skip" | "reported" 
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
-    <header class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div class="min-w-0">
-        <h1 class="text-3xl font-bold tracking-[-0.03em] text-ink-900">{{ $t("nav.safety") }}</h1>
-        <p class="mt-1 max-w-2xl text-sm leading-6 text-ink-600">{{ $t("safety.lede") }}</p>
-      </div>
-      <div class="flex gap-1 rounded-lg bg-paper-2 p-1">
-        <button
-          type="button"
-          class="min-h-11 rounded-md px-4 text-sm font-semibold transition-colors"
-          :class="
-            tab === 'flagged'
-              ? 'bg-paper-1 text-brand-700 shadow-[var(--shadow-card)]'
-              : 'text-ink-600 hover:text-ink-900'
-          "
-          @click="tab = 'flagged'"
-        >
-          Flagged
-        </button>
-        <button
-          type="button"
-          class="min-h-11 rounded-md px-4 text-sm font-semibold transition-colors"
-          :class="
-            tab === 'check'
-              ? 'bg-paper-1 text-brand-700 shadow-[var(--shadow-card)]'
-              : 'text-ink-600 hover:text-ink-900'
-          "
-          @click="tab = 'check'"
-        >
-          Check this
-        </button>
-      </div>
-    </header>
+  <div class="app-page flex w-full flex-col gap-5">
+    <PageHeader :title="t('nav.safety')" :lede="t('safety.lede')" />
+    <FnSegmented v-model="tab" :items="tabItems" :label="t('nav.safety')" />
 
     <section v-if="tab === 'flagged'">
       <FnSkeletonGroup
         v-if="flagged.isPending.value"
         :label="t('common.loading')"
-        class="overflow-hidden rounded-xl border border-rule bg-paper-1 shadow-[var(--shadow-card)]"
+        class="overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]"
       >
         <div
           v-for="n in 3"
           :key="n"
-          class="flex flex-col gap-3 border-b border-rule p-5 last:border-b-0 sm:flex-row sm:items-start"
+          class="flex flex-col gap-3 border-b border-border p-5 last:border-b-0"
         >
           <div class="flex min-w-0 flex-1 flex-col gap-2">
             <div class="flex flex-wrap items-center gap-2">
@@ -195,37 +179,36 @@ async function decide(jobId: string, decision: "continue" | "skip" | "reported" 
           </div>
         </div>
       </FnSkeletonGroup>
-      <p
+      <FnEmptyState
         v-else-if="!(flagged.data.value || []).length"
-        class="rounded-xl border border-dashed border-rule bg-paper-1 p-6 text-sm text-ink-600"
-      >
-        No flagged jobs
-      </p>
+        :title="t('safety.emptyFlagged')"
+        :body="t('safety.emptyFlaggedBody')"
+      />
       <ul
         v-else
-        class="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-paper-1 shadow-[var(--shadow-card)]"
+        class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]"
       >
         <li
           v-for="row in flagged.data.value"
           :key="String(row.job_id)"
-          class="flex flex-col gap-3 p-5 sm:flex-row sm:items-start"
+          class="flex flex-col gap-3 p-5"
         >
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <FnRiskSeal :level="sealLevel(row.level)" :label="sealLabel(row.level)" />
-              <span class="line-clamp-2 font-medium text-ink-900">{{ row.title }}</span>
+              <span class="line-clamp-2 font-medium text-text">{{ row.title }}</span>
             </div>
-            <p class="mt-0.5 text-sm text-ink-400">{{ row.company_name }}</p>
-            <ul class="mt-2 space-y-1 text-sm text-ink-600">
+            <p class="mt-0.5 text-sm text-text-muted">{{ row.company_name }}</p>
+            <ul class="mt-2 space-y-1 text-sm text-text-secondary">
               <li v-for="(r, i) in visibleReasons(row.reasons).slice(0, 4)" :key="i">
                 {{ reasonText(r) }}
               </li>
             </ul>
-            <p v-if="row.override" class="mt-1 text-xs text-ink-400">
+            <p v-if="row.override" class="mt-1 text-xs text-text-muted">
               Decision: {{ row.override }}
             </p>
           </div>
-          <div class="flex flex-wrap gap-1">
+          <div class="flex flex-wrap items-center justify-end gap-2">
             <FnButton size="sm" tone="quiet" @click="decide(String(row.job_id), 'skip')"
               >Skip</FnButton
             >
@@ -238,17 +221,21 @@ async function decide(jobId: string, decision: "continue" | "skip" | "reported" 
             <FnButton
               v-if="row.level === 'red'"
               size="sm"
-              tone="quiet"
+              tone="primary"
               @click="confirmJobId = String(row.job_id)"
               >Continue</FnButton
             >
-            <FnButton v-else size="sm" tone="quiet" @click="decide(String(row.job_id), 'continue')"
+            <FnButton
+              v-else
+              size="sm"
+              tone="primary"
+              @click="decide(String(row.job_id), 'continue')"
               >Continue</FnButton
             >
           </div>
           <div
             v-if="confirmJobId === String(row.job_id)"
-            class="w-full rounded-xl border border-oxblood-600 bg-paper-2 p-4 text-sm text-ink-900"
+            class="w-full rounded-xl border border-danger-700 bg-surface-muted p-4 text-sm text-text"
           >
             <p>This job is marked high risk. Continue anyway?</p>
             <div class="mt-2 flex gap-2">
@@ -262,10 +249,7 @@ async function decide(jobId: string, decision: "continue" | "skip" | "reported" 
       </ul>
     </section>
 
-    <section
-      v-else
-      class="space-y-4 rounded-xl border border-rule bg-paper-1 p-6 shadow-[var(--shadow-card)]"
-    >
+    <FnSectionCard v-else :title="t('safety.checkThis')" :intro="t('safety.checkIntro')">
       <FnTextarea
         v-model="checkInput"
         :rows="6"
@@ -279,15 +263,15 @@ async function decide(jobId: string, decision: "continue" | "skip" | "reported" 
         @click="checkMut.mutate()"
         >Check</FnButton
       >
-      <div v-if="checkResult" class="space-y-3 rounded-xl border border-rule bg-paper-0 p-5">
+      <div v-if="checkResult" class="space-y-3 rounded-xl border border-border bg-canvas p-5">
         <FnRiskSeal :level="sealLevel(checkResult.level)" :label="sealLabel(checkResult.level)" />
-        <ul class="space-y-1 text-sm text-ink-900">
+        <ul class="space-y-1 text-sm text-text">
           <li v-for="(r, i) in visibleReasons(checkResult.reasons).slice(0, 6)" :key="i">
             {{ reasonText(r) }}
           </li>
         </ul>
-        <p class="text-sm text-ink-600">{{ checkResult.advice }}</p>
+        <p class="text-sm text-text-secondary">{{ checkResult.advice }}</p>
       </div>
-    </section>
+    </FnSectionCard>
   </div>
 </template>

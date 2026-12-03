@@ -43,7 +43,7 @@ function toolTerm(tool: string): MatchTerm | undefined {
 
 function toolClass(tool: string): string {
   const term = toolTerm(tool);
-  return term ? chipClass(term.verdict) : "border-rule bg-paper-2 text-ink-600";
+  return term ? chipClass(term.verdict) : "border-border bg-surface-muted text-text-secondary";
 }
 
 function toolIcon(tool: string): string {
@@ -57,9 +57,9 @@ function toolState(tool: string): string {
 }
 
 function chipClass(verdict: MatchVerdict): string {
-  if (verdict === "met") return "border-brand-200 bg-brand-50 text-brand-700";
-  if (verdict === "partial") return "border-dashed border-pencil bg-paper-0 text-pencil";
-  return "border-rule bg-paper-2 text-ink-600";
+  if (verdict === "met") return "border-primary-200 bg-primary-50 text-primary-700";
+  if (verdict === "partial") return "border-dashed border-pencil bg-canvas text-pencil";
+  return "border-border bg-surface-muted text-text-secondary";
 }
 
 function glyph(verdict: MatchVerdict): string {
@@ -103,8 +103,10 @@ function hint(term: MatchTerm): string {
           </span>
         </li>
       </ul>
-      <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-ink-600">
-        <span v-if="counts.met" class="inline-flex items-center gap-1 text-brand-700">
+      <p
+        class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-text-secondary"
+      >
+        <span v-if="counts.met" class="inline-flex items-center gap-1 text-primary-700">
           <NavIcon name="ph:check" :size="12" />{{ counts.met }} {{ t("jobs.inProfile") }}
         </span>
         <span v-if="counts.partial" class="inline-flex items-center gap-1 text-pencil">
@@ -116,22 +118,22 @@ function hint(term: MatchTerm): string {
       </p>
     </section>
 
-    <p v-if="!sections.length" class="text-sm text-ink-600">No description.</p>
+    <p v-if="!sections.length" class="text-sm text-text-secondary">No description.</p>
     <section
       v-for="(section, sectionIndex) in visibleSections"
       :key="`${section.title}-${sectionIndex}`"
       class="flex flex-col gap-2.5"
       :aria-label="section.title"
     >
-      <h3 class="text-lg font-bold tracking-[-0.02em] text-ink-900">{{ section.title }}</h3>
+      <h3 class="text-lg font-bold tracking-[-0.02em] text-text">{{ section.title }}</h3>
       <ul
         v-if="section.kind === 'list'"
-        class="flex list-disc flex-col gap-2 pl-5 marker:text-ink-400"
+        class="flex list-disc flex-col gap-2 pl-5 marker:text-text-muted"
       >
         <li
           v-for="(item, index) in section.bullets"
           :key="index"
-          class="pl-1 text-base leading-7 text-ink-900"
+          class="pl-1 text-base leading-7 text-text"
         >
           <HighlightedText :text="item" :grammar="grammar" :enabled="highlight" />
         </li>
@@ -152,13 +154,13 @@ function hint(term: MatchTerm): string {
         <p
           v-for="(paragraph, index) in section.paragraphs"
           :key="index"
-          class="text-base leading-7 text-ink-900"
+          class="text-base leading-7 text-text"
         >
           <HighlightedText :text="paragraph" :grammar="grammar" :enabled="highlight" />
         </p>
       </template>
     </section>
-    <div v-if="hasMore" class="border-t border-rule pt-4">
+    <div v-if="hasMore" class="border-t border-border pt-4">
       <FnButton size="sm" tone="quiet" :aria-expanded="expanded" @click="expanded = !expanded">
         {{ expanded ? "Show less" : `Read full description (${sections.length} sections)` }}
       </FnButton>

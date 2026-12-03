@@ -2,11 +2,13 @@
 import { homeApiV1HomeGet, listJobsApiV1JobsGet, type BoardJobRead } from "@kame/api-client";
 import {
   FnButton,
-  FnEmptyState,
-  FnFolderTab,
+  FnCard,
+  FnGradeRing,
+  FnIconTile,
   FnRiskSeal,
   FnSkeleton,
   FnSkeletonGroup,
+  FnStatCard,
 } from "@kame/ui";
 import { useQuery } from "@tanstack/vue-query";
 import { useActiveProfile } from "~/composables/useActiveProfile";
@@ -36,6 +38,9 @@ type HomeBrief = {
 
 const { t } = useI18n();
 const auth = useAuthStore();
+await auth.bootstrap();
+setPageLayout(auth.isAuthed ? "default" : "landing");
+
 const ws = useWorkspaceStore();
 const { profileId } = useActiveProfile();
 
@@ -48,7 +53,7 @@ const home = useQuery({
     });
     return data as HomeBrief;
   },
-  enabled: computed(() => Boolean(ws.currentId)),
+  enabled: computed(() => auth.isAuthed && Boolean(ws.currentId)),
   refetchInterval: 30_000,
 });
 
@@ -75,7 +80,7 @@ const topJobs = useQuery({
     });
     return (jobs ?? []) as BoardJobRead[];
   },
-  enabled: computed(() => Boolean(ws.currentId && firstTrack.value?.id)),
+  enabled: computed(() => auth.isAuthed && Boolean(ws.currentId && firstTrack.value?.id)),
 });
 const top = computed(() => topJobs.data.value ?? []);
 
@@ -136,8 +141,23 @@ function detailText(detail: string): string {
   return detail;
 }
 
-function hue(n: number | undefined): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
-  return Math.min(8, Math.max(1, n || 1)) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+function needsIcon(detail: string): string {
+  if (/^risk\s+red/i.test(detail)) return "ph:warning-circle";
+  if (/^risk\s+yellow/i.test(detail)) return "ph:shield-warning";
+  if (/^checkpoint:/i.test(detail)) return "ph:hand-pointing";
+  return "ph:clipboard-text";
+}
+
+function needsTileHue(detail: string): "sky" | "violet" | "blue" | "yellow" | "mint" {
+  if (/^risk\s+red/i.test(detail)) return "yellow";
+  if (/^risk\s+yellow/i.test(detail)) return "blue";
+  return "violet";
+}
+
+const TILE_HUES = ["violet", "sky", "blue", "mint", "yellow"] as const;
+
+function trackTileHue(n: number | undefined): (typeof TILE_HUES)[number] {
+  return TILE_HUES[(Math.max(1, n || 1) - 1) % TILE_HUES.length]!;
 }
 
 function sealLevel(level: string | null | undefined): "clear" | "caution" | "danger" {
@@ -221,22 +241,25 @@ function trackLine(track: NonNullable<HomeBrief["tracks"]>[number]): string {
   const shortlisted = track.pipeline?.shortlisted ?? 0;
   return t("today.trackLine", { found, shortlisted }, found);
 }
+
+function jobGrade(job: BoardJobRead): string {
+  return job.score != null ? String(Math.round(job.score)) : "-";
+}
 </script>
 
 <template>
-  <section class="mx-auto flex w-full max-w-[1040px] flex-col gap-6 md:gap-8">
+  <PublicLanding v-if="!auth.isAuthed" />
+  <section v-else class="app-page flex w-full flex-col gap-5">
     <VerifyEmailBanner />
 
-    <header class="flex flex-col gap-2">
-      <p class="text-xs font-semibold tracking-[0.12em] text-ink-400 uppercase">
-        {{ ws.current?.name }}
-      </p>
-      <h1
-        class="text-3xl leading-tight font-bold tracking-[-0.04em] text-ink-900 sm:text-4xl md:text-[length:var(--text-display)]"
-      >
+    <header
+      class="wash-hero relative overflow-hidden rounded-2xl border border-border bg-surface px-5 py-6 sm:px-7 sm:py-7"
+    >
+      <p class="text-caption font-semibold text-text-muted">{{ ws.current?.name }}</p>
+      <h1 class="mt-1.5 font-display text-h1 font-semibold text-text">
         {{ greeting }}
       </h1>
-      <p class="max-w-2xl text-base leading-7 text-ink-600 sm:text-lg">
+      <p class="mt-2 max-w-2xl text-body text-text-secondary">
         <template v-if="home.isPending.value">
           <span class="flex max-w-xl flex-col gap-2">
             <FnSkeleton class="h-5 w-full" />
@@ -254,219 +277,191 @@ function trackLine(track: NonNullable<HomeBrief["tracks"]>[number]): string {
       :label="t('common.loading')"
       class="flex flex-col gap-6 md:gap-8"
     >
-      <section class="rounded-2xl border border-brand-100 bg-brand-50 p-5 sm:p-7 md:p-9">
-        <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div class="flex w-full max-w-xl flex-col gap-2">
-            <FnSkeleton class="h-3 w-24" />
-            <FnSkeleton class="mt-1 h-8 w-4/5 sm:h-9 sm:w-3/5" />
-            <FnSkeleton class="h-4 w-full" />
-            <FnSkeleton class="h-4 w-3/4" />
-          </div>
-          <FnSkeleton class="h-12 w-full shrink-0 rounded-md md:w-44" />
-        </div>
-      </section>
-
-      <section class="flex flex-col gap-3">
-        <div class="flex items-center justify-between gap-2">
-          <FnSkeleton class="h-4 w-32" />
-          <FnSkeleton class="h-3.5 w-20" />
-        </div>
-        <ul class="grid gap-3 sm:grid-cols-2">
-          <li
-            v-for="n in 2"
-            :key="n"
-            class="flex min-h-28 flex-col gap-3 rounded-xl border border-rule bg-paper-0 p-4"
-          >
-            <FnSkeleton class="h-8 w-40 rounded-full" />
-            <FnSkeleton class="h-4 w-4/5" />
-            <FnSkeleton class="mt-auto h-4 w-24" />
-          </li>
-        </ul>
-      </section>
-
-      <div class="border-t border-rule pt-4">
-        <div class="flex min-h-11 items-center">
-          <FnSkeleton class="h-4 w-24" />
-        </div>
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <FnSkeleton v-for="n in 4" :key="n" class="h-24 rounded-xl" />
+      </div>
+      <FnSkeleton class="h-40 rounded-xl" />
+      <div class="grid gap-5 xl:grid-cols-2">
+        <FnSkeleton class="h-48 rounded-xl" />
+        <FnSkeleton class="h-48 rounded-xl" />
       </div>
     </FnSkeletonGroup>
 
     <template v-else-if="data">
       <section
-        class="rounded-2xl border border-brand-100 bg-brand-50 p-5 sm:p-7 md:p-9"
+        v-if="!data.empty"
+        class="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        :aria-label="t('today.numbers')"
+      >
+        <FnStatCard :label="t('today.newMatchesLabel')" :value="week.matched ?? 0" hue="violet">
+          <template #icon><NavIcon name="ph:target" :size="24" /></template>
+        </FnStatCard>
+        <FnStatCard :label="t('today.needsYouLabel')" :value="needs.count" hue="yellow">
+          <template #icon><NavIcon name="ph:hand-pointing" :size="24" /></template>
+        </FnStatCard>
+        <FnStatCard :label="t('today.appliedThisWeek')" :value="week.submitted ?? 0" hue="sky">
+          <template #icon><NavIcon name="ph:paper-plane-tilt" :size="24" /></template>
+        </FnStatCard>
+        <FnStatCard :label="t('today.interviewsLabel')" :value="week.interviews ?? 0" hue="mint">
+          <template #icon><NavIcon name="ph:calendar-check" :size="24" /></template>
+        </FnStatCard>
+      </section>
+
+      <FnCard
+        as="section"
+        padding="sm"
+        class="border-primary-200 bg-primary-50"
         aria-labelledby="next-step-title"
       >
-        <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div class="max-w-xl">
-            <p class="text-xs font-bold tracking-[0.12em] text-brand-700 uppercase">
-              {{ t("today.nextStep") }}
-            </p>
-            <h2
-              id="next-step-title"
-              class="mt-2 text-2xl font-bold tracking-[-0.03em] text-ink-900 sm:text-3xl"
-            >
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div class="min-w-0 max-w-xl">
+            <p class="text-caption font-semibold text-primary-700">{{ t("today.nextStep") }}</p>
+            <h2 id="next-step-title" class="mt-1.5 font-display text-h2 font-semibold text-text">
               {{ primary.title }}
             </h2>
-            <p class="mt-2 text-base leading-7 text-ink-600">{{ primary.body }}</p>
+            <p class="mt-1 text-sm leading-6 text-text-secondary">{{ primary.body }}</p>
           </div>
-          <FnButton tone="primary" class="shrink-0 max-md:w-full" @click="navigateTo(primary.to)">{{
-            primary.label
-          }}</FnButton>
+          <FnButton tone="primary" class="shrink-0 max-md:w-full" @click="navigateTo(primary.to)">
+            {{ primary.label }}
+          </FnButton>
         </div>
-      </section>
+      </FnCard>
 
-      <section v-if="needs.count" class="flex flex-col gap-2">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-semibold tracking-wide text-ink-600 uppercase">
-            {{ t("shell.needsYou") }}
-          </h2>
-          <NuxtLink to="/needs-you" class="text-sm font-semibold text-brand-700 underline">{{
-            t("today.viewAll")
-          }}</NuxtLink>
-        </div>
-        <ul class="divide-y divide-rule border-y border-rule">
-          <li v-for="(item, i) in needs.items.slice(0, 4)" :key="i">
-            <NuxtLink
-              :to="item.href"
-              class="flex min-h-11 items-start gap-3 py-3 text-sm hover:bg-paper-1"
-            >
-              <span class="mt-1 size-2 shrink-0 rounded-full bg-brand-700" aria-hidden="true" />
-              <span class="flex min-w-0 flex-col gap-0.5">
-                <span class="font-medium text-ink-900">{{ item.title }}</span>
-                <span class="text-ink-600">{{ detailText(item.detail) }}</span>
-              </span>
-              <NavIcon name="ph:caret-right" :size="16" class="mt-1 ml-auto text-ink-400" />
-            </NuxtLink>
-          </li>
-        </ul>
-      </section>
+      <div class="grid gap-5 xl:grid-cols-2">
+        <section
+          v-if="needs.count"
+          class="order-1 flex flex-col gap-3 xl:order-2"
+          aria-labelledby="needs-you-title"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="needs-you-title" class="font-display text-h3 font-semibold text-text">
+              {{ t("shell.needsYou") }}
+            </h2>
+            <FnButton as-child tone="secondary" size="sm">
+              <NuxtLink to="/needs-you">{{ t("today.viewAll") }}</NuxtLink>
+            </FnButton>
+          </div>
+          <ul class="flex flex-col gap-2">
+            <li v-for="(item, i) in needs.items.slice(0, 4)" :key="i">
+              <FnCard as="article" tone="interactive" padding="sm">
+                <NuxtLink :to="item.href" class="flex items-start gap-3">
+                  <FnIconTile :hue="needsTileHue(item.detail)" size="sm">
+                    <NavIcon :name="needsIcon(item.detail)" :size="20" />
+                  </FnIconTile>
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-sans text-body-strong text-text">{{ item.title }}</span>
+                    <span class="block text-sm text-text-secondary">{{
+                      detailText(item.detail)
+                    }}</span>
+                  </span>
+                  <NavIcon
+                    name="ph:caret-right"
+                    :size="16"
+                    class="mt-1 shrink-0 text-text-muted"
+                    aria-hidden="true"
+                  />
+                </NuxtLink>
+              </FnCard>
+            </li>
+          </ul>
+        </section>
 
-      <FnSkeletonGroup
-        v-if="firstTrack && topJobs.isPending.value"
-        :label="t('common.loading')"
-        class="flex flex-col gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] sm:p-5"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <FnSkeleton class="h-4 w-32" />
-          <FnSkeleton class="h-3.5 w-16" />
-        </div>
-        <ul class="divide-y divide-rule border-y border-rule">
-          <li v-for="n in 3" :key="n" class="flex items-start gap-3 py-4">
-            <FnSkeleton class="h-7 w-9 shrink-0 rounded-md" />
-            <span class="flex min-w-0 flex-1 flex-col gap-2">
-              <FnSkeleton class="h-4 w-3/5" />
-              <FnSkeleton class="h-3.5 w-2/5" />
-            </span>
-          </li>
-        </ul>
-      </FnSkeletonGroup>
+        <FnSkeletonGroup
+          v-if="firstTrack && topJobs.isPending.value"
+          :label="t('common.loading')"
+          class="order-2 flex flex-col gap-3 xl:order-1"
+        >
+          <FnSkeleton class="h-6 w-40" />
+          <FnSkeleton v-for="n in 3" :key="n" class="h-24 rounded-xl" />
+        </FnSkeletonGroup>
+
+        <section
+          v-else-if="top.length"
+          class="order-2 flex flex-col gap-3 xl:order-1"
+          aria-labelledby="top-matches-title"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="top-matches-title" class="font-display text-h3 font-semibold text-text">
+              {{ t("today.topMatches") }}
+            </h2>
+            <FnButton as-child tone="secondary" size="sm">
+              <NuxtLink :to="`/jobs?track=${firstTrack?.id}&status=new`">
+                {{ t("today.viewAll") }}
+              </NuxtLink>
+            </FnButton>
+          </div>
+          <ul class="flex flex-col gap-2">
+            <li v-for="job in top" :key="job.id">
+              <FnCard as="article" tone="interactive" padding="sm">
+                <NuxtLink
+                  :to="`/jobs?track=${firstTrack?.id}&job=${job.id}`"
+                  class="flex items-start gap-3"
+                >
+                  <FnGradeRing
+                    :grade="jobGrade(job)"
+                    size="sm"
+                    simulation-label=""
+                    class="shrink-0 [&>span:last-child]:sr-only"
+                  />
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-sans text-body-strong text-text">{{ job.title }}</span>
+                    <span class="block text-sm text-text-secondary">
+                      {{ job.company_name }}
+                      <template v-if="job.work_mode">
+                        · {{ workModeLabel(job.work_mode) }}</template
+                      >
+                    </span>
+                    <span v-if="topReason(job)" class="mt-1 block text-sm text-text-muted">
+                      {{ topReason(job) }}
+                    </span>
+                  </span>
+                  <FnRiskSeal
+                    v-if="job.risk_level === 'yellow' || job.risk_level === 'red'"
+                    :level="sealLevel(job.risk_level)"
+                    :label="sealLabel(job.risk_level)"
+                    class="shrink-0"
+                  />
+                </NuxtLink>
+              </FnCard>
+            </li>
+          </ul>
+        </section>
+      </div>
 
       <section
-        v-else-if="top.length"
-        class="flex flex-col gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] sm:p-5"
+        v-if="data.tracks?.length"
+        class="flex flex-col gap-3"
+        aria-labelledby="searches-title"
       >
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-semibold tracking-wide text-ink-600 uppercase">
-            {{ t("today.topMatches") }}
-          </h2>
-          <NuxtLink
-            :to="`/jobs?track=${firstTrack?.id}&status=new`"
-            class="text-sm font-semibold text-brand-700 underline"
-            >{{ t("today.viewAll") }}</NuxtLink
-          >
-        </div>
-        <ul class="divide-y divide-rule border-y border-rule">
-          <li v-for="job in top" :key="job.id">
-            <NuxtLink
-              :to="`/jobs?track=${firstTrack?.id}&job=${job.id}`"
-              class="flex items-start gap-3 py-4 hover:bg-paper-1"
-            >
-              <span
-                class="mt-0.5 grid min-w-9 place-items-center rounded-md bg-paper-2 px-1.5 py-0.5 text-sm font-bold tabular-nums text-brand-700"
-                >{{ job.score != null ? Math.round(job.score) : "-" }}</span
-              >
-              <span class="min-w-0 flex-1">
-                <span class="block font-medium text-ink-900">{{ job.title }}</span>
-                <span class="block text-sm text-ink-600">
-                  {{ job.company_name }}
-                  <template v-if="job.work_mode"> · {{ workModeLabel(job.work_mode) }}</template>
-                </span>
-                <span v-if="topReason(job)" class="mt-1 block text-sm text-ink-400">{{
-                  topReason(job)
-                }}</span>
-              </span>
-              <FnRiskSeal
-                v-if="job.risk_level === 'yellow' || job.risk_level === 'red'"
-                :level="sealLevel(job.risk_level)"
-                :label="sealLabel(job.risk_level)"
-              />
-            </NuxtLink>
-          </li>
-        </ul>
-      </section>
-
-      <section v-if="data.tracks?.length" class="flex flex-col gap-3">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-semibold tracking-wide text-ink-600 uppercase">
+          <h2 id="searches-title" class="font-display text-h3 font-semibold text-text">
             {{ t("today.yourSearches") }}
           </h2>
-          <NuxtLink to="/tracks" class="text-sm font-semibold text-brand-700 underline">{{
-            t("today.viewAllSearches")
-          }}</NuxtLink>
+          <FnButton as-child tone="secondary" size="sm">
+            <NuxtLink to="/tracks">{{ t("today.viewAllSearches") }}</NuxtLink>
+          </FnButton>
         </div>
         <ul class="grid gap-3 sm:grid-cols-2">
           <li v-for="track in data.tracks" :key="track.id">
-            <NuxtLink
-              :to="`/jobs?track=${track.id}`"
-              class="flex h-full flex-col gap-2 rounded-xl border border-rule bg-paper-0 p-4 transition-colors hover:border-brand-200 hover:bg-brand-50"
-            >
-              <FnFolderTab :hue="hue(track.color_hue)">{{ track.name }}</FnFolderTab>
-              <p class="text-sm text-ink-600">{{ trackLine(track) }}</p>
-              <span class="mt-auto text-sm font-semibold text-brand-700">{{
-                t("tracks.viewMatches")
-              }}</span>
-            </NuxtLink>
+            <FnCard as="article" tone="interactive" padding="sm" class="h-full">
+              <NuxtLink :to="`/jobs?track=${track.id}`" class="flex h-full flex-col gap-3">
+                <FnIconTile :hue="trackTileHue(track.color_hue)" size="sm">
+                  <NavIcon name="ph:binoculars" :size="20" />
+                </FnIconTile>
+                <div>
+                  <p class="font-display text-h4 font-semibold text-text">{{ track.name }}</p>
+                  <p class="mt-1 text-sm text-text-secondary">{{ trackLine(track) }}</p>
+                </div>
+                <span class="mt-auto text-sm font-bold text-primary-700">{{
+                  t("tracks.viewMatches")
+                }}</span>
+              </NuxtLink>
+            </FnCard>
           </li>
         </ul>
       </section>
 
-      <FnEmptyState
-        v-if="!top.length && !data.tracks?.length"
-        :title="t('today.startSearchTitle')"
-        :body="t('today.startSearchBody')"
-      >
-        <FnButton as-child tone="quiet">
-          <NuxtLink to="/start">{{ t("today.startSearch") }}</NuxtLink>
-        </FnButton>
-      </FnEmptyState>
-
       <OnboardingChecklist v-if="data.empty" />
-
-      <details class="border-t border-rule pt-4">
-        <summary class="min-h-11 cursor-pointer text-sm font-semibold text-ink-600">
-          {{ t("today.thisWeek") }}
-        </summary>
-        <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div class="rounded-lg bg-paper-2 px-3 py-2">
-            <dt class="text-xs text-ink-600">{{ t("today.applicationsSubmitted") }}</dt>
-            <dd class="text-lg font-bold tabular-nums">{{ week.submitted ?? 0 }}</dd>
-          </div>
-          <div class="rounded-lg bg-paper-2 px-3 py-2">
-            <dt class="text-xs text-ink-600">{{ t("today.responseRateLabel") }}</dt>
-            <dd class="text-lg font-bold tabular-nums">
-              {{ Math.round((week.response_rate ?? 0) * 100) }}%
-            </dd>
-          </div>
-          <div class="rounded-lg bg-paper-2 px-3 py-2">
-            <dt class="text-xs text-ink-600">{{ t("today.interviewsLabel") }}</dt>
-            <dd class="text-lg font-bold tabular-nums">{{ week.interviews ?? 0 }}</dd>
-          </div>
-          <div class="rounded-lg bg-paper-2 px-3 py-2">
-            <dt class="text-xs text-ink-600">{{ t("today.matchesLabel") }}</dt>
-            <dd class="text-lg font-bold tabular-nums">{{ week.matched ?? 0 }}</dd>
-          </div>
-        </dl>
-      </details>
     </template>
   </section>
 </template>

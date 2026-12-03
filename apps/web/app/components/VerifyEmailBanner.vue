@@ -26,10 +26,10 @@ async function resend() {
   <div
     v-if="auth.user && !auth.user.email_verified"
     role="status"
-    class="flex flex-col gap-3 rounded-xl border border-saffron-600 bg-paper-1 px-4 py-4 text-sm sm:flex-row sm:items-center"
+    class="flex flex-col gap-3 rounded-xl border border-warning-700 bg-surface px-4 py-4 text-sm sm:flex-row sm:items-center"
   >
     <span class="flex flex-1 items-start gap-3">
-      <span aria-hidden="true" class="mt-0.5 font-bold text-saffron-600">!</span>
+      <span aria-hidden="true" class="mt-0.5 font-bold text-warning-700">!</span>
       <span class="break-words">{{ t("verify.banner", { email: auth.user.email }) }}</span>
     </span>
     <FnButton class="self-start sm:self-auto" size="sm" :loading="busy" @click="resend">{{

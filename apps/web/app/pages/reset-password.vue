@@ -29,12 +29,15 @@ const submit = form.handleSubmit(async (v) => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <h1 class="font-serif text-2xl font-semibold">{{ t("auth.resetTitle") }}</h1>
-    <p v-if="!token" role="alert" class="text-sm">{{ t("errors.invalid_token") }}</p>
+  <div class="flex flex-col gap-5">
+    <h1 class="font-display text-h1 font-semibold text-text">{{ t("auth.resetTitle") }}</h1>
+    <p v-if="!token" role="alert" class="text-sm text-danger-700">
+      {{ t("errors.invalid_token") }}
+    </p>
     <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="submit">
-      <p v-if="formError" role="alert" class="flex gap-2 text-sm">
-        <span class="text-oxblood-600" aria-hidden="true">✕</span>{{ formError }}
+      <p v-if="formError" role="alert" class="flex items-start gap-2 text-sm text-danger-700">
+        <NavIcon name="ph:x-circle" :size="18" class="mt-0.5 shrink-0" aria-hidden="true" />
+        <span>{{ formError }}</span>
       </p>
       <FnField
         v-slot="{ id, describedby, invalid }"

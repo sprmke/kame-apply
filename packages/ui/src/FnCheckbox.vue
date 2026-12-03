@@ -9,12 +9,15 @@ withDefaults(
 </script>
 
 <template>
-  <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-ink-900">
+  <label
+    class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-text"
+    :class="hideLabel ? 'min-w-11 justify-center' : ''"
+  >
     <CheckboxRoot
       :id="id"
       v-model="model"
       :disabled="disabled"
-      class="grid size-5 shrink-0 place-items-center rounded-md border border-edge bg-paper-1 data-[state=checked]:border-brand-600 data-[state=checked]:bg-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:opacity-50"
+      class="grid size-5 shrink-0 place-items-center rounded-md border border-border-strong bg-surface shadow-[var(--shadow-control)] data-[state=checked]:border-primary-600 data-[state=checked]:bg-primary-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:opacity-50"
     >
       <CheckboxIndicator class="text-xs leading-none text-on-brand">✓</CheckboxIndicator>
     </CheckboxRoot>

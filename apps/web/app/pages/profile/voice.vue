@@ -11,6 +11,7 @@ import {
   FnButton,
   FnChip,
   FnChoiceCards,
+  FnSectionCard,
   FnSkeleton,
   FnSkeletonGroup,
   FnTextarea,
@@ -142,33 +143,23 @@ async function saveMeta() {
 </script>
 
 <template>
-  <div class="flex max-w-2xl flex-col gap-8">
+  <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-1">
-      <h2 class="text-xl font-bold text-ink-900">{{ t("career.tabs.voice") }}</h2>
-      <p class="max-w-2xl text-sm leading-6 text-ink-600">{{ t("career.voiceLede") }}</p>
+      <h2 class="font-display text-h2 font-semibold text-text">{{ t("career.tabs.voice") }}</h2>
+      <p class="max-w-2xl text-sm leading-6 text-text-secondary">{{ t("career.voiceLede") }}</p>
     </div>
     <FilledFromResume page="writing" :control="t('setup.control.writing')" />
 
-    <section
-      class="flex flex-col gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)]"
-    >
-      <div class="flex flex-col gap-1">
-        <h3 class="text-base font-bold text-ink-900">{{ t("career.voicePresetTitle") }}</h3>
-        <p class="text-sm leading-6 text-ink-600">{{ t("career.voicePresetIntro") }}</p>
-      </div>
+    <FnSectionCard :title="t('career.voicePresetTitle')" :intro="t('career.voicePresetIntro')">
       <FnChoiceCards
         :model-value="voiceData?.style?.preset || ''"
         :options="presetOptions"
         :label="t('career.voicePresetTitle')"
         @update:model-value="applyPreset"
       />
-    </section>
+    </FnSectionCard>
 
-    <section class="flex flex-col gap-3">
-      <div class="flex flex-col gap-1">
-        <h3 class="text-sm font-semibold text-ink-900">{{ t("career.samples") }}</h3>
-        <p class="text-sm leading-6 text-ink-600">{{ t("career.samplesHint") }}</p>
-      </div>
+    <FnSectionCard :title="t('career.samples')" :intro="t('career.samplesHint')">
       <FnSkeletonGroup
         v-if="voiceLoading"
         :label="t('common.loading')"
@@ -185,7 +176,7 @@ async function saveMeta() {
       </FnSkeletonGroup>
       <template v-else>
         <div v-for="(_, i) in sampleDraft" :key="i" class="flex flex-col gap-1.5">
-          <label :for="`voice-sample-${i}`" class="text-xs font-semibold text-ink-600">
+          <label :for="`voice-sample-${i}`" class="text-xs font-semibold text-text-secondary">
             {{ t("career.sampleN", { n: i + 1 }) }}
           </label>
           <FnTextarea
@@ -200,30 +191,26 @@ async function saveMeta() {
           <FnButton class="self-start" tone="primary" :loading="busy" @click="saveSamples">{{
             t("career.analyze")
           }}</FnButton>
-          <p class="text-sm leading-6 text-ink-600">{{ t("career.analyzeHint") }}</p>
+          <p class="text-sm leading-6 text-text-secondary">{{ t("career.analyzeHint") }}</p>
         </div>
       </template>
-    </section>
+    </FnSectionCard>
 
-    <section v-if="voiceData?.style?.summary" class="flex flex-col gap-2 border-t border-rule pt-6">
-      <div class="flex flex-col gap-1">
-        <h3 class="text-sm font-semibold text-ink-900">{{ t("career.voiceSummary") }}</h3>
-        <p class="text-sm leading-6 text-ink-600">{{ t("career.voiceSummaryHint") }}</p>
-      </div>
+    <FnSectionCard
+      v-if="voiceData?.style?.summary"
+      :title="t('career.voiceSummary')"
+      :intro="t('career.voiceSummaryHint')"
+    >
       <FnTextarea v-model="summaryDraft" :rows="2" :aria-label="t('career.voiceSummary')" />
-      <div class="flex flex-wrap gap-2 text-xs text-ink-600">
+      <div class="flex flex-wrap gap-2 text-xs text-text-secondary">
         <FnChip>{{ voiceData.style.vocabulary_level }}</FnChip>
         <FnChip
           >{{ voiceData.style.avg_sentence_length }} {{ t("career.wordsPerSentence") }}</FnChip
         >
       </div>
-    </section>
+    </FnSectionCard>
 
-    <section class="flex flex-col gap-2 border-t border-rule pt-6">
-      <div class="flex flex-col gap-1">
-        <h3 class="text-sm font-semibold text-ink-900">{{ t("career.banned") }}</h3>
-        <p class="text-sm leading-6 text-ink-600">{{ t("career.bannedHint") }}</p>
-      </div>
+    <FnSectionCard :title="t('career.banned')" :intro="t('career.bannedHint')">
       <FnTextarea
         v-model="bannedDraft"
         :rows="8"
@@ -233,6 +220,6 @@ async function saveMeta() {
       <FnButton class="self-start" tone="quiet" :loading="busy" @click="saveMeta">{{
         t("common.save")
       }}</FnButton>
-    </section>
+    </FnSectionCard>
   </div>
 </template>

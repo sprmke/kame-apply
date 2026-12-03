@@ -20,7 +20,7 @@ async function dismiss() {
 <template>
   <div
     v-if="show"
-    class="flex flex-wrap items-center gap-2 rounded-lg border border-brand-100 bg-brand-50 px-3 py-2 text-sm text-ink-600"
+    class="flex flex-wrap items-center gap-2 rounded-lg border border-primary-100 bg-primary-50 px-3 py-2 text-sm text-text-secondary"
   >
     <span class="min-w-0 flex-1">{{ t("setup.filledFrom", { control }) }}</span>
     <FnButton tone="ghost" @click="dismiss">{{ t("setup.gotIt") }}</FnButton>

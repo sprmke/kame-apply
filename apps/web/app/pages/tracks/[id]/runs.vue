@@ -83,9 +83,9 @@ function statusLabel(status: string): string {
 }
 
 function statusDot(status: string): string {
-  if (status === "succeeded") return "bg-fern-600";
-  if (status === "failed") return "bg-oxblood-600";
-  return "bg-saffron-600";
+  if (status === "succeeded") return "bg-success-700";
+  if (status === "failed") return "bg-danger-700";
+  return "bg-warning-700";
 }
 
 function triggerLabel(trigger: string): string {
@@ -128,8 +128,8 @@ function foundLabel(row: RunRow): string {
         rows.length ? t('tracks.runsSummary', { runs: rows.length, found: totalNew }) : undefined
       "
     >
-      <div v-if="live" class="flex items-center gap-1.5 text-sm text-ink-600">
-        <span class="size-2 animate-pulse rounded-full bg-saffron-600" aria-hidden="true" />
+      <div v-if="live" class="flex items-center gap-1.5 text-sm text-text-secondary">
+        <span class="size-2 animate-pulse rounded-full bg-warning-700" aria-hidden="true" />
         {{ t("tracks.runningNow") }}
       </div>
 
@@ -149,32 +149,35 @@ function foundLabel(row: RunRow): string {
       >
         <template #cell-status="{ row }">
           <div class="flex flex-col gap-0.5 py-2 text-left sm:py-0">
-            <span class="flex items-center gap-2 text-sm font-semibold text-ink-900">
+            <span class="flex items-center gap-2 text-sm font-semibold text-text">
               <span class="size-2 rounded-full" :class="statusDot(row.status)" aria-hidden="true" />
               {{ statusLabel(row.status) }}
             </span>
-            <span class="text-xs text-ink-600" :title="new Date(row.started_at).toLocaleString()">
+            <span
+              class="text-xs text-text-secondary"
+              :title="new Date(row.started_at).toLocaleString()"
+            >
               {{ triggerLabel(row.trigger) }} · {{ relative(row.started_at) }}
             </span>
             <span
               v-if="row.error"
-              class="max-w-80 truncate text-xs text-oxblood-600"
+              class="max-w-80 truncate text-xs text-danger-700"
               :title="row.error"
             >
               {{ row.error }}
             </span>
-            <span v-if="row.status === 'failed'" class="text-xs text-ink-600">
+            <span v-if="row.status === 'failed'" class="text-xs text-text-secondary">
               {{ t("tracks.failedHint") }}
             </span>
           </div>
         </template>
         <template #cell-found="{ row }">
-          <span class="text-sm" :class="row.linked ? 'text-ink-900' : 'text-ink-600'">{{
+          <span class="text-sm" :class="row.linked ? 'text-text' : 'text-text-secondary'">{{
             foundLabel(row)
           }}</span>
         </template>
         <template #cell-duration="{ row }">
-          <span class="text-sm text-ink-600">{{ durationLabel(row.duration_ms) }}</span>
+          <span class="text-sm text-text-secondary">{{ durationLabel(row.duration_ms) }}</span>
         </template>
       </FnTable>
 

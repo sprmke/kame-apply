@@ -8,7 +8,15 @@ import {
   parseDocumentApiV1ProfilesProfileIdDocumentsDocumentIdParsePost,
   type DocumentRead,
 } from "@kame/api-client";
-import { FnButton, FnChip, FnSkeleton, FnPencilText, FnSkeletonGroup, useToast } from "@kame/ui";
+import {
+  FnButton,
+  FnChip,
+  FnPencilText,
+  FnSectionCard,
+  FnSkeleton,
+  FnSkeletonGroup,
+  useToast,
+} from "@kame/ui";
 import { errorCode } from "~/lib/errors";
 
 const { t } = useI18n();
@@ -126,11 +134,11 @@ function isLow(path: string) {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-5xl flex-col gap-5">
+  <div class="mx-auto flex w-full flex-col gap-5">
     <PageHeader :title="t('career.reviewTitle')" />
-    <div v-if="loadError" class="rounded-md border border-saffron-600 bg-paper-1 p-3 text-sm">
+    <div v-if="loadError" class="rounded-md border border-warning-700 bg-surface p-3 text-sm">
       {{ loadError }}
-      <NuxtLink to="/profile/documents" class="ml-1 text-brand-700 underline">{{
+      <NuxtLink to="/profile/documents" class="ml-1 text-primary-700 underline">{{
         t("career.tabs.documents")
       }}</NuxtLink>
     </div>
@@ -168,26 +176,24 @@ function isLow(path: string) {
       <div
         v-if="parseError"
         role="alert"
-        class="flex flex-wrap items-center gap-2 border border-saffron-600 bg-paper-1 p-3 text-sm"
+        class="flex flex-wrap items-center gap-2 border border-warning-700 bg-surface p-3 text-sm"
       >
-        <span class="text-ink-900">{{ parseError.message }}</span>
+        <span class="text-text">{{ parseError.message }}</span>
         <NuxtLink
           v-if="parseError.code === 'ai_not_configured'"
           to="/settings/ai"
-          class="text-brand-700 underline"
+          class="text-primary-700 underline"
           >{{ t("settings.ai") }}</NuxtLink
         >
       </div>
       <div class="grid gap-6 lg:grid-cols-2">
-        <section class="flex flex-col gap-2">
-          <h2 class="text-sm font-medium text-ink-600 uppercase">{{ t("career.original") }}</h2>
+        <FnSectionCard :title="t('career.original')" tone="quiet">
           <pre
-            class="max-h-[70vh] overflow-auto rounded-sm border border-rule bg-paper-0 p-3 font-mono text-xs whitespace-pre-wrap text-ink-900"
+            class="max-h-[70vh] overflow-auto rounded-lg border border-border bg-canvas p-4 text-body-lg whitespace-pre-wrap text-text"
             >{{ doc.extracted_text }}</pre>
-        </section>
-        <section class="flex flex-col gap-3">
-          <h2 class="text-sm font-medium text-ink-600 uppercase">{{ t("career.parsed") }}</h2>
-          <p v-if="!parsed" class="text-sm text-ink-600">{{ t("career.parseFirst") }}</p>
+        </FnSectionCard>
+        <FnSectionCard :title="t('career.parsed')" tone="quiet">
+          <p v-if="!parsed" class="text-sm text-text-secondary">{{ t("career.parseFirst") }}</p>
           <template v-else>
             <div class="flex flex-col gap-1">
               <p class="font-serif text-xl font-semibold">
@@ -195,7 +201,7 @@ function isLow(path: string) {
                   parsed.display_name?.value
                 }}</FnPencilText>
               </p>
-              <p class="text-ink-600">
+              <p class="text-text-secondary">
                 <FnPencilText :state="isLow('headline') ? 'draft' : 'ink'">{{
                   parsed.headline?.value
                 }}</FnPencilText>
@@ -204,7 +210,7 @@ function isLow(path: string) {
             <div
               v-for="(exp, i) in parsed.experiences ?? []"
               :key="i"
-              class="border-t border-rule py-3"
+              class="border-t border-border py-3"
             >
               <div class="flex flex-wrap items-center gap-2">
                 <h3 class="font-medium">
@@ -225,7 +231,7 @@ function isLow(path: string) {
               </ul>
             </div>
           </template>
-        </section>
+        </FnSectionCard>
       </div>
     </template>
   </div>

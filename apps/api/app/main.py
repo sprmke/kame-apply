@@ -81,7 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await engine.dispose()
 
     app = FastAPI(
-        title="Kame Apply API",
+        title="kame apply API",
         version="0.0.0",
         lifespan=lifespan,
         docs_url=None if settings.is_prod else "/docs",

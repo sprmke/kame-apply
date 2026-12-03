@@ -1,187 +1,339 @@
-/* Signal design system tokens. One family (Manrope), a cool canvas, a single indigo brand,
-   crisp white surfaces, soft elevation, and clear semantic status colors.
+/* Saasto design system tokens (Home 02). Poppins + Nunito Sans, warm cream
+   canvas, coral brand with AA-safe button/link tones, multicolor pastel tiles.
+   Source credit: Saasto by Zubaear (CC BY 4.0).
    scripts/dev/check-token-contrast.mjs enforces the contrast pairs. */
 @theme {
-  --color-paper-0: var(--paper-0);
-  --color-paper-1: var(--paper-1);
-  --color-paper-2: var(--paper-2);
-  --color-rule: var(--rule);
-  --color-edge: var(--edge);
-  --color-ink-900: var(--ink-900);
-  --color-ink-600: var(--ink-600);
-  --color-ink-400: var(--ink-400);
+  /* Role colors */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
   --color-on-brand: var(--on-brand);
-  --color-brand-50: var(--brand-50);
-  --color-brand-100: var(--brand-100);
-  --color-brand-200: var(--brand-200);
-  --color-brand-500: var(--brand-500);
-  --color-brand-600: var(--brand-600);
-  --color-brand-700: var(--brand-700);
-  --color-brand-800: var(--brand-800);
+  --color-primary-50: var(--primary-50);
+  --color-primary-100: var(--primary-100);
+  --color-primary-200: var(--primary-200);
+  --color-primary-300: var(--primary-300);
+  --color-primary-400: var(--primary-400);
+  --color-primary-500: var(--primary-500);
+  --color-primary-600: var(--primary-600);
+  --color-primary-700: var(--primary-700);
+  --color-accent-400: var(--accent-400);
+  --color-bezel: var(--bezel);
+  --color-feature-teal: var(--feature-teal);
+  --color-feature-violet: var(--feature-violet);
+  --color-accent-700: var(--accent-700);
   --color-pencil: var(--pencil);
-  --color-fern-600: var(--fern-600);
-  --color-saffron-600: var(--saffron-600);
-  --color-oxblood-600: var(--oxblood-600);
-  --color-track-1: var(--track-1);
-  --color-track-2: var(--track-2);
-  --color-track-3: var(--track-3);
-  --color-track-4: var(--track-4);
-  --color-track-5: var(--track-5);
-  --color-track-6: var(--track-6);
-  --color-track-7: var(--track-7);
-  --color-track-8: var(--track-8);
+  --color-tile-sky: var(--tile-sky);
+  --color-tile-violet: var(--tile-violet);
+  --color-tile-blue: var(--tile-blue);
+  --color-tile-yellow: var(--tile-yellow);
+  --color-tile-mint: var(--tile-mint);
+  --color-info-500: var(--info-500);
+  --color-info-700: var(--info-700);
+  --color-success-500: var(--success-500);
+  --color-success-700: var(--success-700);
+  --color-warning-500: var(--warning-500);
+  --color-warning-700: var(--warning-700);
+  --color-danger-500: var(--danger-500);
+  --color-danger-700: var(--danger-700);
 
-  /* One family. Weights and sizes carry hierarchy, not a second typeface. */
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
 
-  /* 16px base. UI copy is readable; data uses tabular figures, not a tiny mono face. */
-  --text-xs: 0.75rem;
+  /* Type scale (fluid via clamp between 375 and 1440).
+     App screens stay dense: h1 tops out at 30px, display at 40px.
+     Marketing surfaces opt into --text-hero (56px) instead. */
+  --text-hero: clamp(2.5rem, 2rem + 2.2vw, 3.5rem);
+  --text-display: clamp(2rem, 1.75rem + 1vw, 2.5rem);
+  --text-h1: clamp(1.625rem, 1.5rem + 0.45vw, 1.875rem);
+  --text-h2: clamp(1.1875rem, 1.15rem + 0.2vw, 1.375rem);
+  --text-h3: clamp(1.0625rem, 1.03rem + 0.12vw, 1.125rem);
+  --text-h4: clamp(0.9375rem, 0.93rem + 0.06vw, 1rem);
+  --text-stat: clamp(1.5rem, 1.4rem + 0.4vw, 1.75rem);
+  --text-body-lg: clamp(1rem, 0.98rem + 0.12vw, 1.0625rem);
+  --text-caption: 0.8125rem;
+  --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-md: 1.125rem;
   --text-lg: 1.25rem;
   --text-xl: 1.5rem;
   --text-2xl: 1.875rem;
-  --text-display: 3rem;
 
   --spacing: 4px;
 
-  --radius-sm: 8px;
+  /* Radius from Saasto (button 15 at 63 tall → 12 at 44–48; cards 20; dialogs 24) */
+  --radius-sm: 10px;
   --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-lg: 15px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-tile: 31%;
 
-  --shadow-card: 0 1px 2px oklch(0.2 0.02 255 / 0.05), 0 12px 32px -20px oklch(0.2 0.02 255 / 0.25);
-  --shadow-float:
-    0 18px 48px -20px oklch(0.2 0.02 255 / 0.35), 0 2px 8px oklch(0.2 0.02 255 / 0.08);
-  --shadow-button: 0 1px 2px oklch(0.2 0.02 255 / 0.12), 0 6px 16px -12px oklch(0.2 0.02 255 / 0.4);
+  /* Measured Saasto shadows */
+  --shadow-tile: 14px 20px 48px rgba(58, 26, 16, 0.03);
+  --shadow-card: 0 24px 40px rgba(58, 26, 16, 0.05);
+  --shadow-float: 0 36px 60px rgba(58, 26, 16, 0.08);
+  --shadow-float-left: -10px 20px 60px rgba(58, 26, 16, 0.08);
+  --shadow-control: 0 1px 2px rgba(58, 26, 16, 0.06);
+  --shadow-button: 0 1px 2px rgba(58, 26, 16, 0.08);
+  --shadow-coral: 0 30px 60px -24px rgba(255, 90, 60, 0.28);
+  --shadow-teal: 0 30px 60px -24px rgba(14, 124, 116, 0.28);
+  --shadow-violet: 0 30px 60px -24px rgba(91, 69, 214, 0.26);
+  --shadow-warm: 0 24px 60px -28px rgba(58, 26, 16, 0.22);
+
+  --breakpoint-3xl: 1920px;
+
+  --container-content: 1280px;
+  --container-reading: 72ch;
+  --container-form: 640px;
+  --container-wide: 1600px;
 }
 
 :root {
-  --paper-0: oklch(0.975 0.006 255);
-  --paper-1: oklch(1 0 0);
-  --paper-2: oklch(0.95 0.008 255);
-  --rule: oklch(0.9 0.008 255);
-  --edge: oklch(0.62 0.015 255);
-  --ink-900: oklch(0.22 0.02 255);
-  --ink-600: oklch(0.45 0.02 255);
-  --ink-400: oklch(0.58 0.015 255);
-  --brand-50: oklch(0.96 0.02 275);
-  --brand-100: oklch(0.92 0.04 275);
-  --brand-200: oklch(0.86 0.07 275);
-  --brand-500: oklch(0.48 0.2 275);
-  --brand-600: oklch(0.43 0.2 275);
-  --brand-700: oklch(0.37 0.18 275);
-  --brand-800: oklch(0.32 0.16 275);
-  --on-brand: oklch(0.99 0 0);
-  --pencil: oklch(0.5 0.12 300);
-  --fern-600: oklch(0.5 0.13 155);
-  --saffron-600: oklch(0.55 0.13 75);
-  --oxblood-600: oklch(0.47 0.16 25);
-  --track-1: oklch(0.55 0.09 25);
-  --track-2: oklch(0.55 0.09 70);
-  --track-3: oklch(0.55 0.09 110);
-  --track-4: oklch(0.55 0.09 150);
-  --track-5: oklch(0.55 0.09 200);
-  --track-6: oklch(0.55 0.09 250);
-  --track-7: oklch(0.55 0.09 300);
-  --track-8: oklch(0.55 0.09 340);
+  /* Surfaces */
+  --canvas: #fff9f4;
+  --surface: #ffffff;
+  --surface-muted: #fdf0e8;
+  --border: #f0ded2;
+  --border-strong: #6b7280;
+
+  /* Navy ink (Figma headings), not black */
+  --text: #211d3f;
+  --text-secondary: #514c66;
+  --text-muted: #736e82;
+
+  /* Primary: the Figma Home 02 coral. Navy labels on fills keep AA. */
+  --primary-50: #fff2ed;
+  --primary-100: #ffe1d7;
+  --primary-200: #ffc4b3;
+  --primary-300: #ff9f85;
+  --primary-400: #ff7a5c;
+  --primary-500: #ff8a70;
+  --primary-600: #ffa48e;
+  --primary-700: #a93720;
+  --on-brand: #1a120f;
+
+  /* Deep feature card hues (landing only); white text passes on both. */
+  --feature-teal: #0e7c74;
+  --feature-violet: #5b45d6;
+
+  /* Accent: golden yellow. Highlights only, never status. */
+  --accent-400: #f2b33d;
+  --accent-700: #8a5a00;
+
+  /* Pencil: teal ink for AI drafts, always with a dashed underline and Draft badge. */
+  --pencil: #0e6b63;
+
+  /* Tile hues: multicolor, Home 02 cards. */
+  --tile-sky: #6dcbff;
+  --tile-violet: #7b61ff;
+  --tile-blue: #5a8dee;
+  --tile-yellow: #fdb44b;
+  --tile-mint: #5bc8c4;
+
+  /* State */
+  --info-500: #2f80ed;
+  --info-700: #1872eb;
+  --success-500: #27ae60;
+  --success-700: #1e7a46;
+  --warning-500: #e2b93b;
+  --warning-700: #8c6a0a;
+  --danger-500: #d64545;
+  --danger-700: #a21b1b;
+
+  /* Motion */
   --ease-steady: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-steady: 180ms;
+
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper-0: oklch(0.16 0.012 255);
-    --paper-1: oklch(0.2 0.014 255);
-    --paper-2: oklch(0.24 0.016 255);
-    --rule: oklch(0.32 0.012 255);
-    --edge: oklch(0.62 0.015 255);
-    --ink-900: oklch(0.96 0.006 255);
-    --ink-600: oklch(0.78 0.012 255);
-    --ink-400: oklch(0.66 0.01 255);
-    --brand-50: oklch(0.25 0.04 275);
-    --brand-100: oklch(0.3 0.06 275);
-    --brand-200: oklch(0.38 0.09 275);
-    --brand-500: oklch(0.72 0.16 275);
-    --brand-600: oklch(0.78 0.14 275);
-    --brand-700: oklch(0.84 0.12 275);
-    --brand-800: oklch(0.9 0.08 275);
-    --on-brand: oklch(0.16 0.012 255);
-    --pencil: oklch(0.75 0.1 300);
-    --fern-600: oklch(0.72 0.13 155);
-    --saffron-600: oklch(0.78 0.14 75);
-    --oxblood-600: oklch(0.72 0.15 25);
-    --track-1: oklch(0.72 0.09 25);
-    --track-2: oklch(0.72 0.09 70);
-    --track-3: oklch(0.72 0.09 110);
-    --track-4: oklch(0.72 0.09 150);
-    --track-5: oklch(0.72 0.09 200);
-    --track-6: oklch(0.72 0.09 250);
-    --track-7: oklch(0.72 0.09 300);
-    --track-8: oklch(0.72 0.09 340);
+    --canvas: #0f1115;
+    --surface: #171a20;
+    --surface-muted: #20242b;
+    --border: #2c313a;
+    --border-strong: #6b7280;
+    --text: #f5f6f8;
+    --text-secondary: #c6cbd4;
+    --text-muted: #9aa2ae;
+    --primary-50: #2a1512;
+    --primary-100: #3a1c17;
+    --primary-200: #55261d;
+    --primary-300: #7a3526;
+    --primary-400: #ff9c86;
+    --primary-500: #ff8a70;
+    --primary-600: #ffa48e;
+    --primary-700: #ffc4b6;
+    --on-brand: #1a120f;
+    --accent-400: #fdb84a;
+    --accent-700: #ffd28a;
+    --pencil: #6fd8c9;
+    --tile-sky: #6dcbff;
+    --tile-violet: #7b61ff;
+    --tile-blue: #5a8dee;
+    --tile-yellow: #fdb44b;
+    --tile-mint: #5bc8c4;
+    --info-500: #5ba0f5;
+    --info-700: #8bbcff;
+    --success-500: #3ecf7a;
+    --success-700: #6ee09a;
+    --warning-500: #e8c65a;
+    --warning-700: #f0d98a;
+    --danger-500: #f07878;
+    --danger-700: #ff9a9a;
+    --shadow-tile: none;
+    --shadow-card: none;
+    --shadow-float: none;
+    --shadow-float-left: none;
+    --shadow-control: none;
+    --shadow-button: none;
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --paper-0: oklch(0.16 0.012 255);
-  --paper-1: oklch(0.2 0.014 255);
-  --paper-2: oklch(0.24 0.016 255);
-  --rule: oklch(0.32 0.012 255);
-  --edge: oklch(0.62 0.015 255);
-  --ink-900: oklch(0.96 0.006 255);
-  --ink-600: oklch(0.78 0.012 255);
-  --ink-400: oklch(0.66 0.01 255);
-  --brand-50: oklch(0.25 0.04 275);
-  --brand-100: oklch(0.3 0.06 275);
-  --brand-200: oklch(0.38 0.09 275);
-  --brand-500: oklch(0.72 0.16 275);
-  --brand-600: oklch(0.78 0.14 275);
-  --brand-700: oklch(0.84 0.12 275);
-  --brand-800: oklch(0.9 0.08 275);
-  --on-brand: oklch(0.16 0.012 255);
-  --pencil: oklch(0.75 0.1 300);
-  --fern-600: oklch(0.72 0.13 155);
-  --saffron-600: oklch(0.78 0.14 75);
-  --oxblood-600: oklch(0.72 0.15 25);
-  --track-1: oklch(0.72 0.09 25);
-  --track-2: oklch(0.72 0.09 70);
-  --track-3: oklch(0.72 0.09 110);
-  --track-4: oklch(0.72 0.09 150);
-  --track-5: oklch(0.72 0.09 200);
-  --track-6: oklch(0.72 0.09 250);
-  --track-7: oklch(0.72 0.09 300);
-  --track-8: oklch(0.72 0.09 340);
+  --canvas: #0f1115;
+  --surface: #171a20;
+  --surface-muted: #20242b;
+  --border: #2c313a;
+  --border-strong: #6b7280;
+  --text: #f5f6f8;
+  --text-secondary: #c6cbd4;
+  --text-muted: #9aa2ae;
+  --primary-50: #2a1512;
+  --primary-100: #3a1c17;
+  --primary-200: #55261d;
+  --primary-300: #7a3526;
+  --primary-400: #ff9c86;
+  --primary-500: #ff8a70;
+  --primary-600: #ffa48e;
+  --primary-700: #ffc4b6;
+  --on-brand: #1a120f;
+  --accent-400: #fdb84a;
+  --accent-700: #ffd28a;
+  --pencil: #6fd8c9;
+  --tile-sky: #6dcbff;
+  --tile-violet: #7b61ff;
+  --tile-blue: #5a8dee;
+  --tile-yellow: #fdb44b;
+  --tile-mint: #5bc8c4;
+  --info-500: #5ba0f5;
+  --info-700: #8bbcff;
+  --success-500: #3ecf7a;
+  --success-700: #6ee09a;
+  --warning-500: #e8c65a;
+  --warning-700: #f0d98a;
+  --danger-500: #f07878;
+  --danger-700: #ff9a9a;
+  --shadow-tile: none;
+  --shadow-card: none;
+  --shadow-float: none;
+  --shadow-float-left: none;
+  --shadow-control: none;
+  --shadow-button: none;
   color-scheme: dark;
 }
 
 @media (prefers-contrast: more) {
   :root:not([data-theme="dark"]) {
-    --rule: oklch(0.55 0.015 255);
-    --edge: oklch(0.4 0.015 255);
-    --ink-900: oklch(0.12 0.01 255);
-    --ink-600: oklch(0.3 0.015 255);
-    --ink-400: oklch(0.42 0.012 255);
-    --brand-700: oklch(0.3 0.18 275);
+    --border: #a08b80;
+    --border-strong: #5c4a42;
+    --text: #120f22;
+    --text-secondary: #211d3f;
+    --text-muted: #3f3b52;
+    --primary-700: #a93018;
   }
 }
 
 @media (prefers-color-scheme: dark) and (prefers-contrast: more) {
   :root:not([data-theme="light"]) {
-    --rule: oklch(0.6 0.012 255);
-    --edge: oklch(0.75 0.012 255);
-    --ink-900: oklch(0.99 0.005 255);
-    --ink-600: oklch(0.9 0.01 255);
-    --ink-400: oklch(0.8 0.01 255);
+    --border: #7b8494;
+    --border-strong: #e5e7eb;
+    --text: #ffffff;
+    --text-secondary: #f2f4f7;
+    --text-muted: #e5e7eb;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-steady: 0ms;
+  }
+}
+
+/* Containers */
+@layer utilities {
+  /* The app shell already supplies page gutters, so app pages cap and center
+     without adding their own padding. Use this for every workspace page. */
+  .app-page {
+    width: 100%;
+    max-width: 75rem;
+    margin-inline: auto;
+  }
+  .container-content {
+    width: 100%;
+    max-width: var(--container-content);
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 0.5rem + 2vw, 2.5rem);
+  }
+  .container-reading {
+    width: 100%;
+    max-width: var(--container-reading);
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 0.5rem + 2vw, 2rem);
+  }
+  .container-form {
+    width: 100%;
+    max-width: var(--container-form);
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 0.5rem + 2vw, 2rem);
+  }
+  .container-wide {
+    width: 100%;
+    max-width: var(--container-wide);
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 0.5rem + 2vw, 2.5rem);
+  }
+
+  /* Hero wash: coral, violet, and mint blobs (disabled in high contrast) */
+  .wash-hero {
+    position: relative;
+    isolation: isolate;
+  }
+  .wash-hero::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: min(60vh, 640px);
+    pointer-events: none;
+    z-index: -1;
+    background:
+      radial-gradient(ellipse 40% 50% at 15% 20%, rgb(240 101 75 / 0.16), transparent 70%),
+      radial-gradient(ellipse 45% 45% at 85% 15%, rgb(123 97 255 / 0.1), transparent 70%),
+      radial-gradient(ellipse 35% 40% at 60% 0%, rgb(91 200 196 / 0.12), transparent 65%);
+  }
+  @media (prefers-contrast: more) {
+    .wash-hero::before {
+      display: none;
+    }
+  }
+
+  .dots {
+    background-image: radial-gradient(rgb(240 101 75 / 0.35) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
   }
 }

@@ -19,6 +19,8 @@ import {
   FnSelect,
   FnSkeleton,
   FnSkeletonGroup,
+  FnSegmented,
+  FnStatCard,
   useToast,
 } from "@kame/ui";
 import { useMediaQuery } from "@vueuse/core";
@@ -51,6 +53,10 @@ const fmt = useFormat();
 const config = useRuntimeConfig();
 
 const view = ref<"table" | "board">((route.query.view as "table" | "board") || "table");
+const viewItems = computed(() => [
+  { value: "table", label: t("applications.table") },
+  { value: "board", label: t("applications.board") },
+]);
 const trackId = ref((route.query.track as string) || "");
 const status = ref((route.query.status as string) || "");
 const method = ref((route.query.method as string) || "");
@@ -367,12 +373,29 @@ const funnel = computed(() => {
 });
 
 const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_method ?? {}));
+
+const stageStatCards = computed(() => {
+  const keys = ["in_progress", "submitted", "interview", "offer"] as const;
+  return keys.map((key) => ({
+    key,
+    count: byStatus.value[key]?.length ?? 0,
+    label: labelize(key),
+    hue: (
+      {
+        in_progress: "sky",
+        submitted: "violet",
+        interview: "blue",
+        offer: "mint",
+      } as const
+    )[key],
+  }));
+});
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-[1200px] flex-col gap-8">
+  <div class="app-page flex w-full flex-col gap-5">
     <PageHeader :title="t('nav.applications')" :lede="t('applications.lede')">
-      <template #actions>
+      <template v-if="items.length" #actions>
         <FnButton tone="quiet" size="sm" @click="exportCsv">{{
           t("applications.export")
         }}</FnButton>
@@ -381,6 +404,16 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
         }}</FnButton>
       </template>
     </PageHeader>
+
+    <ul v-if="!loading && items.length" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <li v-for="card in stageStatCards" :key="card.key">
+        <FnStatCard :hue="card.hue" :value="card.count" :label="card.label">
+          <template #icon>
+            <NavIcon name="ph:briefcase" :size="20" />
+          </template>
+        </FnStatCard>
+      </li>
+    </ul>
 
     <div v-if="!isDesktop" class="lg:hidden">
       <FnSkeletonGroup v-if="loading" :label="t('common.loading')">
@@ -391,18 +424,18 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
     <button
       v-if="!isDesktop && !loading && (items.length || hasFilters)"
       type="button"
-      class="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-rule bg-paper-1 px-4 text-sm font-semibold text-ink-900 shadow-[var(--shadow-card)]"
+      class="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-text shadow-[var(--shadow-card)]"
       :aria-expanded="filtersOpen"
       @click="filtersOpen = !filtersOpen"
     >
       {{ t("applications.filters") }}
-      <span aria-hidden="true" class="text-ink-600">{{ filtersOpen ? "−" : "+" }}</span>
+      <span aria-hidden="true" class="text-text-secondary">{{ filtersOpen ? "−" : "+" }}</span>
     </button>
 
     <FnSkeletonGroup
       v-if="loading && (isDesktop || filtersOpen)"
       :label="t('common.loading')"
-      class="hidden gap-4 rounded-xl border border-rule bg-paper-1 p-5 shadow-[var(--shadow-card)] sm:grid sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_auto_auto] lg:items-end"
+      class="hidden gap-4 rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:grid sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_auto_auto] lg:items-end"
       aria-hidden="true"
     >
       <div v-for="n in 4" :key="n" class="flex flex-col gap-2">
@@ -415,10 +448,10 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
 
     <section
       v-if="(filtersOpen || isDesktop) && !loading && (items.length || hasFilters)"
-      class="grid gap-4 rounded-xl border border-rule bg-paper-1 p-5 shadow-[var(--shadow-card)] sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_auto_auto] lg:items-end"
+      class="grid gap-4 rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_auto_auto] lg:items-end"
     >
       <div class="flex flex-col gap-2">
-        <span class="text-sm font-semibold text-ink-900">{{ t("applications.track") }}</span>
+        <span class="text-sm font-semibold text-text">{{ t("applications.track") }}</span>
         <FnSelect
           v-model="trackFilter"
           :options="trackOptions"
@@ -426,7 +459,7 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
         />
       </div>
       <div class="flex flex-col gap-2">
-        <span class="text-sm font-semibold text-ink-900">{{ t("applications.status") }}</span>
+        <span class="text-sm font-semibold text-text">{{ t("applications.status") }}</span>
         <FnSelect
           v-model="statusFilter"
           :options="statusOptions"
@@ -434,7 +467,7 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
         />
       </div>
       <div class="flex flex-col gap-2">
-        <span class="text-sm font-semibold text-ink-900">{{ t("applications.method") }}</span>
+        <span class="text-sm font-semibold text-text">{{ t("applications.method") }}</span>
         <FnSelect
           v-model="methodFilter"
           :options="methodOptions"
@@ -442,7 +475,7 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
         />
       </div>
       <div class="flex flex-col gap-2">
-        <span class="text-sm font-semibold text-ink-900">{{ t("applications.find") }}</span>
+        <span class="text-sm font-semibold text-text">{{ t("applications.find") }}</span>
         <FnInput
           v-model="q"
           type="search"
@@ -450,32 +483,7 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
           :aria-label="t('applications.find')"
         />
       </div>
-      <div class="flex gap-1 rounded-lg bg-paper-2 p-1">
-        <button
-          type="button"
-          class="min-h-11 rounded-md px-4 text-sm font-semibold transition-colors"
-          :class="
-            view === 'table'
-              ? 'bg-paper-1 text-brand-700 shadow-[var(--shadow-card)]'
-              : 'text-ink-600 hover:text-ink-900'
-          "
-          @click="view = 'table'"
-        >
-          {{ t("applications.table") }}
-        </button>
-        <button
-          type="button"
-          class="min-h-11 rounded-md px-4 text-sm font-semibold transition-colors"
-          :class="
-            view === 'board'
-              ? 'bg-paper-1 text-brand-700 shadow-[var(--shadow-card)]'
-              : 'text-ink-600 hover:text-ink-900'
-          "
-          @click="view = 'board'"
-        >
-          {{ t("applications.board") }}
-        </button>
-      </div>
+      <FnSegmented v-model="view" :items="viewItems" :label="t('applications.viewMode')" />
       <FnButton
         class="min-h-12"
         tone="quiet"
@@ -498,10 +506,10 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
 
     <section
       v-if="!loading && (items.length || hasFilters)"
-      class="flex flex-col gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)]"
+      class="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
     >
       <div class="flex flex-wrap items-center gap-2">
-        <h2 class="text-sm font-medium tracking-wide text-ink-600 uppercase">
+        <h2 class="font-display text-h4 font-semibold text-text">
           {{ t("applications.funnel") }}
         </h2>
         <div class="w-40">
@@ -512,13 +520,16 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
           />
         </div>
       </div>
-      <p class="text-sm leading-6 text-ink-600">{{ t("applications.funnelHint") }}</p>
-      <p class="text-sm tabular-nums text-ink-900">
+      <p class="text-sm leading-6 text-text-secondary">{{ t("applications.funnelHint") }}</p>
+      <p class="text-sm tabular-nums text-text">
         <span v-for="([label, n], i) in funnel" :key="label">
           <span v-if="i"> → </span>{{ n }} {{ label }}
         </span>
       </p>
-      <ul v-if="outcomes.length" class="flex flex-wrap gap-3 text-xs tabular-nums text-ink-600">
+      <ul
+        v-if="outcomes.length"
+        class="flex flex-wrap gap-3 text-xs tabular-nums text-text-secondary"
+      >
         <li v-for="[m, stats] in outcomes" :key="m">
           {{ m }}: {{ stats.submitted ?? 0 }} / {{ stats.responded ?? 0 }} /
           {{ stats.interview ?? 0 }}
@@ -529,7 +540,7 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
     <FnSkeletonGroup
       v-if="loading"
       :label="t('common.loading')"
-      class="flex flex-col gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)]"
+      class="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
       aria-hidden="true"
     >
       <div class="flex flex-wrap items-center gap-2">
@@ -552,13 +563,13 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
         <section
           v-for="n in 6"
           :key="n"
-          class="flex w-56 shrink-0 flex-col gap-2 border border-rule bg-paper-0 p-2"
+          class="flex w-56 shrink-0 flex-col gap-2 border border-border bg-canvas p-2"
         >
           <FnSkeleton class="h-3.5 w-24" />
           <div
             v-for="c in 3"
             :key="c"
-            class="flex flex-col gap-2 border border-rule bg-paper-1 p-2"
+            class="flex flex-col gap-2 border border-border bg-surface p-2"
           >
             <FnSkeleton class="h-4 w-4/5" />
             <FnSkeleton class="h-3.5 w-3/5" />
@@ -594,10 +605,10 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
       </FnEmptyState>
       <div
         v-else
-        class="overflow-x-auto rounded-xl border border-rule bg-paper-1 shadow-[var(--shadow-card)]"
+        class="overflow-x-auto rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]"
       >
         <table class="w-full min-w-[640px] text-left text-sm">
-          <thead class="bg-paper-2 text-xs font-semibold tracking-wide text-ink-600 uppercase">
+          <thead class="bg-surface-muted text-xs font-semibold text-text-secondary">
             <tr>
               <th class="px-4 py-3 font-semibold">{{ t("applications.role") }}</th>
               <th class="px-4 py-3 font-semibold">{{ t("applications.status") }}</th>
@@ -605,16 +616,16 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
               <th class="px-4 py-3 font-semibold">{{ t("applications.submitted") }}</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-rule">
+          <tbody class="divide-y divide-border">
             <tr
               v-for="a in items"
               :key="a.id"
-              class="cursor-pointer transition-colors hover:bg-paper-2/60"
+              class="cursor-pointer transition-colors hover:bg-surface-muted/60"
               @click="navigateTo(`/applications/${a.id}`)"
             >
               <td class="px-4 py-4">
-                <div class="font-medium text-ink-900">{{ a.job_title || "—" }}</div>
-                <div class="text-ink-600">{{ a.company_name }}</div>
+                <div class="font-medium text-text">{{ a.job_title || "—" }}</div>
+                <div class="text-text-secondary">{{ a.company_name }}</div>
               </td>
               <td class="px-4 py-4">
                 <div class="w-40" @click.stop>
@@ -640,67 +651,67 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
       <section
         v-for="col in STATUSES"
         :key="col"
-        class="flex w-56 shrink-0 flex-col gap-2 border border-rule bg-paper-0 p-2"
+        class="flex w-56 shrink-0 snap-start flex-col gap-2 rounded-xl border border-border bg-canvas p-3 shadow-[var(--shadow-card)]"
         @dragover.prevent
         @drop.prevent="onDrop(col)"
       >
-        <h3 class="text-xs font-medium tracking-wide text-ink-600 uppercase">
+        <h3 class="text-caption font-semibold text-text-secondary">
           {{ col }}
-          <span class="font-mono">({{ byStatus[col]?.length ?? 0 }})</span>
+          <span class="tabular-nums">({{ byStatus[col]?.length ?? 0 }})</span>
         </h3>
         <article
           v-for="a in byStatus[col] ?? []"
           :key="a.id"
           draggable="true"
-          class="cursor-grab border border-rule bg-paper-1 p-2 text-sm active:cursor-grabbing"
+          class="cursor-grab rounded-lg border border-border bg-surface p-3 text-sm shadow-[var(--shadow-control)] active:cursor-grabbing"
           @dragstart="onDragStart(a.id)"
           @click="navigateTo(`/applications/${a.id}`)"
         >
-          <p class="font-medium text-ink-900">{{ a.job_title }}</p>
-          <p class="text-ink-600">{{ a.company_name }}</p>
+          <p class="font-medium text-text">{{ a.job_title }}</p>
+          <p class="text-text-secondary">{{ a.company_name }}</p>
         </article>
       </section>
     </div>
 
     <div
       v-if="manualOpen"
-      class="fixed inset-0 z-40 flex items-end justify-center bg-ink-900/40 p-4 sm:items-center"
+      class="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
       @click.self="manualOpen = false"
     >
-      <div class="w-full max-w-md space-y-3 border border-rule bg-paper-0 p-4">
+      <div class="w-full max-w-md space-y-3 border border-border bg-canvas p-4">
         <h2 class="font-medium">{{ t("applications.log") }}</h2>
-        <label class="flex flex-col gap-2 text-sm font-semibold text-ink-900">
+        <label class="flex flex-col gap-2 text-sm font-semibold text-text">
           {{ t("applications.track") }}
           <select
             v-model="manualTrack"
-            class="min-h-11 border border-rule bg-paper-0 px-2 text-sm text-ink-900"
+            class="min-h-11 border border-border bg-canvas px-2 text-sm text-text"
           >
             <option v-for="tr in tracks.data.value ?? []" :key="tr.id" :value="tr.id">
               {{ tr.name }}
             </option>
           </select>
         </label>
-        <label class="flex flex-col gap-2 text-sm font-semibold text-ink-900">
+        <label class="flex flex-col gap-2 text-sm font-semibold text-text">
           {{ t("applications.company") }}
           <input
             v-model="manualCompany"
-            class="min-h-11 border border-rule bg-paper-0 px-2 text-sm text-ink-900"
+            class="min-h-11 border border-border bg-canvas px-2 text-sm text-text"
           />
         </label>
-        <label class="flex flex-col gap-2 text-sm font-semibold text-ink-900">
+        <label class="flex flex-col gap-2 text-sm font-semibold text-text">
           {{ t("applications.title") }}
           <input
             v-model="manualTitle"
-            class="min-h-11 border border-rule bg-paper-0 px-2 text-sm text-ink-900"
+            class="min-h-11 border border-border bg-canvas px-2 text-sm text-text"
           />
         </label>
-        <label class="flex flex-col gap-2 text-sm font-semibold text-ink-900">
+        <label class="flex flex-col gap-2 text-sm font-semibold text-text">
           {{ t("applications.url") }}
           <input
             v-model="manualUrl"
-            class="min-h-11 border border-rule bg-paper-0 px-2 text-sm text-ink-900"
+            class="min-h-11 border border-border bg-canvas px-2 text-sm text-text"
           />
         </label>
         <div class="flex justify-end gap-2">
@@ -714,17 +725,17 @@ const outcomes = computed(() => Object.entries(metrics.data.value?.outcomes?.by_
 
     <div
       v-if="noteOpen"
-      class="fixed inset-0 z-40 flex items-end justify-center bg-ink-900/40 p-4 sm:items-center"
+      class="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
       @click.self="noteOpen = false"
     >
-      <div class="w-full max-w-md space-y-3 border border-rule bg-paper-0 p-4">
+      <div class="w-full max-w-md space-y-3 border border-border bg-canvas p-4">
         <h2 class="font-medium">{{ t("applications.noteRequired") }}</h2>
         <textarea
           v-model="noteText"
           rows="3"
-          class="w-full border border-rule bg-paper-0 p-2 text-sm"
+          class="w-full border border-border bg-canvas p-2 text-sm"
         />
         <div class="flex justify-end gap-2">
           <FnButton tone="quiet" size="sm" @click="noteOpen = false">{{

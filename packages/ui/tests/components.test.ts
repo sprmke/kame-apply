@@ -37,7 +37,7 @@ describe("FnButton", () => {
   });
 
   it("keeps a 44px touch target at the default size", () => {
-    expect(mount(FnButton).classes()).toContain("min-h-12");
+    expect(mount(FnButton).classes()).toContain("min-h-11");
   });
 });
 
@@ -72,7 +72,7 @@ describe("FnField + FnInput", () => {
   it("marks invalid inputs with the danger border and aria-invalid", () => {
     const w = mount(FnInput, { props: { invalid: true } });
     expect(w.attributes("aria-invalid")).toBe("true");
-    expect(w.classes()).toContain("border-oxblood-600");
+    expect(w.classes()).toContain("border-danger-700");
   });
 });
 
@@ -118,7 +118,7 @@ describe("FnPencilText", () => {
     expect(draft.classes()).toContain("text-pencil");
     expect(draft.text()).toContain("Draft");
     const ink = mount(FnPencilText, { props: { state: "ink" }, slots: { default: "Led a team" } });
-    expect(ink.classes()).toContain("text-ink-900");
+    expect(ink.classes()).toContain("text-text");
     expect(ink.text()).not.toContain("Draft");
   });
 });

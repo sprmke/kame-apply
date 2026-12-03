@@ -119,20 +119,18 @@ onMounted(refresh);
 </script>
 
 <template>
-  <main class="flex min-h-full flex-col gap-4 bg-paper-0 p-4 text-ink-900">
-    <header class="flex items-baseline justify-between gap-2">
-      <h1 class="font-serif text-xl font-semibold">Kame Apply</h1>
-      <button
-        v-if="session"
-        type="button"
-        class="text-xs text-ink-600 underline"
-        @click="disconnect"
-      >
+  <main class="flex min-h-full flex-col gap-4 bg-canvas p-4 text-text">
+    <header class="flex items-center justify-between gap-2 border-b border-border pb-3">
+      <div class="flex min-w-0 items-center gap-1.5">
+        <img src="/icon/32.png" alt="" class="size-8 shrink-0" />
+        <h1 class="font-display text-h3 font-semibold text-text">kame apply</h1>
+      </div>
+      <FnButton v-if="session" type="button" tone="secondary" size="sm" @click="disconnect">
         Disconnect
-      </button>
+      </FnButton>
     </header>
 
-    <p v-if="!session" class="text-sm text-ink-600">
+    <p v-if="!session" class="text-sm text-text-secondary">
       Connect from Settings → Integrations in the web app.
     </p>
 
@@ -144,29 +142,35 @@ onMounted(refresh);
 
       <div
         v-if="lastJob?.risk_level === 'red' || lastJob?.risk_level === 'high'"
-        class="border border-brand-700 bg-paper-2 px-3 py-2 text-sm"
+        class="rounded-lg border border-danger-500 bg-surface-muted px-3 py-2 text-sm text-text"
         role="status"
       >
         Risk flagged for this job
       </div>
 
       <div class="flex flex-col gap-2">
-        <FnButton tone="primary" :disabled="busy" @click="run('clip')">Save to search</FnButton>
-        <FnButton :disabled="busy" @click="run('autofill')">Autofill</FnButton>
-        <FnButton tone="ghost" :disabled="busy" @click="run('answerInsert')">Answer</FnButton>
-        <FnButton tone="ghost" :disabled="busy" @click="run('logApplied')">I applied</FnButton>
+        <FnButton tone="primary" :disabled="busy" block @click="run('clip')"
+          >Save to search</FnButton
+        >
+        <FnButton tone="secondary" :disabled="busy" block @click="run('autofill')"
+          >Autofill</FnButton
+        >
+        <FnButton tone="ghost" :disabled="busy" block @click="run('answerInsert')">Answer</FnButton>
+        <FnButton tone="ghost" :disabled="busy" block @click="run('logApplied')"
+          >I applied</FnButton
+        >
       </div>
 
-      <p v-if="status" class="text-sm text-ink-600">{{ status }}</p>
-      <p v-if="lastJob?.title" class="text-xs text-ink-600">{{ lastJob.title }}</p>
-      <p v-if="lastPlan?.notes?.length" class="text-xs text-ink-600">
+      <p v-if="status" class="text-sm text-text-secondary">{{ status }}</p>
+      <p v-if="lastJob?.title" class="text-xs text-text-muted">{{ lastJob.title }}</p>
+      <p v-if="lastPlan?.notes?.length" class="text-xs text-text-secondary">
         {{ lastPlan.notes.join(" ") }}
       </p>
-      <p v-if="lastPlan?.result" class="font-mono text-xs text-ink-600">
+      <p v-if="lastPlan?.result" class="text-xs tabular-nums text-text-muted">
         filled {{ lastPlan.result.filled }} · review {{ lastPlan.result.checkpoints }} · skip
         {{ lastPlan.result.skipped }}
       </p>
-      <p v-if="lastPlan?.page_ai_restricted" class="text-xs text-ink-600">
+      <p v-if="lastPlan?.page_ai_restricted" class="text-xs text-text-secondary">
         AI drafts blocked on this page
       </p>
     </template>

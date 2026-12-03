@@ -235,10 +235,10 @@ watch(connectPath, (value) => startConnect(value));
 </script>
 
 <template>
-  <section class="flex flex-col gap-6">
+  <section class="flex flex-col gap-5">
     <PageHeader :title="t('ai.connectTitle')" :lede="t('ai.lede')" />
 
-    <p v-if="!manage" class="text-sm text-ink-600">{{ t("ai.ownersOnly") }}</p>
+    <p v-if="!manage" class="text-sm text-text-secondary">{{ t("ai.ownersOnly") }}</p>
 
     <template v-else>
       <SkeletonSectionCard v-if="creds.isPending.value">
@@ -246,7 +246,7 @@ watch(connectPath, (value) => startConnect(value));
           <div
             v-for="n in 3"
             :key="n"
-            class="flex min-h-16 items-start gap-3 rounded-xl border border-rule px-3 py-3"
+            class="flex min-h-16 items-start gap-3 rounded-xl border border-border px-3 py-3"
           >
             <FnSkeleton class="mt-0.5 size-5 shrink-0 rounded-full" />
             <div class="flex min-w-0 flex-1 flex-col gap-2">
@@ -268,7 +268,7 @@ watch(connectPath, (value) => startConnect(value));
           :options="connectOptions"
           :label="t('ai.connectTitle')"
         />
-        <p class="text-sm text-ink-600">{{ t("ai.noKeys") }}</p>
+        <p class="text-sm text-text-secondary">{{ t("ai.noKeys") }}</p>
       </FnSectionCard>
 
       <FnSectionCard :title="t('ai.keysTitle')">
@@ -290,7 +290,7 @@ watch(connectPath, (value) => startConnect(value));
         >
           <template #cell-provider="{ row }"
             ><span class="font-medium">{{ providerLabel(row.provider) }}</span
-            ><span v-if="row.label" class="ml-2 text-xs text-ink-600">{{
+            ><span v-if="row.label" class="ml-2 text-xs text-text-secondary">{{
               row.label
             }}</span></template
           >
@@ -303,10 +303,10 @@ watch(connectPath, (value) => startConnect(value));
                 aria-hidden="true"
                 :class="
                   row.status === 'valid'
-                    ? 'text-fern-600'
+                    ? 'text-success-700'
                     : row.status === 'invalid'
-                      ? 'text-oxblood-600'
-                      : 'text-ink-600'
+                      ? 'text-danger-700'
+                      : 'text-text-secondary'
                 "
                 >{{ statusGlyph[row.status as keyof typeof statusGlyph] }}</span
               >
@@ -384,7 +384,7 @@ watch(connectPath, (value) => startConnect(value));
       <FnSectionCard :title="t('ai.tiersTitle')" :intro="t('ai.tiersLede')">
         <template #more>
           <form class="flex flex-col gap-3" novalidate @submit.prevent="saveTiers">
-            <p v-if="tierError" role="alert" class="text-sm text-oxblood-600">{{ tierError }}</p>
+            <p v-if="tierError" role="alert" class="text-sm text-danger-700">{{ tierError }}</p>
             <div
               v-for="tier in TIERS"
               :key="tier"
@@ -410,7 +410,7 @@ watch(connectPath, (value) => startConnect(value));
             </div>
           </form>
         </template>
-        <p class="text-sm text-ink-600">{{ t("ai.autoNote") }}</p>
+        <p class="text-sm text-text-secondary">{{ t("ai.autoNote") }}</p>
       </FnSectionCard>
     </template>
 
@@ -421,7 +421,7 @@ watch(connectPath, (value) => startConnect(value));
       :close-label="t('common.close')"
     >
       <form class="flex flex-col gap-4" novalidate @submit.prevent="submitAdd">
-        <p v-if="addError" role="alert" class="text-sm text-oxblood-600">{{ addError }}</p>
+        <p v-if="addError" role="alert" class="text-sm text-danger-700">{{ addError }}</p>
         <FnField v-slot="{ id }" :label="t('ai.provider')">
           <FnSelect
             :id="id"

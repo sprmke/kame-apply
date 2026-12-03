@@ -68,6 +68,8 @@ Oracle Always Free A1 (2 OCPU / 12 GB; fallback Hetzner CAX11) running Docker Co
 | Deploy free VM | `pnpm run deploy:free` → `scripts/deploy/deploy-free.sh`; builds the API and web, ships both, and starts `docker-compose.free.yml`. No Cloudflare or Resend. |
 | Deploy runner | `pnpm run deploy:runner:dev\|prod` → `scripts/deploy/deploy-runner.sh`; secrets in `/etc/kame-apply/runner.env` (`KAME_RUNNER_TOKEN`, `KAME_RUNNER_WORKSPACE_ID`) |
 | Deploy web (hosted) | `pnpm run deploy:web:dev\|prod` (Nuxt generate → Cloudflare Pages). Requires `NUXT_PUBLIC_API_BASE`; `CF_PAGES_PROJECT` publishes with wrangler. |
+| Canonical web URL | `siteUrl` in `apps/web/nuxt.config.ts` (`https://app.kame.apply`) feeds `og:url`, `og:image`, and `twitter:image`. Change it there when the production host changes, then rebuild the web app so the social preview URLs match. |
+| Brand assets | `pnpm run brand:assets` regenerates icons, lockups, and social exports from the approved source in `scripts/brand/source`. See [`brand-assets.md`](brand-assets.md). |
 | Deploy web (free VM) | `pnpm run deploy:free` builds the web and copies it to `/opt/kame-apply/infra/web`; Caddy serves it. |
 | Database roles | `pnpm run db:roles:host:dev\|prod` creates the RLS-restricted `kame_apply_app` role on the host (the prod Compose no longer mounts the local init SQL). |
 | Migrate | `pnpm run migrate:dev\|prod` against a reachable database URL, or `pnpm run migrate:host:dev\|prod` to run Alembic inside the API container over SSH (the Compose database is not exposed). Prod needs `applywave`. |
@@ -112,3 +114,8 @@ Migration `0043` adds `setup_drafts` (setup from a resume): workspace-scoped, fo
 | Delete team workspace | `DELETE /api/v1/workspace`. Soft-deletes; purges `ws/<id>/` in object storage (R2 or MinIO) immediately; hard purge of rows after 30 days. |
 | Feedback | `POST /api/v1/feedback` (no email/long digit runs). Optional GitHub issue. |
 | Ops dashboard | `GET /api/v1/ops/dashboard` (admin): sources, recent runs, AI cost. |
+
+
+## Identity exports
+
+The reference-backed approved option 04 master owns logo shapes and colors. Rebuild with `pnpm run brand:assets`; see [brand assets](brand-assets.md). Existing social origin and install screenshots are retained.

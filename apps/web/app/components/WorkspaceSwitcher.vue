@@ -29,7 +29,7 @@ const items = computed<MenuItem[]>(() => [
 <template>
   <FnMenu :items="items" align="start">
     <FnButton
-      tone="ghost"
+      tone="quiet"
       class="max-w-56 min-w-0 justify-between"
       :aria-label="t('workspace.switch')"
     >

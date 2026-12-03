@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { needsYouApiV1NeedsYouGet } from "@kame/api-client";
-import { FnButton, FnEmptyState, FnSkeleton, FnSkeletonGroup } from "@kame/ui";
+import {
+  FnButton,
+  FnEmptyState,
+  FnIconTile,
+  FnList,
+  FnSegmented,
+  FnSkeleton,
+  FnSkeletonGroup,
+} from "@kame/ui";
 import { useQuery } from "@tanstack/vue-query";
+import { useNeedsYouPresentation } from "~/composables/useNeedsYouPresentation";
 import { useWorkspaceStore } from "~/stores/workspace";
 
 type Item = {
@@ -15,6 +24,14 @@ type Item = {
 const { t } = useI18n();
 const ws = useWorkspaceStore();
 const fmt = useFormat();
+const {
+  kindLabel,
+  detailText: detailLine,
+  iconName,
+  tileHue,
+  sortItems,
+} = useNeedsYouPresentation();
+const filter = ref("all");
 
 const query = useQuery({
   queryKey: computed(() => ["needs-you", ws.currentId]),
@@ -29,87 +46,90 @@ const query = useQuery({
 /** The API can return the same draft twice when two runs finish together. */
 const items = computed(() => {
   const seen = new Set<string>();
-  return (query.data.value ?? []).filter((item) => {
+  const deduped = (query.data.value ?? []).filter((item) => {
     const key = `${item.kind}:${item.href}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
+  return sortItems(deduped);
 });
 
-const LABELS: Record<string, string> = {
-  apply_checkpoint: "application",
-  tailoring_review: "draft",
-  risk_review: "safety",
-  proposal: "reply",
-};
+const KIND_KEYS = ["apply_checkpoint", "tailoring_review", "risk_review", "proposal"] as const;
 
-function label(kind: string): string {
-  return LABELS[kind] ?? "decision";
-}
+const filters = computed(() => [
+  { value: "all", label: t("common.all") },
+  ...KIND_KEYS.map((value) => ({ value, label: kindLabel(value) })),
+]);
 
-function detailText(detail: string): string {
-  const risk = detail.match(/^risk\s+(red|yellow)$/i);
-  if (risk) return risk[1]!.toLowerCase() === "red" ? t("jobs.highRisk") : t("jobs.caution");
-  if (/^checkpoint:/i.test(detail)) return t("needsYou.checkpointDetail");
-  return detail;
-}
+const filtered = computed(() =>
+  filter.value === "all" ? items.value : items.value.filter((item) => item.kind === filter.value),
+);
+
+const grouped = computed(() => {
+  const map = new Map<string, Item[]>();
+  for (const item of filtered.value) {
+    const list = map.get(item.kind) ?? [];
+    list.push(item);
+    map.set(item.kind, list);
+  }
+  return [...map.entries()];
+});
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
+  <div class="app-page flex w-full flex-col gap-5">
     <PageHeader :title="t('needsYou.title')" :lede="t('needsYou.intro')" />
+
+    <FnSegmented v-model="filter" :items="filters" :label="t('needsYou.title')" />
 
     <FnSkeletonGroup
       v-if="query.isPending.value"
       :label="t('common.loading')"
       class="flex flex-col gap-2"
     >
-      <div
-        v-for="n in 4"
-        :key="n"
-        class="flex min-h-16 items-start gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)]"
-      >
-        <FnSkeleton class="mt-0.5 h-5 w-16 shrink-0 rounded-full" />
-        <div class="flex min-w-0 flex-1 flex-col gap-2">
-          <FnSkeleton class="h-4 w-3/5" />
-          <FnSkeleton class="h-3.5 w-4/5" />
-        </div>
-        <FnSkeleton class="mt-1 hidden size-4 shrink-0 rounded sm:block" />
-        <FnSkeleton class="mt-1 size-4 shrink-0 rounded" />
-      </div>
+      <FnSkeleton v-for="n in 4" :key="n" class="h-20 rounded-xl" />
     </FnSkeletonGroup>
 
     <FnEmptyState
-      v-else-if="!items.length"
+      v-else-if="!filtered.length"
       :title="t('needsYou.empty')"
       :body="t('notifications.empty')"
     >
+      <template #icon>
+        <FnIconTile hue="mint" size="md">
+          <NavIcon name="ph:check-circle" :size="24" />
+        </FnIconTile>
+      </template>
       <FnButton as-child tone="quiet">
         <NuxtLink to="/jobs">{{ t("nav.jobs") }}</NuxtLink>
       </FnButton>
     </FnEmptyState>
 
-    <ul v-else class="flex flex-col gap-2">
-      <li v-for="item in items" :key="`${item.kind}-${item.href}`">
-        <NuxtLink
-          :to="item.href"
-          class="flex min-h-16 items-start gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] transition-colors hover:border-brand-200 hover:bg-brand-50"
-        >
-          <span
-            class="mt-0.5 rounded-full bg-brand-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-brand-700"
-            >{{ label(item.kind) }}</span
-          >
-          <span class="min-w-0 flex-1">
-            <span class="block font-semibold text-ink-900">{{ item.title }}</span>
-            <span class="block text-sm text-ink-600">{{ detailText(item.detail) }}</span>
-          </span>
-          <span v-if="item.created_at" class="hidden shrink-0 text-xs text-ink-400 sm:block">{{
-            fmt.dateTime(item.created_at)
-          }}</span>
-          <NavIcon name="ph:caret-right" :size="16" class="mt-1 shrink-0 text-ink-400" />
-        </NuxtLink>
-      </li>
-    </ul>
+    <div v-else class="flex flex-col gap-8">
+      <section v-for="[kind, group] in grouped" :key="kind" class="flex flex-col gap-3">
+        <h2 class="font-display text-h4 font-semibold text-text">{{ kindLabel(kind) }}</h2>
+        <FnList>
+          <li v-for="item in group" :key="`${item.kind}-${item.href}`">
+            <NuxtLink
+              :to="item.href"
+              class="flex min-h-16 items-start gap-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)] transition-colors hover:border-primary-200 hover:bg-primary-50"
+            >
+              <FnIconTile :hue="tileHue(item.detail, item.kind)" size="sm">
+                <NavIcon :name="iconName(item.detail, item.kind)" :size="18" />
+              </FnIconTile>
+              <div class="min-w-0 flex-1">
+                <p class="font-sans text-body-strong text-text">{{ item.title }}</p>
+                <p class="mt-1 text-sm text-text-secondary">{{ detailLine(item.detail) }}</p>
+                <p v-if="item.created_at" class="mt-1 text-xs text-text-muted">
+                  {{ fmt.dateTime(item.created_at) }}
+                </p>
+              </div>
+              <NavIcon name="ph:caret-right" :size="16" class="mt-1 text-text-muted" />
+            </NuxtLink>
+          </li>
+        </FnList>
+      </section>
+    </div>
   </div>
 </template>

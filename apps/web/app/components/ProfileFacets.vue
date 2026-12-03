@@ -102,11 +102,11 @@ async function remove(id: string) {
     </div>
   </FnSkeletonGroup>
   <section v-else-if="facetDefs.length" class="flex flex-col gap-3">
-    <h3 class="text-sm font-semibold tracking-wide text-ink-400 uppercase">
+    <h3 class="text-sm font-semibold text-text-muted">
       {{ t("career.facets") }}
     </h3>
     <div v-for="facet in facetDefs" :key="facet.key" class="flex flex-col gap-2">
-      <p class="text-sm font-medium text-ink-900">{{ exp.facetLabel(facet) }}</p>
+      <p class="text-sm font-medium text-text">{{ exp.facetLabel(facet) }}</p>
       <div class="flex flex-wrap items-center gap-2">
         <FnChip
           v-for="row in valuesFor(facet.key)"
@@ -120,7 +120,7 @@ async function remove(id: string) {
         <template v-if="optionsFor(facet.key).length">
           <select
             v-model="draft[facet.key]"
-            class="min-h-11 rounded-lg border border-edge bg-paper-0 px-3 text-sm text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            class="min-h-11 rounded-lg border border-border-strong bg-canvas px-3 text-sm text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
             :aria-label="exp.facetLabel(facet)"
           >
             <option value="">{{ t("career.addFacet") }}</option>

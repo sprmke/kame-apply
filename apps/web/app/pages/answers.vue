@@ -7,7 +7,15 @@ import {
   type AppAnswersSchemasSessionRead,
   type ItemRead,
 } from "@kame/api-client";
-import { FnButton, FnChip, FnSkeleton, FnSkeletonGroup, useToast } from "@kame/ui";
+import {
+  FnButton,
+  FnChip,
+  FnSectionCard,
+  FnSkeleton,
+  FnSkeletonGroup,
+  FnTextarea,
+  useToast,
+} from "@kame/ui";
 import { useActiveProfile } from "~/composables/useActiveProfile";
 import { useWorkspaceStore } from "~/stores/workspace";
 
@@ -130,23 +138,17 @@ function charCount(item: ItemRead) {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-8" @keydown="onKey">
+  <div class="app-page flex w-full flex-col gap-5" @keydown="onKey">
     <PageHeader :title="t('nav.answers')" :lede="t('answers.lede')" />
     <WaitingForClaude v-if="inboxWaiting > 0" :waiting="inboxWaiting" />
 
-    <section
-      class="flex flex-col gap-3 rounded-xl border border-rule bg-paper-1 p-6 shadow-[var(--shadow-card)]"
-    >
-      <label class="text-sm font-semibold text-ink-900" for="desk-paste">{{
-        t("answers.paste")
-      }}</label>
-      <textarea
-        id="desk-paste"
+    <FnSectionCard :title="t('answers.paste')">
+      <FnTextarea
         v-model="paste"
-        rows="8"
-        class="min-h-40 w-full rounded-md border border-rule bg-paper-0 p-4 text-base text-ink-900 shadow-[var(--shadow-card)] placeholder:text-ink-400 focus-visible:border-brand-500 focus-visible:ring-4 focus-visible:ring-brand-100 focus-visible:outline-none"
+        :rows="8"
         :placeholder="t('answers.placeholder')"
         :disabled="!ws.currentId || busy"
+        :aria-label="t('answers.paste')"
       />
       <div class="flex justify-end gap-2">
         <FnButton
@@ -157,10 +159,10 @@ function charCount(item: ItemRead) {
           >{{ t("answers.draft") }}</FnButton
         >
       </div>
-    </section>
+    </FnSectionCard>
 
     <FnSkeletonGroup v-if="busy" :label="t('common.loading')" class="flex flex-col gap-4">
-      <div v-for="n in 3" :key="n" class="flex flex-col gap-2 border border-rule p-3">
+      <div v-for="n in 3" :key="n" class="flex flex-col gap-2 border border-border p-3">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <FnSkeleton class="h-4 w-3/5" />
           <div class="flex flex-wrap gap-1">
@@ -181,14 +183,14 @@ function charCount(item: ItemRead) {
       <li
         v-for="(item, idx) in items"
         :key="item.id"
-        class="border border-rule p-3"
-        :class="idx === focused ? 'border-brand-700' : ''"
+        class="border border-border p-3"
+        :class="idx === focused ? 'border-primary-700' : ''"
         tabindex="0"
         @focus="focused = idx"
         @click="focused = idx"
       >
         <div class="flex flex-wrap items-start justify-between gap-2">
-          <p class="font-medium text-ink-900">{{ item.question }}</p>
+          <p class="font-medium text-text">{{ item.question }}</p>
           <div class="flex flex-wrap gap-1">
             <FnChip v-if="item.ai_restricted">{{ t("answers.writeYourself") }}</FnChip>
             <FnChip v-else-if="item.from_answer_bank">{{ t("answers.fromBank") }}</FnChip>
@@ -199,7 +201,7 @@ function charCount(item: ItemRead) {
 
         <ul
           v-if="item.ai_restricted && (item.fact_notes ?? []).length"
-          class="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-600"
+          class="mt-2 list-disc space-y-1 pl-5 text-sm text-text-secondary"
         >
           <li v-for="(n, ni) in item.fact_notes" :key="ni">
             {{ typeof n === "object" && n && "text" in n ? String(n.text) : String(n) }}
@@ -208,13 +210,13 @@ function charCount(item: ItemRead) {
 
         <textarea
           v-if="item.ai_restricted || item.source === 'needs_story' || item.source === 'manual'"
-          class="mt-2 min-h-24 w-full border border-rule bg-paper-1 p-2 text-sm"
+          class="mt-2 min-h-24 w-full border border-border bg-surface p-2 text-sm"
           :value="item.draft"
           @change="saveDraft(item, ($event.target as HTMLTextAreaElement).value)"
         />
         <div v-else class="mt-2 space-y-2">
           <p
-            class="whitespace-pre-wrap border border-rule bg-paper-1 p-2 font-serif text-sm text-ink-900"
+            class="whitespace-pre-wrap border border-border bg-surface p-2 font-serif text-sm text-text"
             :title="
               (item.evidence_refs ?? [])
                 .map((r) => String((r as { label?: string }).label || ''))

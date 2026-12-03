@@ -58,7 +58,9 @@ Education
     await open(page, "/");
     await expect(page.getByText("Next step")).toBeVisible();
     await expect(
-      page.getByRole("link", { name: /Add your resume|Start a search|Review/ }).first(),
+      page
+        .getByRole("button", { name: /Add resume|Start a search|Open search|Review matches/ })
+        .first(),
     ).toBeVisible();
   });
 });

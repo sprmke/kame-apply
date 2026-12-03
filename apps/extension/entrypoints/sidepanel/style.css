@@ -3,8 +3,8 @@
 @source "../../../../packages/ui/src";
 
 html {
-  background: var(--color-paper-0);
-  color: var(--color-ink-900);
+  background: var(--color-canvas);
+  color: var(--color-text);
   font-family: var(--font-sans);
   font-size: 14px;
 }

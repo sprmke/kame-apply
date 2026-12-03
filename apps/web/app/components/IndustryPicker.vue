@@ -71,11 +71,11 @@ function toggle(key: string) {
       v-for="industry in industries"
       :key="industry.key"
       type="button"
-      class="group flex min-h-16 min-w-0 items-center gap-3 rounded-xl border bg-paper-0 px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
+      class="group flex min-h-16 min-w-0 items-center gap-3 rounded-xl border bg-canvas px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-50"
       :class="
         isSelected(industry.key)
-          ? 'border-brand-500 bg-brand-50'
-          : 'border-edge hover:border-brand-200 hover:bg-brand-50/60'
+          ? 'border-primary-500 bg-primary-50'
+          : 'border-border-strong hover:border-primary-200 hover:bg-primary-50/60'
       "
       :aria-label="industry.draft ? `${label(industry)}, draft` : label(industry)"
       :aria-pressed="isSelected(industry.key)"
@@ -85,7 +85,9 @@ function toggle(key: string) {
       <span
         class="grid size-10 shrink-0 place-items-center rounded-lg"
         :class="
-          isSelected(industry.key) ? 'bg-brand-100 text-brand-700' : 'bg-paper-2 text-ink-600'
+          isSelected(industry.key)
+            ? 'bg-primary-100 text-primary-700'
+            : 'bg-surface-muted text-text-secondary'
         "
       >
         <Icon :name="industry.icon" :size="20" aria-hidden="true" />
@@ -93,25 +95,25 @@ function toggle(key: string) {
       <span class="min-w-0 flex-1">
         <span class="flex min-w-0 flex-wrap items-center gap-1.5">
           <span
-            class="text-sm font-semibold text-ink-900"
+            class="text-sm font-semibold text-text"
             :class="industry.draft ? 'w-full text-pencil' : 'min-w-0 truncate'"
             :title="label(industry)"
             >{{ shortLabel(industry) }}</span
           >
           <span
             v-if="industry.draft"
-            class="rounded-full bg-paper-2 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-ink-600 uppercase"
+            class="rounded-full bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold text-text-secondary"
             >{{ t("workspace.draftBadge") }}</span
           >
           <span
             v-if="industry.key === primary && isSelected(industry.key)"
-            class="rounded-full bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-brand-700 uppercase"
+            class="rounded-full bg-primary-100 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-primary-700 uppercase"
             >{{ t("workspace.primaryField") }}</span
           >
         </span>
         <span
           v-if="families(industry)"
-          class="mt-0.5 block truncate text-xs text-ink-600"
+          class="mt-0.5 block truncate text-xs text-text-secondary"
           :title="families(industry)"
           >{{ families(industry) }}</span
         >
@@ -120,7 +122,7 @@ function toggle(key: string) {
         v-if="isSelected(industry.key)"
         name="ph:check-circle-fill"
         :size="18"
-        class="shrink-0 text-brand-600"
+        class="shrink-0 text-primary-600"
         aria-hidden="true"
       />
     </button>

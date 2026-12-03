@@ -117,7 +117,7 @@ const canRun = computed(() =>
 </script>
 
 <template>
-  <section class="flex max-w-2xl flex-col gap-6">
+  <section class="flex flex-col gap-5">
     <PageHeader :title="t('settings.danger')" :lede="t('danger.lede')" />
 
     <FnSectionCard v-if="isOwner" :title="t('danger.exportTitle')" :intro="t('danger.exportBody')">
@@ -127,7 +127,7 @@ const canRun = computed(() =>
     </FnSectionCard>
 
     <FnSectionCard v-if="!isTeam" :title="t('danger.personalTitle')" :intro="t('danger.personal')">
-      <a href="mailto:privacy@kame.apply" class="text-sm font-semibold text-brand-700 underline">
+      <a href="mailto:privacy@kame.apply" class="text-sm font-semibold text-primary-700 underline">
         {{ t("danger.contactSupport") }}
       </a>
     </FnSectionCard>
@@ -172,7 +172,7 @@ const canRun = computed(() =>
       "
       :close-label="t('common.close')"
     >
-      <p v-if="error" role="alert" class="text-sm text-oxblood-600">{{ error }}</p>
+      <p v-if="error" role="alert" class="text-sm text-danger-700">{{ error }}</p>
       <FnField v-if="action === 'transfer'" v-slot="{ id }" :label="t('danger.newOwner')">
         <FnSelect :id="id" v-model="heir" :options="heirs" :placeholder="t('danger.pick')" />
       </FnField>

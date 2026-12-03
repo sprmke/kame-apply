@@ -85,14 +85,14 @@ async function undo() {
 <template>
   <section
     v-if="openDraft.data.value"
-    class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4"
+    class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-200 bg-primary-50 p-4"
     aria-labelledby="finish-setup-title"
   >
     <div class="min-w-0">
-      <h2 id="finish-setup-title" class="text-lg font-bold text-ink-900">
+      <h2 id="finish-setup-title" class="text-lg font-bold text-text">
         {{ t("setup.openCardTitle") }}
       </h2>
-      <p class="text-sm text-ink-600">{{ t("setup.openCardBody") }}</p>
+      <p class="text-sm text-text-secondary">{{ t("setup.openCardBody") }}</p>
     </div>
     <FnButton tone="primary" as-child>
       <NuxtLink :to="`/start?setup=${openDraft.data.value.id}`">
@@ -103,19 +103,19 @@ async function undo() {
 
   <section
     v-else-if="recent && !dismissed"
-    class="flex flex-col gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)]"
+    class="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
     aria-labelledby="setup-done-title"
   >
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2">
-        <h2 id="setup-done-title" class="text-lg font-bold text-ink-900">
+        <h2 id="setup-done-title" class="text-lg font-bold text-text">
           {{ t("setup.doneCardTitle") }}
         </h2>
         <FnChip>{{ t("setup.doneCardChip") }}</FnChip>
       </div>
       <FnButton tone="ghost" @click="dismiss">{{ t("setup.donePanelDismiss") }}</FnButton>
     </div>
-    <p class="text-sm text-ink-600">{{ t("setup.doneCardBody") }}</p>
+    <p class="text-sm text-text-secondary">{{ t("setup.doneCardBody") }}</p>
     <div class="flex flex-wrap gap-2">
       <FnButton tone="quiet" as-child>
         <NuxtLink to="/profile">{{ t("setup.donePage.profile") }}</NuxtLink>

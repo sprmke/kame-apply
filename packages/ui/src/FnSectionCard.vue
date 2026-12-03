@@ -20,15 +20,15 @@ const titleId = computed(() => `s-${uid}`);
 <template>
   <section
     :aria-labelledby="titleId"
-    class="flex flex-col gap-4 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] sm:p-5 md:p-6"
-    :class="tone === 'quiet' ? 'bg-paper-0 shadow-none' : ''"
+    class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5 [&>a]:self-start [&>button]:self-start"
+    :class="tone === 'quiet' ? 'border-transparent bg-canvas shadow-none' : ''"
   >
     <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
       <div class="flex min-w-0 flex-col gap-1">
-        <h2 :id="titleId" class="text-lg font-bold tracking-[-0.02em] text-ink-900">
+        <h2 :id="titleId" class="font-display text-h3 font-semibold tracking-[-0.02em] text-text">
           {{ title }}
         </h2>
-        <p v-if="intro" class="max-w-2xl text-sm leading-6 text-ink-600">{{ intro }}</p>
+        <p v-if="intro" class="max-w-2xl text-sm leading-6 text-text-secondary">{{ intro }}</p>
       </div>
       <div v-if="$slots.actions" class="flex shrink-0 flex-wrap items-center gap-2">
         <slot name="actions" />
@@ -37,11 +37,11 @@ const titleId = computed(() => `s-${uid}`);
 
     <slot />
 
-    <p v-if="summary" class="text-sm leading-6 text-ink-600">{{ summary }}</p>
+    <p v-if="summary" class="text-sm leading-6 text-text-secondary">{{ summary }}</p>
 
-    <details v-if="$slots.more && moreLabel !== false" class="group border-t border-rule pt-3">
+    <details v-if="$slots.more && moreLabel !== false" class="group border-t border-border pt-3">
       <summary
-        class="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ink-600 hover:text-ink-900"
+        class="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-text-secondary hover:text-text"
       >
         <span aria-hidden="true" class="text-base leading-none group-open:hidden">+</span>
         <span aria-hidden="true" class="hidden text-base leading-none group-open:inline">−</span>

@@ -39,7 +39,7 @@ test("pencil text turns to ink when accepted", async ({ page }) => {
   await open(page, "/_design");
   await expect(page.getByText("cut deploy time by half")).toHaveClass(/text-pencil/);
   await page.getByRole("button", { name: "Accept" }).click();
-  await expect(page.getByText("cut deploy time by half")).toHaveClass(/text-ink-900/);
+  await expect(page.getByText("cut deploy time by half")).toHaveClass(/text-text/);
 });
 
 // WCAG 2.5.8 / design-system §12: touch targets are at least 44px on phones. Inline links inside

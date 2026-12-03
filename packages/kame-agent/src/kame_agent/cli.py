@@ -2,7 +2,7 @@
 
 # ruff: noqa: S603,S607
 
-Never reads or stores Claude credentials. Only talks to Kame Apply OAuth/MCP
+Never reads or stores Claude credentials. Only talks to kame apply OAuth/MCP
 and shells out to the user's installed `claude` binary.
 """
 
@@ -34,18 +34,18 @@ def _save(data: dict) -> None:
 
 @app.command()
 def login(
-    api: str = typer.Option("http://localhost:8100", help="Kame API base URL"),
+    api: str = typer.Option("http://localhost:8100", help="kame API base URL"),
     token: str = typer.Option("", help="Personal access token from Settings → Integrations"),
 ) -> None:
-    """Store a Kame PAT (not a Claude token) for local status/pull helpers."""
+    """Store a kame PAT (not a Claude token) for local status/pull helpers."""
     if not token:
         typer.echo("Create a PAT in Settings → Integrations, then: kame-agent login --token <pat>")
         raise typer.Exit(1)
     if "CLAUDE" in token.upper() or token.startswith("sk-ant"):
-        typer.echo("Refusing Claude/Anthropic credentials. Use a Kame Apply PAT only.")
+        typer.echo("Refusing Claude/Anthropic credentials. Use a kame apply PAT only.")
         raise typer.Exit(2)
     _save({"api_base": api.rstrip("/"), "pat": token})
-    typer.echo("Saved Kame PAT to ~/.config/kame-agent/config.json")
+    typer.echo("Saved kame PAT to ~/.config/kame-agent/config.json")
 
 
 @app.command()

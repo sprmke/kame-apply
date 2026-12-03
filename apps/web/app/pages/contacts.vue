@@ -4,6 +4,7 @@ import {
   FnButton,
   FnEmptyState,
   FnField,
+  FnIconTile,
   FnSectionCard,
   FnSkeleton,
   FnSkeletonGroup,
@@ -205,7 +206,7 @@ async function importContacts() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5">
+  <div class="app-page flex w-full flex-col gap-5">
     <PageHeader :title="t('contacts.title')" :lede="t('contacts.lede')" />
 
     <FnSectionCard :title="t('contacts.pasteTitle')" :intro="t('contacts.pasteIntro')">
@@ -214,18 +215,20 @@ async function importContacts() {
       </FnField>
 
       <div v-if="raw.trim()" class="flex flex-col gap-2">
-        <p class="text-sm font-semibold text-ink-900">
+        <p class="text-sm font-semibold text-text">
           {{ t("contacts.preview", { n: drafts.length }, drafts.length) }}
         </p>
-        <p v-if="!drafts.length" class="text-sm text-ink-600">{{ t("contacts.nothingFound") }}</p>
-        <ul v-else class="divide-y divide-rule rounded-lg border border-rule">
+        <p v-if="!drafts.length" class="text-sm text-text-secondary">
+          {{ t("contacts.nothingFound") }}
+        </p>
+        <ul v-else class="divide-y divide-border rounded-lg border border-border">
           <li
             v-for="(d, i) in drafts.slice(0, 6)"
             :key="`${d.email}-${i}`"
             class="px-3 py-2 text-sm"
           >
-            <p class="font-medium text-ink-900">{{ d.name }}</p>
-            <p class="text-ink-600">
+            <p class="font-medium text-text">{{ d.name }}</p>
+            <p class="text-text-secondary">
               {{ [d.title, d.company, d.email].filter(Boolean).join(" · ") }}
             </p>
           </li>
@@ -252,7 +255,7 @@ async function importContacts() {
 
     <FnSkeletonGroup v-if="contacts.isPending.value" :label="t('common.loading')">
       <ul
-        class="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-paper-1 shadow-[var(--shadow-card)]"
+        class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]"
       >
         <li v-for="n in 4" :key="n" class="flex flex-col gap-2 px-4 py-3">
           <FnSkeleton class="h-4 w-2/5" />
@@ -263,13 +266,18 @@ async function importContacts() {
     <FnEmptyState v-else-if="!(contacts.data.value ?? []).length" :title="t('contacts.empty')" />
     <ul
       v-else
-      class="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-paper-1 shadow-[var(--shadow-card)]"
+      class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]"
     >
-      <li v-for="c in contacts.data.value ?? []" :key="c.id" class="px-4 py-3">
-        <p class="font-medium text-ink-900">{{ c.name }}</p>
-        <p class="text-sm text-ink-600">
-          {{ [c.title, c.company, c.email].filter(Boolean).join(" · ") }}
-        </p>
+      <li v-for="c in contacts.data.value ?? []" :key="c.id" class="flex gap-3 px-4 py-3">
+        <FnIconTile hue="blue" size="sm" class="shrink-0">
+          <NavIcon name="ph:address-book" :size="18" />
+        </FnIconTile>
+        <div class="min-w-0">
+          <p class="font-medium text-text">{{ c.name }}</p>
+          <p class="text-sm text-text-secondary">
+            {{ [c.title, c.company, c.email].filter(Boolean).join(" · ") }}
+          </p>
+        </div>
       </li>
     </ul>
   </div>

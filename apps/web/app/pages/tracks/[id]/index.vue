@@ -30,7 +30,6 @@ const toast = useToast();
 const apiError = useApiError();
 const ws = useWorkspaceStore();
 const qc = useQueryClient();
-const fmt = useFormat();
 const exp = useExperience();
 
 const trackId = computed(() => String(route.params.id));
@@ -49,10 +48,6 @@ const runs = useQuery({
   refetchInterval: computed(() => (searchingProxy.value ? 5000 : 30_000)),
 });
 const lastRun = computed(() => runs.data.value?.[0] ?? null);
-const lastRunNew = computed(() => {
-  const progress = lastRun.value?.progress as Record<string, unknown> | undefined;
-  return Number(progress?.linked ?? 0);
-});
 
 const detail = useQuery({
   queryKey: computed(() => ["track", ws.currentId, trackId.value]),
@@ -153,10 +148,6 @@ async function runNow() {
   }
 }
 
-const viewMatchesTo = computed(() =>
-  lastRunNew.value > 0 ? `/jobs?track=${trackId.value}&status=new` : `/jobs?track=${trackId.value}`,
-);
-
 const rows = computed(() => jobs.data.value ?? []);
 const foundGroups = computed(() => groupByFoundDay(rows.value));
 
@@ -206,50 +197,32 @@ function salaryLine(s: unknown): string {
   <TrackShell :track-id="trackId">
     <div class="flex flex-col gap-5">
       <SetupDonePanel :track-id="trackId" />
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="min-w-0 text-sm text-ink-600">
-          <template v-if="searching">
-            <button
-              type="button"
-              class="inline-flex min-h-11 items-center gap-2 text-left font-semibold text-ink-900 hover:text-brand-700"
-              @click="openSheet()"
-            >
-              <span class="size-2 animate-pulse rounded-full bg-ink-600" aria-hidden="true" />
-              {{ t("tracks.searchingBoards") }} · {{ seconds }}s
-            </button>
-            <span v-if="progress" class="mt-1 block">
-              {{
-                t("tracks.runProgress", {
-                  boards: progress.boards_checked ?? 0,
-                  found: progress.jobs_found ?? 0,
-                  new: progress.jobs_new ?? 0,
-                  linked: progress.linked ?? 0,
-                })
-              }}
-            </span>
-          </template>
-          <span v-else-if="lastRun">
-            {{
-              t("tracks.lastSearch", {
-                when: fmt.dateTime(lastRun.started_at || lastRun.created_at),
-              })
-            }}
-            · {{ t("tracks.newMatches", lastRunNew) }}
-          </span>
-          <span v-else>{{ t("tracks.neverRun") }}</span>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
-          <FnChip v-if="industry && industry !== 'general'" tone="neutral">{{
-            exp.packLabel(industry)
-          }}</FnChip>
-          <FnButton tone="primary" :disabled="searching" @click="runNow">
-            {{ searching ? t("tracks.running") : t("jobs.findNow") }}
-          </FnButton>
-          <FnButton as-child tone="quiet">
-            <NuxtLink :to="viewMatchesTo">{{ t("tracks.viewMatches") }}</NuxtLink>
-          </FnButton>
-        </div>
+      <div
+        v-if="searching"
+        class="rounded-xl border border-border bg-surface-muted px-4 py-3 text-sm text-text-secondary"
+      >
+        <button
+          type="button"
+          class="inline-flex min-h-11 items-center gap-2 text-left font-semibold text-text hover:text-primary-700"
+          @click="openSheet()"
+        >
+          <span class="size-2 animate-pulse rounded-full bg-warning-700" aria-hidden="true" />
+          {{ t("tracks.searchingBoards") }} · {{ seconds }}s
+        </button>
+        <span v-if="progress" class="mt-1 block">
+          {{
+            t("tracks.runProgress", {
+              boards: progress.boards_checked ?? 0,
+              found: progress.jobs_found ?? 0,
+              new: progress.jobs_new ?? 0,
+              linked: progress.linked ?? 0,
+            })
+          }}
+        </span>
       </div>
+      <FnChip v-else-if="industry && industry !== 'general'" tone="neutral" class="w-fit">{{
+        exp.packLabel(industry)
+      }}</FnChip>
 
       <FnSkeletonGroup
         v-if="jobs.isPending.value"
@@ -259,7 +232,7 @@ function salaryLine(s: unknown): string {
         <div
           v-for="n in 4"
           :key="n"
-          class="flex min-h-20 items-start gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)]"
+          class="flex min-h-20 items-start gap-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
         >
           <FnSkeleton class="h-8 w-10 shrink-0 rounded-md" />
           <div class="flex min-w-0 flex-1 flex-col gap-2">
@@ -273,9 +246,9 @@ function salaryLine(s: unknown): string {
 
       <div
         v-if="thinCoverage"
-        class="flex flex-col gap-2 rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm"
+        class="flex flex-col gap-2 rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm"
       >
-        <p class="font-semibold text-ink-900">
+        <p class="font-semibold text-text">
           {{
             t("tracks.coverageTitle", {
               field: exp.packLabel(industry),
@@ -283,10 +256,10 @@ function salaryLine(s: unknown): string {
             })
           }}
         </p>
-        <p class="text-ink-600">{{ t("tracks.coverageBody") }}</p>
+        <p class="text-text-secondary">{{ t("tracks.coverageBody") }}</p>
         <NuxtLink
           to="/settings/alerts"
-          class="font-semibold text-brand-700 underline underline-offset-2"
+          class="font-semibold text-primary-700 underline underline-offset-2"
           >{{ t("tracks.addAlert") }}</NuxtLink
         >
       </div>
@@ -303,22 +276,22 @@ function salaryLine(s: unknown): string {
 
       <div v-else class="flex flex-col gap-5">
         <section v-for="group in foundGroups" :key="group.key" class="flex flex-col gap-2">
-          <h2 class="text-xs font-semibold tracking-wide text-ink-400 uppercase">
+          <h2 class="text-xs font-semibold text-text-muted">
             {{ foundHeading(group.key) }}
           </h2>
           <ul class="flex flex-col gap-2">
             <li v-for="job in group.rows" :key="job.id">
               <NuxtLink
                 :to="`/jobs?track=${trackId}&job=${job.id}`"
-                class="flex items-start gap-3 rounded-xl border border-rule bg-paper-1 p-4 shadow-[var(--shadow-card)] transition-colors hover:border-brand-200 hover:bg-brand-50"
+                class="flex items-start gap-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)] transition-colors hover:border-primary-200 hover:bg-primary-50"
               >
                 <span
-                  class="grid min-w-10 place-items-center rounded-md bg-paper-2 px-1.5 py-1 text-sm font-bold tabular-nums text-brand-700"
+                  class="grid min-w-10 place-items-center rounded-md bg-surface-muted px-1.5 py-1 text-sm font-bold tabular-nums text-primary-700"
                   >{{ job.score != null ? Math.round(job.score) : "-" }}</span
                 >
                 <span class="min-w-0 flex-1">
-                  <span class="block font-semibold text-ink-900">{{ job.title }}</span>
-                  <span class="block text-sm text-ink-600">
+                  <span class="block font-semibold text-text">{{ job.title }}</span>
+                  <span class="block text-sm text-text-secondary">
                     {{ job.company_name }}
                     <span v-if="job.work_mode"> · {{ workModeLabel(job.work_mode) }}</span>
                     <span v-if="salaryLine(job.salary)"> · {{ salaryLine(job.salary) }}</span>
@@ -329,7 +302,7 @@ function salaryLine(s: unknown): string {
                   :level="sealLevel(job.risk_level)"
                   :label="sealLabel(job.risk_level)"
                 />
-                <NavIcon name="ph:caret-right" :size="16" class="mt-1 shrink-0 text-ink-400" />
+                <NavIcon name="ph:caret-right" :size="16" class="mt-1 shrink-0 text-text-muted" />
               </NuxtLink>
             </li>
           </ul>
@@ -337,40 +310,46 @@ function salaryLine(s: unknown): string {
       </div>
 
       <details
-        class="rounded-xl border border-rule bg-paper-1 p-4 text-sm shadow-[var(--shadow-card)]"
+        class="group rounded-xl border border-border bg-surface p-4 text-sm shadow-[var(--shadow-card)]"
       >
         <summary
-          class="flex min-h-11 cursor-pointer list-none items-center font-semibold text-ink-900"
+          class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-text"
         >
           {{ t("tracks.whereWeLook") }}
+          <NavIcon
+            name="ph:caret-down"
+            :size="16"
+            class="shrink-0 text-text-muted transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
         </summary>
         <div v-if="whereLook.data.value" class="mt-3 flex flex-col gap-4">
           <div>
-            <p class="text-xs font-semibold tracking-wide text-ink-400 uppercase">
+            <p class="text-xs font-semibold text-text-muted">
               {{ t("tracks.searchTerms") }}
             </p>
             <ul
               v-if="whereLook.data.value.queries.length"
-              class="mt-1 flex flex-col gap-1 text-ink-600"
+              class="mt-1 flex flex-col gap-1 text-text-secondary"
             >
               <li v-for="(query, i) in whereLook.data.value.queries" :key="i">
                 {{ query.keywords }}
                 <template v-if="query.location">in {{ query.location }}</template>
               </li>
             </ul>
-            <p v-else class="mt-1 text-ink-600">{{ t("tracks.noSearchTerms") }}</p>
+            <p v-else class="mt-1 text-text-secondary">{{ t("tracks.noSearchTerms") }}</p>
           </div>
           <div>
-            <p class="text-xs font-semibold tracking-wide text-ink-400 uppercase">
+            <p class="text-xs font-semibold text-text-muted">
               {{ t("tracks.sources") }}
             </p>
             <ul class="mt-1 flex flex-col gap-1">
               <li
                 v-for="adapter in whereLook.data.value.adapters"
                 :key="adapter.key"
-                class="flex flex-wrap items-center gap-2 text-ink-600"
+                class="flex flex-wrap items-center gap-2 text-text-secondary"
               >
-                <span class="text-ink-900">{{ adapter.name }}</span>
+                <span class="text-text">{{ adapter.name }}</span>
                 <span class="text-xs">{{
                   adapter.configured ? t("tracks.ready") : t("tracks.setupNeeded")
                 }}</span>

@@ -9,7 +9,7 @@ defineProps<{ term: string; definition: string }>();
   <FnTooltip :text="definition" side="top">
     <button
       type="button"
-      class="inline cursor-help border-b border-dotted border-edge text-inherit underline-offset-2 hover:border-ink-600"
+      class="inline min-h-11 cursor-help border-b border-dotted border-border-strong text-inherit underline-offset-2 hover:border-text-secondary"
       :aria-label="`${term}: ${definition}`"
     >
       {{ term }}

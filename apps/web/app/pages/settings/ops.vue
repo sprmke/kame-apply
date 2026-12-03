@@ -83,7 +83,7 @@ const budgetUsd = computed(() =>
 </script>
 
 <template>
-  <section class="flex max-w-3xl flex-col gap-6">
+  <section class="flex flex-col gap-5">
     <PageHeader :title="t('ops.title')" />
 
     <FnSkeletonGroup
@@ -114,13 +114,13 @@ const budgetUsd = computed(() =>
             :key="f.feature"
             class="flex items-baseline justify-between gap-4"
           >
-            <span class="text-ink-900">{{ featureLabel(f.feature) }}</span>
-            <span class="text-ink-600 tabular-nums"
+            <span class="text-text">{{ featureLabel(f.feature) }}</span>
+            <span class="text-text-secondary tabular-nums"
               >${{ (f.cost_micros / 1_000_000).toFixed(3) }} · {{ f.calls }}</span
             >
           </li>
         </ul>
-        <p v-else class="text-sm text-ink-600">{{ t("ops.noCost") }}</p>
+        <p v-else class="text-sm text-text-secondary">{{ t("ops.noCost") }}</p>
       </FnSectionCard>
 
       <FnSectionCard :title="t('ops.sources')">
@@ -130,14 +130,14 @@ const budgetUsd = computed(() =>
             :key="s.id"
             class="flex flex-wrap items-baseline justify-between gap-x-4"
           >
-            <span class="text-ink-900">{{ s.name }}</span>
-            <span class="text-ink-600">
+            <span class="text-text">{{ s.name }}</span>
+            <span class="text-text-secondary">
               {{ s.circuit_open ? t("sources.circuit") : t("sources.ok") }} · {{ s.jobs_ingested }}
               {{ t("sources.jobs") }}
             </span>
           </li>
         </ul>
-        <p v-else class="text-sm text-ink-600">{{ t("ops.noSources") }}</p>
+        <p v-else class="text-sm text-text-secondary">{{ t("ops.noSources") }}</p>
       </FnSectionCard>
 
       <FnSectionCard :title="t('ops.runs')">
@@ -147,16 +147,14 @@ const budgetUsd = computed(() =>
             :key="r.id"
             class="flex flex-wrap items-baseline justify-between gap-x-4"
           >
-            <span class="text-ink-900">{{
-              t(`ops.status_${statusKey[r.status] ?? "unknown"}`)
-            }}</span>
-            <span class="text-ink-600">
+            <span class="text-text">{{ t(`ops.status_${statusKey[r.status] ?? "unknown"}`) }}</span>
+            <span class="text-text-secondary">
               {{ triggerLabel(r.trigger) }} ·
               {{ r.created_at ? fmt.dateTime(r.created_at) : "" }}
             </span>
           </li>
         </ul>
-        <p v-else class="text-sm text-ink-600">{{ t("ops.emptyRuns") }}</p>
+        <p v-else class="text-sm text-text-secondary">{{ t("ops.emptyRuns") }}</p>
       </FnSectionCard>
     </template>
   </section>

@@ -15,6 +15,7 @@
     "fix-migration-issues",
     "git-commits",
     "human-copy",
+    "impeccable",
     "industry-pack",
     "karpathy-guidelines",
     "live-view",
@@ -66,12 +67,17 @@
     "workflow-wont-do": ".cursor/commands/workflow-wont-do.md"
   },
   "agents": [
+    "impeccable-manual-edit-applier.toml",
     "ux-reviewer.toml",
     "verifier.toml",
     "design-reviewer.toml",
     "security-auditor.toml",
     "debugger.toml",
-    "test-runner.toml"
+    "impeccable-finish-reviewer.toml",
+    "impeccable-asset-producer.toml",
+    "test-runner.toml",
+    "impeccable-documenter.toml",
+    "impeccable-motion-reviewer.toml"
   ],
   "rules": [
     {
@@ -195,6 +201,11 @@
       "scope": "Task-specific; read when relevant"
     },
     {
+      "path": ".cursor/rules/saasto-design.mdc",
+      "always": false,
+      "scope": "- apps/web/**/*.vue"
+    },
+    {
       "path": ".cursor/rules/security.mdc",
       "always": false,
       "scope": "- apps/api/app/core/**"
@@ -203,11 +214,6 @@
       "path": ".cursor/rules/self-review.mdc",
       "always": false,
       "scope": "Task-specific; read when relevant"
-    },
-    {
-      "path": ".cursor/rules/signal-design.mdc",
-      "always": false,
-      "scope": "- apps/web/**"
     },
     {
       "path": ".cursor/rules/superpowers-opt-in.mdc",

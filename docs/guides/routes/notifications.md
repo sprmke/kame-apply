@@ -11,7 +11,7 @@
 
 ## Overview
 
-Notification center: Needs-you items plus in-app inbox. Bell in the shell links here.
+Notification center: Needs-you items plus the in-app inbox. The page title is **Notifications**; the feed tab and its section stay **Inbox**. The bell in the shell links here.
 
 ## User-facing knowledge
 

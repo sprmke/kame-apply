@@ -31,7 +31,7 @@ def render_digest_text(
     *, strong: int, needs: int, flags: int, lines: list[str], auto_submitted: int = 0
 ) -> str:
     parts = [
-        "Kame Apply daily digest",
+        "kame apply daily digest",
         "",
         f"Strong matches: {strong}",
         f"Needs you: {needs}",
