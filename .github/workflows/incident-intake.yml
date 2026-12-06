@@ -1,0 +1,50 @@
+name: Incident intake
+
+# One issue per problem when a base-branch or scheduled run fails, or a production deploy fails.
+# GitHub pushes the event; there is no polling here. The logic lives in .github/scripts/incident_intake.py.
+# Installed by kame-ops (docs/workflow/in-progress/auto-incident-response.md). Run "Incident drill" to test it.
+
+on:
+  workflow_run:
+    workflows: ["CI", "Incident drill"]
+    types: [completed]
+  deployment_status:
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+jobs:
+  intake:
+    name: file or update the incident issue
+    # Preview deploys and PR-branch runs belong to the PR. Only base-branch and production events can be incidents.
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event != 'pull_request') ||
+      (github.event_name == 'deployment_status' &&
+       (github.event.deployment_status.state == 'failure' ||
+        github.event.deployment_status.state == 'error' ||
+        github.event.deployment_status.state == 'success') &&
+       contains(github.event.deployment.environment, 'production') &&
+       !contains(github.event.deployment.environment, 'preproduction') &&
+       !contains(github.event.deployment.environment, 'reproduction'))
+    concurrency:
+      # One run per event, so a burst cannot drop an incident. The script's fingerprint check plus its post-create
+      # dedupe keeps one open issue per problem even when two events race.
+      group: incident-intake-${{ github.event_name }}-${{ github.event.workflow_run.id || github.event.deployment_status.id }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: File or update one incident issue
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INCIDENT_BASE_BRANCHES: "main"
+          INCIDENT_WORKFLOWS: "CI,Incident drill"
+          INCIDENT_DEPLOY_ENVIRONMENTS: "production"
+        run: python3 .github/scripts/incident_intake.py
