@@ -1,0 +1,33 @@
+name: Incident drill
+
+# A deliberate failure so the incident intake can be tested end to end (st-agent incidents drill <repo>).
+# mode=fail files one incident; a second fail run updates that same issue. mode=success exercises recovery.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "fail (file an incident) or success (recover it)"
+        type: choice
+        options: [fail, success]
+        default: fail
+
+permissions:
+  contents: read
+
+jobs:
+  drill:
+    name: drill
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail or recover with a known marker
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$MODE" = "success" ]; then
+            echo "INCIDENT-DRILL-MARKER: deliberate success; the incident intake should mark it recovered"
+            exit 0
+          fi
+          echo "INCIDENT-DRILL-MARKER: this failure is deliberate; the incident intake should file one issue"
+          echo "Error: incident drill failure (expected)" >&2
+          exit 1
