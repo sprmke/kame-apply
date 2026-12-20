@@ -316,6 +316,11 @@ def _estimate(provider: str, model: str, system: str, prompt: str, max_out: int)
     return cost_micros(provider, model, approx_in, max_out)
 
 
+# Fallback order after the tier's primary: paid providers first so free keys are the last resort.
+# Providers not listed keep their key creation order after these.
+_FALLBACK_RANK = {"anthropic": 0, "openai": 1, "gemini": 2}
+
+
 async def _candidates(ctx: WorkspaceContext, *, tier: str) -> list[tuple[AiCredential, str]]:
     if tier not in TIERS:
         raise ValueError(f"unknown tier {tier}")
@@ -334,9 +339,13 @@ async def _candidates(ctx: WorkspaceContext, *, tier: str) -> list[tuple[AiCrede
             break
     if cfg.fallback_enabled or not out:
         seen = {c.id for c, _ in out}
-        for c in creds:
-            if c.id not in seen and c.provider != primary_provider and c.status == "valid":
-                out.append((c, PROVIDERS[c.provider].tier_models[tier]))
+        others = [
+            c
+            for c in creds
+            if c.id not in seen and c.provider != primary_provider and c.status == "valid"
+        ]
+        others.sort(key=lambda c: _FALLBACK_RANK.get(c.provider, len(_FALLBACK_RANK)))
+        out.extend((c, PROVIDERS[c.provider].tier_models[tier]) for c in others)
     if not out:
         raise AppError("ai_not_configured", "No key is configured for this tier", 409)
     if not cfg.fallback_enabled:
