@@ -12,6 +12,7 @@ import {
   FnPencilText,
   FnRiskSeal,
   FnRouteLine,
+  FnSectionCard,
   FnSkeleton,
   FnSkeletonGroup,
   FnTable,
@@ -243,5 +244,27 @@ describe("useToast", () => {
     expect(toasts.value.some((t) => t.id === id && t.tone === "success")).toBe(true);
     dismiss(id);
     expect(toasts.value.some((t) => t.id === id)).toBe(false);
+  });
+});
+
+describe("FnSectionCard", () => {
+  const slots = { default: "<p>Body</p>", more: "<p>Advanced</p>" };
+
+  it("shows the More options fold when moreLabel is omitted", () => {
+    const w = mount(FnSectionCard, { props: { title: "Task types" }, slots });
+    expect(w.find("details summary").text()).toContain("More options");
+  });
+
+  it("uses a custom fold label", () => {
+    const w = mount(FnSectionCard, {
+      props: { title: "Task types", moreLabel: "Advanced" },
+      slots,
+    });
+    expect(w.find("details summary").text()).toContain("Advanced");
+  });
+
+  it("hides the fold when moreLabel is false", () => {
+    const w = mount(FnSectionCard, { props: { title: "Task types", moreLabel: false }, slots });
+    expect(w.find("details").exists()).toBe(false);
   });
 });
