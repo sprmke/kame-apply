@@ -531,7 +531,8 @@ async def test_fallback_tries_paid_providers_before_free_ones(env):
     )
     calls.clear()
     behavior["mode"] = "401"  # every key fails once, so the calls show the full order
-    await c.post("/api/v1/_ai_probe", headers=owner.h(ws))
+    r = await c.post("/api/v1/_ai_probe", headers=owner.h(ws))
+    assert r.status_code == 409
     assert [x["api_key"] for x in calls] == ["a-key-1111", "o-key-1111", "g-key-1111", "g-key-2222"]
 
 

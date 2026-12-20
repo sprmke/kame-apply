@@ -316,8 +316,8 @@ def _estimate(provider: str, model: str, system: str, prompt: str, max_out: int)
     return cost_micros(provider, model, approx_in, max_out)
 
 
-# Fallback order after the tier's primary: paid providers first so free keys are the last resort.
-# Providers not listed keep their key creation order after these.
+# Fallback order after the tier's primary: Anthropic and OpenAI first, then Gemini, so Gemini's
+# free keys come late. Other providers keep their key creation order after these.
 _FALLBACK_RANK = {"anthropic": 0, "openai": 1, "gemini": 2}
 
 
