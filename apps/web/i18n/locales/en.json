@@ -685,6 +685,7 @@
     "tier_standard": "Everyday tasks",
     "tier_premium": "Best quality",
     "fallback": "Try another provider if a key is rejected",
+    "fallbackHelp": "When on, we try your main provider first, then Anthropic, OpenAI, Gemini and the rest.",
     "connectTitle": "Connect AI",
     "freeTitle": "Use a free provider",
     "freeBadge": "Recommended",
