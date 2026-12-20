@@ -509,7 +509,7 @@ async def test_fallback_provider_takes_over_on_an_outage(env):
     assert r.status_code == 200 and r.json()["provider"] == "groq"
 
 
-async def test_fallback_tries_paid_providers_before_free_ones(env):
+async def test_fallback_follows_a_fixed_provider_priority(env):
     c, outbox = env
     owner, ws, _ = await team(c, outbox)
     for provider, key in (
