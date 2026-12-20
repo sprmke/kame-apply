@@ -344,7 +344,8 @@ async def _candidates(ctx: WorkspaceContext, *, tier: str) -> list[tuple[AiCrede
             for c in creds
             if c.id not in seen and c.provider != primary_provider and c.status == "valid"
         ]
-        others.sort(key=lambda c: _FALLBACK_RANK.get(c.provider, len(_FALLBACK_RANK)))
+        if cfg.fallback_enabled:
+            others.sort(key=lambda c: _FALLBACK_RANK.get(c.provider, len(_FALLBACK_RANK)))
         out.extend((c, PROVIDERS[c.provider].tier_models[tier]) for c in others)
     if not out:
         raise AppError("ai_not_configured", "No key is configured for this tier", 409)

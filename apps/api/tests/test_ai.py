@@ -533,3 +533,19 @@ async def test_fallback_tries_paid_providers_before_free_ones(env):
     behavior["mode"] = "401"  # every key fails once, so the calls show the full order
     await c.post("/api/v1/_ai_probe", headers=owner.h(ws))
     assert [x["api_key"] for x in calls] == ["a-key-1111", "o-key-1111", "g-key-1111", "g-key-2222"]
+
+
+async def test_fallback_off_keeps_creation_order_when_the_mapped_provider_has_no_key(env):
+    c, outbox = env
+    owner, ws, _ = await team(c, outbox)
+    await add(c, owner, ws, provider="gemini", key="g-key-1111")
+    await add(c, owner, ws, provider="anthropic", key="a-key-1111")
+    for row in (await c.get("/api/v1/ai/credentials", headers=owner.h(ws))).json():
+        await c.post(f"/api/v1/ai/credentials/{row['id']}/test", headers=owner.h(ws))
+    await c.patch(
+        "/api/v1/ai/settings",
+        json={"tier_models": {"standard": {"provider": "openai", "model": "gpt-4o"}}},
+        headers=owner.h(ws),
+    )
+    r = await c.post("/api/v1/_ai_probe", headers=owner.h(ws))
+    assert r.status_code == 200 and r.json()["provider"] == "gemini"
