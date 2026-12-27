@@ -293,12 +293,14 @@ function writeState(state) {
   return true;
 }
 
-function baseEnv(extra) {
+function baseEnv(extra, source = process.env) {
   const env = Object.fromEntries(
-    BASE_ENV_KEYS.filter((key) => process.env[key]).map((key) => [key, process.env[key]]),
+    BASE_ENV_KEYS.filter((key) => source[key]).map((key) => [key, source[key]]),
   );
   return { ...env, ...extra };
 }
+
+export const dockerEnv = (source) => baseEnv({ COMPOSE_DISABLE_ENV_FILE: "true" }, source);
 
 function apiEnv(api, web) {
   const env = {
@@ -334,7 +336,7 @@ const psql = (db, sql) =>
     db,
     "-c",
     sql,
-  ]);
+  ], { env: dockerEnv() });
 
 function ensureDatabase() {
   const exists = psql("postgres", `select 1 from pg_database where datname = '${DB_NAME}'`);
@@ -554,7 +556,7 @@ async function up() {
           "run pnpm install && uv sync --all-packages",
         );
     }
-    sh("pnpm", ["run", "dev:docker"], { env: baseEnv() });
+    sh("pnpm", ["run", "dev:docker"], { env: dockerEnv() });
     state.database = ensureDatabase();
     alembic("upgrade");
     const ports = await pickPorts();

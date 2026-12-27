@@ -8,6 +8,7 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   LOCAL_DB,
+  dockerEnv,
   drain,
   errorFeed,
   evidencePath,
@@ -163,6 +164,11 @@ describe("sameRun", () => {
 describe("process arguments", () => {
   it("looks up only the loopback IPv4 listener", () => {
     assert.deepEqual(listenerArgs(3721), ["-nP", "-iTCP@127.0.0.1:3721", "-sTCP:LISTEN", "-t"]);
+  });
+
+  it("gives every Docker command the local endpoint and no Compose .env", () => {
+    const env = dockerEnv({ PATH: "/bin", DOCKER_HOST: "tcp://far:2375", DOCKER_CONTEXT: "far" });
+    assert.deepEqual(env, { PATH: "/bin", COMPOSE_DISABLE_ENV_FILE: "true" });
   });
 
   it("keeps nuxt dev off every .env file", () => {
