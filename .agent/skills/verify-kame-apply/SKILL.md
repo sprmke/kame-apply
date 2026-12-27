@@ -60,7 +60,8 @@ node $C wait-settle
 node $C console                                 # errors since the last command
 ```
 
-- Every command checks the page is on this worktree's exact web origin before and after it acts, then waits
+- Every command but `console` checks the page is on this worktree's exact web origin after it acts (`click`,
+  `fill`, `press` and the rest also before; `open` and `login` refuse a target off it), then waits
   until requests finish and the layout stops moving (`"settled": true`; when false, `pending` lists open
   requests). The first visit to a route in `nuxt dev` compiles it; run `wait-settle` if it did not settle.
   `settled` only covers requests started during that command. Requests an earlier command left in `pending` are
@@ -81,7 +82,7 @@ node $C console                                 # errors since the last command
 ## Evidence
 
 `node $C screenshot [--name today-375] [--width <w>] [--pr <n>] [--full]` waits for the layout to settle
-and writes `~/Projects/personal-projects/kame-ops/state/evidence/kame-apply-<pr|local>/<head>/<name>.png`
+(and captures nothing, `ok: false`, when it does not) and writes `~/Projects/personal-projects/kame-ops/state/evidence/kame-apply-<pr|local>/<head>/<name>.png`
 (`<head>` is the 12-character commit at capture time; `dirty` says whether the tree had changes). The default
 name is `<path>-<width>`. It never writes inside the worktree, and refuses a path that resolves outside the
 evidence folder. `<w>` is one of the repo's test widths: 320, 375, 414, 768, 820, 1024, 1280, 1440, 1920, 2560.

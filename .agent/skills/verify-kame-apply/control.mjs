@@ -224,6 +224,10 @@ const owned = (record) => Boolean(record?.pid) && ownedBy(record, liveProc(recor
 const pgidOf = (pid) => Number(probe("ps", ["-o", "pgid=", "-p", `${pid}`]));
 const listener = (port) =>
   Number(probe("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"]).split("\n")[0]) || null;
+const portHolder = (record) => {
+  const pid = listener(record.port);
+  return { pid, ours: Boolean(pid) && pgidOf(pid) === record.pid };
+};
 const head = () => sh("git", ["rev-parse", "--short=12", "HEAD"]);
 const dirty = () => sh("git", ["status", "--porcelain"]).length > 0;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -561,9 +565,19 @@ async function up() {
     writeState(state);
     const running = (name) =>
       owned(state[name]) || fail(`the ${name} process exited`, `read .local/verify/${name}.log`);
+    const holdsPort = (name) => {
+      const { pid, ours } = portHolder(state[name]);
+      if (!ours) {
+        fail(
+          `port ${state[name].port} is answered by pid ${pid ?? "none"}, not the ${name} this up started`,
+          "another checkout took the port: run down, then up",
+        );
+      }
+    };
     if (!(await waitFor(async () => running("api") && apiReady(apiOrigin), 180_000))) {
       fail(`${apiOrigin}/readyz is not ready after 3 minutes`, "read .local/verify/api.log");
     }
+    holdsPort("api");
     await ensureTestUser(apiOrigin);
     const webEnv = baseEnv({ NUXT_PUBLIC_API_BASE: apiOrigin, NUXT_PUBLIC_SENTRY_DSN: "" });
     const nuxt = ["dev", "--host", "127.0.0.1", "--port", `${ports.web}`];
@@ -587,6 +601,7 @@ async function up() {
     );
     if (!served)
       fail(`${webOrigin}/login did not answer in 5 minutes`, "read .local/verify/web.log");
+    holdsPort("web");
     if (served.apiBase !== apiOrigin) {
       fail(`the web app calls "${served.apiBase}", not ${apiOrigin}`, "refusing a non-local API");
     }
@@ -621,10 +636,10 @@ async function doctor() {
   const served = await servedApiBase(state.web.origin);
   const migrations = migrationsAtHead();
   const portOwner = (name) => {
-    const pid = listener(state[name].port);
+    const { pid, ours } = portHolder(state[name]);
     return [
       `${name} port`,
-      Boolean(pid) && pgidOf(pid) === state[name].pid,
+      ours,
       `${state[name].port}: listener ${pid ?? "none"}, group ${state[name].pid}`,
     ];
   };
@@ -871,12 +886,23 @@ async function drive(command, args, flags) {
     if (!result.settled) result.pending = [...inflight].slice(0, 5).map((r) => r.url());
     assertOrigin(page, state.web.origin);
     if (command === "snapshot") result.snapshot = await page.locator("body").ariaSnapshot();
-    if (command === "screenshot") Object.assign(result, await capture(page, flags));
+    if (command === "screenshot") {
+      refuseUnsettled(result);
+      Object.assign(result, await capture(page, flags));
+    }
     return { ...result, ...(await finish()) };
   } catch (error) {
     error.context = await finish();
     throw error;
   }
+}
+
+export function refuseUnsettled({ settled, pending = [] }) {
+  if (settled) return;
+  fail(
+    `the page did not settle (${pending.join(", ") || "layout still moving"}), so nothing was captured`,
+    "run wait-settle, then screenshot",
+  );
 }
 
 async function capture(page, flags) {

@@ -14,6 +14,7 @@ import {
   ownedBy,
   parseArgs,
   readPassword,
+  refuseUnsettled,
   sameOrigin,
 } from "./control.mjs";
 
@@ -142,6 +143,17 @@ describe("ownedBy", () => {
     assert.equal(ownedBy({ ...record, start: "" }, { start: "", cwd: record.cwd }), false);
     assert.equal(ownedBy({ ...record, pid: -1 }, { start: record.start, cwd: record.cwd }), false);
     assert.equal(ownedBy(null, { start: record.start, cwd: record.cwd }), false);
+  });
+});
+
+describe("refuseUnsettled", () => {
+  it("lets a settled page through and refuses an unsettled one with what is still open", () => {
+    assert.doesNotThrow(() => refuseUnsettled({ settled: true }));
+    assert.throws(
+      () => refuseUnsettled({ settled: false, pending: ["http://127.0.0.1:8721/api/v1/tracks"] }),
+      /did not settle \(http:\/\/127\.0\.0\.1:8721\/api\/v1\/tracks\), so nothing was captured/,
+    );
+    assert.throws(() => refuseUnsettled({ settled: false }), /layout still moving/);
   });
 });
 
