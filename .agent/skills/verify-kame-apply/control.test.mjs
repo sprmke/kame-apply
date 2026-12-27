@@ -11,11 +11,14 @@ import {
   drain,
   errorFeed,
   evidencePath,
+  listenerArgs,
+  nuxtArgs,
   ownedBy,
   parseArgs,
   readPassword,
   refuseUnsettled,
   sameOrigin,
+  sameRun,
 } from "./control.mjs";
 
 const CONTROL = fileURLToPath(new URL("./control.mjs", import.meta.url));
@@ -143,6 +146,32 @@ describe("ownedBy", () => {
     assert.equal(ownedBy({ ...record, start: "" }, { start: "", cwd: record.cwd }), false);
     assert.equal(ownedBy({ ...record, pid: -1 }, { start: record.start, cwd: record.cwd }), false);
     assert.equal(ownedBy(null, { start: record.start, cwd: record.cwd }), false);
+  });
+});
+
+describe("sameRun", () => {
+  const web = { pid: 4242, start: "Mon Dec 21 06:20:44 2026" };
+  it("lets a command publish state only while its run still owns the record", () => {
+    assert.equal(sameRun({ phase: "ready", web }, { web }), true);
+    assert.equal(sameRun(null, { web }), false);
+    assert.equal(sameRun({ phase: "starting" }, { web }), false);
+    assert.equal(sameRun({ phase: "ready", web: { ...web, pid: 4343 } }, { web }), false);
+    assert.equal(sameRun({ phase: "ready", web: { ...web, start: "Tue" } }, { web }), false);
+  });
+});
+
+describe("process arguments", () => {
+  it("looks up only the loopback IPv4 listener", () => {
+    assert.deepEqual(listenerArgs(3721), ["-nP", "-iTCP@127.0.0.1:3721", "-sTCP:LISTEN", "-t"]);
+  });
+
+  it("keeps nuxt dev off every .env file", () => {
+    const args = nuxtArgs(3721);
+    assert.deepEqual(args.slice(args.indexOf("--dotenv"), args.indexOf("--dotenv") + 2), [
+      "--dotenv",
+      "/dev/null",
+    ]);
+    assert.deepEqual(args.slice(0, 5), ["dev", "--host", "127.0.0.1", "--port", "3721"]);
   });
 });
 

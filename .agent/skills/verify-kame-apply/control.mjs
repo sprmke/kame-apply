@@ -222,8 +222,17 @@ const liveProc = (pid) => ({
 });
 const owned = (record) => Boolean(record?.pid) && ownedBy(record, liveProc(record.pid));
 const pgidOf = (pid) => Number(probe("ps", ["-o", "pgid=", "-p", `${pid}`]));
-const listener = (port) =>
-  Number(probe("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"]).split("\n")[0]) || null;
+export const listenerArgs = (port) => ["-nP", `-iTCP@127.0.0.1:${port}`, "-sTCP:LISTEN", "-t"];
+export const nuxtArgs = (port) => [
+  "dev",
+  "--host",
+  "127.0.0.1",
+  "--port",
+  `${port}`,
+  "--dotenv",
+  "/dev/null",
+];
+const listener = (port) => Number(probe("lsof", listenerArgs(port)).split("\n")[0]) || null;
 const portHolder = (record) => {
   const pid = listener(record.port);
   return { pid, ours: Boolean(pid) && pgidOf(pid) === record.pid };
@@ -268,10 +277,20 @@ const readState = () => {
   }
 };
 
+export const sameRun = (now, state) =>
+  now?.phase === "ready" && now.web?.pid === state.web.pid && now.web.start === state.web.start;
+
+function publish(state) {
+  if (!sameRun(readState(), state)) return false;
+  writeState(state);
+  return true;
+}
+
 function writeState(state) {
   const tmp = `${STATE_FILE}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, `${JSON.stringify(state, null, 2)}\n`);
   fs.renameSync(tmp, STATE_FILE);
+  return true;
 }
 
 function baseEnv(extra) {
@@ -580,9 +599,8 @@ async function up() {
     holdsPort("api");
     await ensureTestUser(apiOrigin);
     const webEnv = baseEnv({ NUXT_PUBLIC_API_BASE: apiOrigin, NUXT_PUBLIC_SENTRY_DSN: "" });
-    const nuxt = ["dev", "--host", "127.0.0.1", "--port", `${ports.web}`];
     state.web = {
-      ...spawnTracked("web", path.join(WEB_DIR, "node_modules/.bin/nuxt"), nuxt, {
+      ...spawnTracked("web", path.join(WEB_DIR, "node_modules/.bin/nuxt"), nuxtArgs(ports.web), {
         cwd: WEB_DIR,
         env: webEnv,
       }),
@@ -696,7 +714,7 @@ async function down() {
   };
 }
 
-async function connect(state) {
+async function connect(state, save = writeState) {
   const { chromium } = await import("@playwright/test");
   const width = state.width ?? 1280;
   if (owned(state.browser) && !state.browser.cdpPort) await stopRecorded({ browser: state.browser });
@@ -716,7 +734,12 @@ async function connect(state) {
       cwd: DIR,
       env: baseEnv(),
     });
-    writeState(state);
+    const keep = () => {
+      if (save(state)) return;
+      signalGroup(state.browser.pid, "SIGTERM");
+      fail("this run was taken down while the command ran", "run up");
+    };
+    keep();
     const cdpPort = await waitFor(
       () => fs.existsSync(portFile) && Number(fs.readFileSync(portFile, "utf8").split("\n")[0]),
       20_000,
@@ -724,7 +747,7 @@ async function connect(state) {
     );
     if (!cdpPort) fail("headless Chrome did not start", "read .local/verify/browser.log, run down");
     state.browser.cdpPort = cdpPort;
-    writeState(state);
+    keep();
   }
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${state.browser.cdpPort}`);
   const context = browser.contexts()[0];
@@ -867,8 +890,13 @@ async function act(command, args, flags, state, page) {
 async function drive(command, args, flags) {
   const state = readState();
   if (state?.phase !== "ready") fail("nothing ready for this worktree", "run up");
+  for (const name of ["api", "web"]) {
+    if (!owned(state[name]) || !portHolder(state[name]).ours) {
+      fail(`the ${name} this up started no longer answers port ${state[name].port}`, "run down, then up");
+    }
+  }
   if (flags.width) state.width = flags.width;
-  const { page, inflight, errors } = await connect(state);
+  const { page, inflight, errors } = await connect(state, publish);
   const finish = async () => {
     await sleep(50);
     const context = {
@@ -876,7 +904,7 @@ async function drive(command, args, flags) {
       viewport: page.viewportSize(),
       errors: drain(state, errors),
     };
-    writeState(state);
+    publish(state);
     return context;
   };
   try {

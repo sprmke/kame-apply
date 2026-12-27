@@ -122,4 +122,5 @@ it after every failed attempt too.
 - Nothing calls a hosted service: no `.env` is read, all URLs are loopback, and `up` refuses a web app that calls
   any API but its own. AI, job discovery and Google sign-in need keys or the internet, so they are not driven.
   One exception: `nuxt dev` fetches icons missing from its local bundle from `api.iconify.design` (icon names
-  only). A slow fetch shows up as `"settled": false` with that URL in `pending`; run the command again.
+  only). A slow fetch shows up as `"settled": false` with that URL in `pending`; run `wait-settle`, then
+  `snapshot`. Never repeat a command that changes state (click, fill, press): its action already ran.
