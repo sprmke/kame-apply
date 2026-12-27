@@ -52,6 +52,7 @@ done
 if [[ -d apps/api/tests ]] && has_script test:api; then step "pytest"; pnpm run test:api; fi
 if has_script check:api-client; then step "api-client drift"; pnpm run check:api-client; fi
 if has_script test:web; then step "vitest"; pnpm run test:web; fi
+if has_script test:verify-skill; then step "verify-kame-apply control tests"; pnpm run test:verify-skill; fi
 if has_script test:evals-lite; then step "evals-lite"; pnpm run test:evals-lite; fi
 
 echo; echo "OK — ci:quality gate passed"
