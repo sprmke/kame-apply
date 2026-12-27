@@ -81,12 +81,13 @@ node $C console                                 # errors since the last command
 
 ## Evidence
 
-`node $C screenshot [--name today-375] [--width <w>] [--pr <n>] [--full]` waits for the layout to settle
+`node $C screenshot [--name today-375] [--width <w>] [--theme light|dark] [--pr <n>] [--full]` waits for the layout to settle
 (and captures nothing, `ok: false`, when it does not) and writes `~/Projects/personal-projects/kame-ops/state/evidence/kame-apply-<pr|local>/<head>/<name>.png`
 (`<head>` is the 12-character commit at capture time; `dirty` says whether the tree had changes). The default
-name is `<path>-<width>`. It never writes inside the worktree, and refuses a path that resolves outside the
+name is `<path>-<width>`, with `-dark` added in the dark theme. It never writes inside the worktree, and refuses a path that resolves outside the
 evidence folder. `<w>` is one of the repo's test widths: 320, 375, 414, 768, 820, 1024, 1280, 1440, 1920, 2560.
-`--width` also works on `open`; the width stays for later commands until changed. With `--pr`,
+`--width` and `--theme` also work on `open`; both stay for later commands until changed. `--theme` sets the browser's
+color scheme (default light), which the app follows while the user has not picked a theme in Settings. With `--pr`,
 `st-agent evidence upload <pr url>` finds the files. Never commit media.
 
 Proof standards:
@@ -96,7 +97,8 @@ Proof standards:
   check the side effect the user relies on: the item still there after `open` reloads the page, or the mail in
   local Mailpit (`curl -s 'http://127.0.0.1:8125/api/v1/search?query=to:<email>'`).
 - Prove a UI change at 375, 820 and 1440 (`.cursor/rules/mobile-responsive.mdc`), and 375 and 1280 for the ship
-  card's before and after; the layouts differ (bottom tab bar on phones, sidebar on desktop).
+  card's before and after; the layouts differ (bottom tab bar on phones, sidebar on desktop). Capture each width
+  in both `--theme light` and `--theme dark` (`docs/design/design-system.md`, required test widths).
 - Local data and the test user only. When the data lacks what a journey needs, the journey fails and the reason
   goes in that feature's Gotchas. Never weaken a journey to make it pass.
 

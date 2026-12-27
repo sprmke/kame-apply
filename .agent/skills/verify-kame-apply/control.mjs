@@ -58,7 +58,7 @@ Usage: node .agent/skills/verify-kame-apply/control.mjs <command> [args] [--flag
                        migrations at head, test user present
   login                sign in on /login as ${TEST_USER.email}
   open <path>          go to a path on this worktree's web origin, e.g. open /tracks
-                       --width ${WIDTH_LIST}
+                       --width ${WIDTH_LIST}, --theme light|dark (both stay until changed)
   snapshot             accessibility tree: roles and names for click and fill
   click <role> <name>  e.g. click button "New search" (exact name, else a unique substring)
                        --nth <n> picks the nth exact match, e.g. click button More --nth 2
@@ -68,7 +68,7 @@ Usage: node .agent/skills/verify-kame-apply/control.mjs <command> [args] [--flag
   console              console errors, page errors and failed requests since the last command
   screenshot           PNG after the layout settles, outside the worktree:
                        ${EVIDENCE_ROOT}/kame-apply-<pr|local>/<head>/<name>.png
-                       --name <a-z0-9->, --width <as open>, --pr <n>, --full
+                       --name <a-z0-9->, --width and --theme <as open>, --pr <n>, --full
   down                 stop what this worktree's up started (PID, start time and folder
                        checked); keeps Docker, the database and the evidence
 
@@ -80,7 +80,7 @@ const COMMANDS = {
   doctor: { arity: [0, 0] },
   down: { arity: [0, 0] },
   login: { arity: [0, 0] },
-  open: { arity: [1, 1], flags: { width: "value" } },
+  open: { arity: [1, 1], flags: { width: "value", theme: "value" } },
   snapshot: { arity: [0, 0] },
   click: { arity: [2, 2], flags: { nth: "value" } },
   fill: { arity: [2, 2] },
@@ -89,7 +89,7 @@ const COMMANDS = {
   console: { arity: [0, 0] },
   screenshot: {
     arity: [0, 0],
-    flags: { name: "value", width: "value", pr: "value", full: "boolean" },
+    flags: { name: "value", width: "value", theme: "value", pr: "value", full: "boolean" },
   },
 };
 
@@ -147,6 +147,9 @@ export function parseArgs(argv) {
   if ("width" in flags) {
     flags.width = Number(flags.width);
     if (!WIDTHS[flags.width]) fail(`--width must be one of ${WIDTH_LIST}`);
+  }
+  if ("theme" in flags && !["light", "dark"].includes(flags.theme)) {
+    fail("--theme must be light or dark");
   }
   if ("name" in flags && !/^[a-z0-9][a-z0-9-]{0,63}$/.test(flags.name)) {
     fail("--name must be lowercase letters, digits and dashes (at most 64)");
@@ -782,6 +785,7 @@ async function connect(state, save = writeState) {
     bounds: { width, height: WIDTHS[width] },
   });
   await page.setViewportSize({ width, height: WIDTHS[width] });
+  await page.emulateMedia({ colorScheme: state.theme ?? "light" });
   const inflight = new Set();
   page.on("request", (r) => r.resourceType() !== "eventsource" && inflight.add(r));
   page.on("requestfinished", (r) => inflight.delete(r));
@@ -805,6 +809,10 @@ export async function errorFeed(context, page) {
   session.on("Log.entryAdded", ({ entry }) => {
     if (entry.level === "error")
       events.push({ type: entry.source, text: entry.text, url: entry.url, ts: entry.timestamp });
+  });
+  page.on("requestfailed", (request) => {
+    const text = request.failure()?.errorText ?? "request failed";
+    events.push({ type: "requestfailed", text, url: request.url(), ts: Date.now() });
   });
   await session.send("Runtime.enable");
   await session.send("Log.enable");
@@ -919,12 +927,14 @@ async function drive(command, args, flags) {
     }
   }
   if (flags.width) state.width = flags.width;
+  if (flags.theme) state.theme = flags.theme;
   const { page, inflight, errors } = await connect(state, publish);
   const finish = async () => {
     await sleep(50);
     const context = {
       url: page.url(),
       viewport: page.viewportSize(),
+      theme: state.theme ?? "light",
       errors: drain(state, errors),
     };
     publish(state);
@@ -939,7 +949,7 @@ async function drive(command, args, flags) {
     if (command === "snapshot") result.snapshot = await page.locator("body").ariaSnapshot();
     if (command === "screenshot") {
       refuseUnsettled(result);
-      Object.assign(result, await capture(page, flags));
+      Object.assign(result, await capture(page, flags, state.theme ?? "light"));
     }
     return { ...result, ...(await finish()) };
   } catch (error) {
@@ -956,19 +966,24 @@ export function refuseUnsettled({ settled, pending = [] }) {
   );
 }
 
-async function capture(page, flags) {
-  const width = page.viewportSize().width;
-  const slug = new URL(page.url()).pathname
+export function shotName({ path: pathname, width, theme, name }) {
+  if (name) return name;
+  const slug = pathname
     .replace(/[^a-z0-9]+/gi, "-")
     .replace(/^-|-$/g, "")
     .toLowerCase();
+  return `${slug || "today"}-${width}${theme === "dark" ? "-dark" : ""}`;
+}
+
+async function capture(page, flags, theme) {
+  const width = page.viewportSize().width;
   const commit = head();
   const file = evidencePath({
     root: EVIDENCE_ROOT,
     worktree: ROOT,
     folder: `kame-apply-${flags.pr ?? "local"}`,
     head: commit,
-    name: flags.name ?? `${slug || "today"}-${width}`,
+    name: shotName({ path: new URL(page.url()).pathname, width, theme, name: flags.name }),
   });
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const resolved = fs.realpathSync(path.dirname(file));
@@ -976,7 +991,7 @@ async function capture(page, flags) {
     fail(`${file} resolves to ${resolved}, outside ${EVIDENCE_ROOT} or inside the worktree`);
   }
   await page.screenshot({ path: file, fullPage: Boolean(flags.full) });
-  return { file, width, head: commit, dirty: dirty() };
+  return { file, width, theme, head: commit, dirty: dirty() };
 }
 
 async function main(argv) {

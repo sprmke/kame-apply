@@ -17,6 +17,7 @@ import {
   nuxtArgs,
   ownedBy,
   parseArgs,
+  shotName,
   readPassword,
   refuseUnsettled,
   sameOrigin,
@@ -53,6 +54,10 @@ describe("parseArgs", () => {
     for (const width of [320, 820, 1440, 2560]) {
       assert.equal(parseArgs(["open", "/", "--width", `${width}`]).flags.width, width);
     }
+    for (const theme of ["light", "dark"]) {
+      assert.equal(parseArgs(["open", "/", "--theme", theme]).flags.theme, theme);
+      assert.equal(parseArgs(["screenshot", "--theme", theme]).flags.theme, theme);
+    }
   });
 
   it("treats everything after -- as text", () => {
@@ -73,6 +78,7 @@ describe("parseArgs", () => {
     [["screenshot", "--full=yes"], /takes no value/],
     [["screenshot", "--width", "1000"], /--width must be one of 320\|375/],
     [["screenshot", "--name", "../x"], /--name must be/],
+    [["open", "/", "--theme", "system"], /--theme must be light or dark/],
     [["screenshot", "--name", "Today"], /--name must be/],
     [["screenshot", "--pr", "12; rm"], /PR number/],
     [["click", "button", "More", "--nth", "0"], /--nth must be/],
@@ -193,6 +199,14 @@ describe("process arguments", () => {
   });
 });
 
+describe("shotName", () => {
+  it("names a capture by path and width, and marks the dark theme", () => {
+    assert.equal(shotName({ path: "/tracks/new", width: 375, theme: "light" }), "tracks-new-375");
+    assert.equal(shotName({ path: "/", width: 1440, theme: "dark" }), "today-1440-dark");
+    assert.equal(shotName({ path: "/", width: 375, theme: "dark", name: "mine" }), "mine");
+  });
+});
+
 describe("refuseUnsettled", () => {
   it("lets a settled page through and refuses an unsettled one with what is still open", () => {
     assert.doesNotThrow(() => refuseUnsettled({ settled: true }));
@@ -237,6 +251,30 @@ describe("CLI", () => {
 });
 
 describe("errorFeed", () => {
+  it("reports a request the network failed, with its URL and reason", async (t) => {
+    const { chromium } = await import("@playwright/test");
+    if (!fs.existsSync(chromium.executablePath())) return t.skip("no Playwright Chromium here");
+    const server = http.createServer((_, res) => res.end("<p>page</p>")).listen(0, "127.0.0.1");
+    await new Promise((resolve) => server.once("listening", resolve));
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      const errors = await errorFeed(context, page);
+      await page.route("**/api/broken", (route) => route.abort("connectionrefused"));
+      await page.goto(`${origin}/`);
+      await page.evaluate(() => fetch("/api/broken").catch(() => null));
+      const failed = drain({}, errors).filter((e) => e.type === "requestfailed");
+      assert.deepEqual(failed.map(({ text, url }) => ({ text, url })), [
+        { text: "net::ERR_CONNECTION_REFUSED", url: `${origin}/api/broken` },
+      ]);
+    } finally {
+      await browser.close();
+      server.close();
+    }
+  });
+
   it("reports an error the page logged while no command was connected", async (t) => {
     const { chromium } = await import("@playwright/test");
     if (!fs.existsSync(chromium.executablePath())) return t.skip("no Playwright Chromium here");
