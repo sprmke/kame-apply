@@ -440,12 +440,16 @@ async function pickPorts() {
   fail(`no free port pair in ${WEB_PORTS.join("-")} / ${API_PORTS.join("-")}`);
 }
 
-function spawnTracked(name, cmd, args, { cwd, env }) {
+async function spawnTracked(name, cmd, args, { cwd, env }) {
   const out = fs.openSync(path.join(DIR, `${name}.log`), "w");
   const child = spawn(cmd, args, { cwd, env, detached: true, stdio: ["ignore", out, out] });
-  child.unref();
   fs.closeSync(out);
-  if (!child.pid) fail(`${name} did not start`, `read ${path.join(DIR, `${name}.log`)}`);
+  const error = await new Promise((resolve) => {
+    child.once("spawn", () => resolve(null));
+    child.once("error", resolve);
+  });
+  if (error) fail(`${name} did not start: ${error.message}`, `check that ${cmd} is installed`);
+  child.unref();
   return { pid: child.pid, start: liveProc(child.pid).start, cwd: fs.realpathSync(cwd) };
 }
 
@@ -603,7 +607,7 @@ async function up() {
       path.join(API_DIR, "app"),
     ];
     state.api = {
-      ...spawnTracked("api", "uv", uvicorn, { cwd: RUN_DIR, env: apiEnv(apiOrigin, webOrigin) }),
+      ...(await spawnTracked("api", "uv", uvicorn, { cwd: RUN_DIR, env: apiEnv(apiOrigin, webOrigin) })),
       port: ports.api,
       origin: apiOrigin,
     };
@@ -626,10 +630,10 @@ async function up() {
     await ensureTestUser(apiOrigin);
     const webEnv = baseEnv({ NUXT_PUBLIC_API_BASE: apiOrigin, NUXT_PUBLIC_SENTRY_DSN: "" });
     state.web = {
-      ...spawnTracked("web", path.join(WEB_DIR, "node_modules/.bin/nuxt"), nuxtArgs(ports.web), {
+      ...(await spawnTracked("web", path.join(WEB_DIR, "node_modules/.bin/nuxt"), nuxtArgs(ports.web), {
         cwd: WEB_DIR,
         env: webEnv,
-      }),
+      })),
       port: ports.web,
       origin: webOrigin,
     };
@@ -756,7 +760,13 @@ async function connect(state, save = writeState) {
       `--user-data-dir=${PROFILE}`,
       "about:blank",
     ];
-    state.browser = spawnTracked("browser", chromium.executablePath(), flags, {
+    if (!fs.existsSync(chromium.executablePath())) {
+      fail(
+        `Playwright Chromium is missing at ${chromium.executablePath()}`,
+        "agents never run playwright install: ask Mike to install the Playwright browsers",
+      );
+    }
+    state.browser = await spawnTracked("browser", chromium.executablePath(), flags, {
       cwd: DIR,
       env: baseEnv(),
     });
@@ -972,7 +982,7 @@ export function shotName({ path: pathname, width, theme, name }) {
     .replace(/[^a-z0-9]+/gi, "-")
     .replace(/^-|-$/g, "")
     .toLowerCase();
-  return `${slug || "today"}-${width}${theme === "dark" ? "-dark" : ""}`;
+  return `${slug || "today"}${theme === "dark" ? "-dark" : ""}-${width}`;
 }
 
 async function capture(page, flags, theme) {
@@ -1020,5 +1030,5 @@ async function main(argv) {
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === SELF) {
-  main(process.argv.slice(2)).then((code) => process.exit(code));
+  main(process.argv.slice(2)).then((code) => process.stdout.write("", () => process.exit(code)));
 }

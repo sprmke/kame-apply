@@ -200,9 +200,9 @@ describe("process arguments", () => {
 });
 
 describe("shotName", () => {
-  it("names a capture by path and width, and marks the dark theme", () => {
+  it("names a capture by path, theme and width, ending in the width for the evidence table", () => {
     assert.equal(shotName({ path: "/tracks/new", width: 375, theme: "light" }), "tracks-new-375");
-    assert.equal(shotName({ path: "/", width: 1440, theme: "dark" }), "today-1440-dark");
+    assert.equal(shotName({ path: "/", width: 1440, theme: "dark" }), "today-dark-1440");
     assert.equal(shotName({ path: "/", width: 375, theme: "dark", name: "mine" }), "mine");
   });
 });
@@ -257,8 +257,9 @@ describe("errorFeed", () => {
     const server = http.createServer((_, res) => res.end("<p>page</p>")).listen(0, "127.0.0.1");
     await new Promise((resolve) => server.once("listening", resolve));
     const origin = `http://127.0.0.1:${server.address().port}`;
-    const browser = await chromium.launch();
+    let browser;
     try {
+      browser = await chromium.launch();
       const context = await browser.newContext();
       const page = await context.newPage();
       const errors = await errorFeed(context, page);
@@ -270,8 +271,11 @@ describe("errorFeed", () => {
         { text: "net::ERR_CONNECTION_REFUSED", url: `${origin}/api/broken` },
       ]);
     } finally {
-      await browser.close();
-      server.close();
+      try {
+        await browser?.close();
+      } finally {
+        server.close();
+      }
     }
   });
 

@@ -9,7 +9,8 @@ description: Launch this worktree's Kame Apply (API and web) on its own local da
 exits 1 with `error` and `hint`. From the worktree root: `C=.agent/skills/verify-kame-apply/control.mjs`, then
 `node $C --help`. Feature map: [features/README.md](features/README.md).
 
-Needs `pnpm install && uv sync --all-packages` in the worktree and Docker running on a local socket (`up` refuses a remote Docker context). Never `playwright install`.
+Needs `pnpm install && uv sync --all-packages` in the worktree and Docker running on a local socket (`up` refuses a remote Docker context). Never `playwright install`: the browsers are installed once on this
+Mac; if Chromium is missing, the browser step fails with that message and Mike installs it.
 
 ## Launch
 
@@ -84,10 +85,11 @@ node $C console                                 # errors since the last command
 `node $C screenshot [--name today-375] [--width <w>] [--theme light|dark] [--pr <n>] [--full]` waits for the layout to settle
 (and captures nothing, `ok: false`, when it does not) and writes `~/Projects/personal-projects/kame-ops/state/evidence/kame-apply-<pr|local>/<head>/<name>.png`
 (`<head>` is the 12-character commit at capture time; `dirty` says whether the tree had changes). The default
-name is `<path>-<width>`, with `-dark` added in the dark theme. It never writes inside the worktree, and refuses a path that resolves outside the
+name is `<path>-<width>`, or `<path>-dark-<width>` in the dark theme. It never writes inside the worktree, and refuses a path that resolves outside the
 evidence folder. `<w>` is one of the repo's test widths: 320, 375, 414, 768, 820, 1024, 1280, 1440, 1920, 2560.
 `--width` and `--theme` also work on `open`; both stay for later commands until changed. `--theme` sets the browser's
-color scheme (default light), which the app follows while the user has not picked a theme in Settings. With `--pr`,
+color scheme (default light), which the app follows until the user picks a theme with the header switch. If that
+switch was used, `login` clears the saved choice; check that the capture shows the theme you asked for. With `--pr`,
 `st-agent evidence upload <pr url>` finds the files. Never commit media.
 
 Proof standards:
@@ -96,9 +98,10 @@ Proof standards:
 - Capture the action and the resulting state with `errors` empty (save for the signed-out refresh 401), and
   check the side effect the user relies on: the item still there after `open` reloads the page, or the mail in
   local Mailpit (`curl -s 'http://127.0.0.1:8125/api/v1/search?query=to:<email>'`).
-- Prove a UI change at 375, 820 and 1440 (`.cursor/rules/mobile-responsive.mdc`), and 375 and 1280 for the ship
-  card's before and after; the layouts differ (bottom tab bar on phones, sidebar on desktop). Capture each width
-  in both `--theme light` and `--theme dark` (`docs/design/design-system.md`, required test widths).
+- Prove a UI change at least at 375, 820 and 1440 (`.cursor/rules/mobile-responsive.mdc`), and 375 and 1280 for
+  the ship card's before and after; the layouts differ (bottom tab bar on phones, sidebar on desktop). The design
+  system's full matrix (`docs/design/design-system.md`, required test widths) is every width above, in both
+  `--theme light` and `--theme dark`: use it for design work and layout changes.
 - Local data and the test user only. When the data lacks what a journey needs, the journey fails and the reason
   goes in that feature's Gotchas. Never weaken a journey to make it pass.
 
