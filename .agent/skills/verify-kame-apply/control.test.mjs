@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import http from "node:http";
+import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   LOCAL_DB,
+  drain,
+  errorFeed,
   evidencePath,
   ownedBy,
   parseArgs,
@@ -40,6 +44,9 @@ describe("parseArgs", () => {
     });
     assert.deepEqual(parseArgs(["open", "/tracks?view=all"]).args, ["/tracks?view=all"]);
     assert.deepEqual(parseArgs(["click", "button", "More", "--nth", "2"]).flags, { nth: 2 });
+    for (const width of [320, 820, 1440, 2560]) {
+      assert.equal(parseArgs(["open", "/", "--width", `${width}`]).flags.width, width);
+    }
   });
 
   it("treats everything after -- as text", () => {
@@ -58,7 +65,7 @@ describe("parseArgs", () => {
     [["screenshot", "--width", "--full"], /--width needs a value/],
     [["screenshot", "--name="], /--name needs a value/],
     [["screenshot", "--full=yes"], /takes no value/],
-    [["screenshot", "--width", "1024"], /375, 768 or 1280/],
+    [["screenshot", "--width", "1000"], /--width must be one of 320\|375/],
     [["screenshot", "--name", "../x"], /--name must be/],
     [["screenshot", "--name", "Today"], /--name must be/],
     [["screenshot", "--pr", "12; rm"], /PR number/],
@@ -167,5 +174,56 @@ describe("CLI", () => {
       { command: "deploy", ok: false },
       (({ command, ok }) => ({ command, ok }))(JSON.parse(bad.stdout)),
     );
+  });
+});
+
+describe("errorFeed", () => {
+  it("reports an error the page logged while no command was connected", async (t) => {
+    const { chromium } = await import("@playwright/test");
+    if (!fs.existsSync(chromium.executablePath())) return t.skip("no Playwright Chromium here");
+    const server = http.createServer((_, res) => res.end("<p>page</p>")).listen(0, "127.0.0.1");
+    await new Promise((resolve) => server.once("listening", resolve));
+    const profile = fs.mkdtempSync(path.join(os.tmpdir(), "verify-kame-apply-test-"));
+    const chrome = spawn(
+      chromium.executablePath(),
+      ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"],
+      { stdio: "ignore" },
+    );
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const command = async () => {
+      let port;
+      while (!port) {
+        await sleep(100);
+        port = Number(
+          fs.readFileSync(path.join(profile, "DevToolsActivePort"), { flag: "a+" }).toString().split("\n")[0],
+        );
+      }
+      const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+      const context = browser.contexts()[0];
+      const page = context.pages()[0];
+      return { browser, page, errors: await errorFeed(context, page) };
+    };
+    try {
+      const state = {};
+      const first = await command();
+      await first.page.goto(`http://127.0.0.1:${server.address().port}/`);
+      await first.page.evaluate(() => setTimeout(() => console.error("late error"), 300));
+      assert.deepEqual(drain(state, first.errors), []);
+      await first.browser.close();
+      await sleep(800);
+      const second = await command();
+      await sleep(200);
+      assert.deepEqual(
+        drain(state, second.errors).map((e) => e.text),
+        ["late error"],
+      );
+      assert.deepEqual(drain(state, second.errors), []);
+      await second.browser.close();
+    } finally {
+      chrome.kill("SIGTERM");
+      server.close();
+      await sleep(300);
+      fs.rmSync(profile, { recursive: true, force: true });
+    }
   });
 });

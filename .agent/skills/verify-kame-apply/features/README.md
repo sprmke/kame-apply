@@ -7,8 +7,8 @@ Local data: the test user `verify@example.com` ("Verify Tester", workspace "Pers
 database. Nothing else is seeded: no jobs, no AI key, no search provider keys. The database outlives `down`, so
 the test user keeps what earlier runs added; a journey that needs an empty account starts from a new account.
 
-Conventions: find names with `snapshot`; 375 and 1280 render different layouts (bottom tab bar on phones, sidebar
-on desktop), so prove a UI change at both; a width stays set until the next `--width`. The left navigation is a
+Conventions: find names with `snapshot`; prove a UI change at 375, 820 and 1440 (a bottom tab bar on
+phones, a sidebar on desktop); a width stays set until the next `--width`. The left navigation is a
 `navigation "Main"` of links: Today `/`, Searches `/tracks`, Jobs `/jobs`, Applications `/applications`, Profile
 `/profile`, then Needs you, Help, Settings.
 

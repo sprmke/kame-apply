@@ -31,7 +31,19 @@ export const LOCAL_DB = {
   app: "postgresql+asyncpg://kame_apply_app:kame_apply_app_local_only@127.0.0.1:5442/",
 };
 const TEST_USER = { email: "verify@example.com", name: "Verify Tester" };
-const WIDTHS = { 375: 812, 768: 1024, 1280: 900 };
+const WIDTHS = {
+  320: 568,
+  375: 812,
+  414: 896,
+  768: 1024,
+  820: 1180,
+  1024: 768,
+  1280: 900,
+  1440: 900,
+  1920: 1080,
+  2560: 1440,
+};
+const WIDTH_LIST = Object.keys(WIDTHS).join("|");
 const BASE_ENV_KEYS = ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "LC_ALL"];
 
 const HELP = `verify-kame-apply: run this worktree's Kame Apply on local data and drive it like a user.
@@ -46,7 +58,7 @@ Usage: node .agent/skills/verify-kame-apply/control.mjs <command> [args] [--flag
                        migrations at head, test user present
   login                sign in on /login as ${TEST_USER.email}
   open <path>          go to a path on this worktree's web origin, e.g. open /tracks
-                       --width 375|768|1280
+                       --width ${WIDTH_LIST}
   snapshot             accessibility tree: roles and names for click and fill
   click <role> <name>  e.g. click button "New search" (exact name, else a unique substring)
                        --nth <n> picks the nth exact match, e.g. click button More --nth 2
@@ -56,7 +68,7 @@ Usage: node .agent/skills/verify-kame-apply/control.mjs <command> [args] [--flag
   console              console errors, page errors and failed requests since the last command
   screenshot           PNG after the layout settles, outside the worktree:
                        ${EVIDENCE_ROOT}/kame-apply-<pr|local>/<head>/<name>.png
-                       --name <a-z0-9->, --width 375|768|1280, --pr <n>, --full
+                       --name <a-z0-9->, --width <as open>, --pr <n>, --full
   down                 stop what this worktree's up started (PID, start time and folder
                        checked); keeps Docker, the database and the evidence
 
@@ -134,7 +146,7 @@ export function parseArgs(argv) {
   }
   if ("width" in flags) {
     flags.width = Number(flags.width);
-    if (!WIDTHS[flags.width]) fail("--width must be 375, 768 or 1280");
+    if (!WIDTHS[flags.width]) fail(`--width must be one of ${WIDTH_LIST}`);
   }
   if ("name" in flags && !/^[a-z0-9][a-z0-9-]{0,63}$/.test(flags.name)) {
     fail("--name must be lowercase letters, digits and dashes (at most 64)");
@@ -321,12 +333,38 @@ function ensureDatabase() {
 const testUserRows = () =>
   Number(psql(DB_NAME, `select count(*) from users where email = '${TEST_USER.email}'`));
 
+const ALEMBIC = `
+import json, sys
+from alembic import command
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+cfg = Config(sys.argv[2])
+cfg.set_main_option("script_location", sys.argv[3])
+if sys.argv[1] == "upgrade":
+    command.upgrade(cfg, "head")
+else:
+    print(json.dumps(ScriptDirectory.from_config(cfg).get_heads()))
+`;
+
+const alembic = (action) =>
+  sh(
+    "uv",
+    [
+      "run",
+      "--project",
+      API_DIR,
+      "python",
+      "-c",
+      ALEMBIC,
+      action,
+      path.join(API_DIR, "alembic.ini"),
+      path.join(API_DIR, "migrations"),
+    ],
+    { cwd: RUN_DIR, env: { ...apiEnv(), PYTHONPATH: API_DIR } },
+  );
+
 function migrationsAtHead() {
-  const heads = probe("uv", ["run", "alembic", "heads"], { cwd: API_DIR, env: apiEnv() })
-    .split("\n")
-    .map((line) => line.split(" ")[0])
-    .filter(Boolean)
-    .sort();
+  const heads = (JSON.parse(attempt(() => alembic("heads")) ?? "[]")).sort();
   const current = (attempt(() => psql(DB_NAME, "select version_num from alembic_version")) ?? "")
     .split("\n")
     .filter(Boolean)
@@ -491,7 +529,7 @@ async function up() {
     }
     sh("pnpm", ["run", "dev:docker"], { env: baseEnv() });
     state.database = ensureDatabase();
-    sh("uv", ["run", "alembic", "upgrade", "head"], { cwd: API_DIR, env: apiEnv() });
+    alembic("upgrade");
     const ports = await pickPorts();
     const apiOrigin = `http://127.0.0.1:${ports.api}`;
     const webOrigin = `http://127.0.0.1:${ports.web}`;
@@ -678,7 +716,7 @@ async function connect(state) {
   return { page, inflight, errors: await errorFeed(context, page) };
 }
 
-async function errorFeed(context, page) {
+export async function errorFeed(context, page) {
   const events = [];
   const session = await context.newCDPSession(page);
   session.on("Runtime.consoleAPICalled", (e) => {
@@ -700,7 +738,7 @@ async function errorFeed(context, page) {
   return events;
 }
 
-function drain(state, events) {
+export function drain(state, events) {
   const after = state.errorsAfter ?? 0;
   const fresh = events.filter((e) => e.ts > after);
   state.errorsAfter = Math.max(after, ...events.map((e) => e.ts));

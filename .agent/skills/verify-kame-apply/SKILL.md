@@ -17,7 +17,8 @@ Needs `pnpm install && uv sync --all-packages` in the worktree and Docker runnin
 
 1. `pnpm run dev:docker`: the shared local Postgres (127.0.0.1:5442), MinIO and Mailpit.
 2. Creates this worktree's own database, `kame_apply_verify_<8 hex of the worktree path>`, on that Postgres, with
-   the same role grants as `scripts/dev/ensure-db-roles.sh`, and runs `alembic upgrade head` on it.
+   the same role grants as `scripts/dev/ensure-db-roles.sh`, and runs the migrations to head on it from
+   `.local/verify/run` (step 3), so no `apps/api/.env` is read.
 3. Starts the API (`uvicorn --reload`) on a free port in 8700-8799 and the web (`nuxt dev`) on the matching port in
    3700-3799, both on 127.0.0.1. The API runs from `.local/verify/run`, a folder with no `.env`, with only `PATH`,
    `HOME`, `USER`, `LOGNAME`, `SHELL`, `TMPDIR`, `LANG`, `LC_ALL` passed through, plus `ENVIRONMENT=local`, the two
@@ -62,22 +63,25 @@ node $C console                                 # errors since the last command
 - Every command checks the page is on this worktree's exact web origin before and after it acts, then waits
   until requests finish and the layout stops moving (`"settled": true`; when false, `pending` lists open
   requests). The first visit to a route in `nuxt dev` compiles it; run `wait-settle` if it did not settle.
-- `errors` lists console errors, uncaught page errors and failed requests since the previous command, read from
-  the browser for its whole lifetime, so nothing between commands is lost. Failed commands still return `url`,
+- `errors` lists console errors, uncaught page errors and failed requests since the previous command. Chrome
+  keeps what the current page logged while no command ran and hands it to the next command, so a late error is
+  still reported. It drops that when the page navigates on its own between commands (a timed redirect): after
+  such a page, run `console` before the redirect fires. Failed commands still return `url`,
   `viewport` and `errors`. Every entry is a finding except one: a `401` from `/api/v1/auth/refresh` when the page
   loads signed out (the app checks for a session).
 - `login` clears the browser's cookies and local storage first, so it always ends signed in as the test user.
 - One headless Chrome per worktree stays open between commands, so a dialog or menu opened by one command is
-  still open for the next.
+  still open for the next. Run drive commands one at a time: two at once can each start a Chrome.
 - Handles are roles, accessible names and labels; never coordinates.
 
 ## Evidence
 
-`node $C screenshot [--name today-375] [--width 375|768|1280] [--pr <n>] [--full]` waits for the layout to settle
+`node $C screenshot [--name today-375] [--width <w>] [--pr <n>] [--full]` waits for the layout to settle
 and writes `~/Projects/personal-projects/kame-ops/state/evidence/kame-apply-<pr|local>/<head>/<name>.png`
 (`<head>` is the 12-character commit at capture time; `dirty` says whether the tree had changes). The default
 name is `<path>-<width>`. It never writes inside the worktree, and refuses a path that resolves outside the
-evidence folder. `--width` also works on `open`; the width stays for later commands until changed. With `--pr`,
+evidence folder. `<w>` is one of the repo's test widths: 320, 375, 414, 768, 820, 1024, 1280, 1440, 1920, 2560.
+`--width` also works on `open`; the width stays for later commands until changed. With `--pr`,
 `st-agent evidence upload <pr url>` finds the files. Never commit media.
 
 Proof standards:
@@ -86,7 +90,8 @@ Proof standards:
 - Capture the action and the resulting state with `errors` empty (save for the signed-out refresh 401), and
   check the side effect the user relies on: the item still there after `open` reloads the page, or the mail in
   local Mailpit (`curl -s 'http://127.0.0.1:8125/api/v1/search?query=to:<email>'`).
-- Prove a UI change at 375 and 1280; the layouts differ (bottom tab bar on phones, sidebar on desktop).
+- Prove a UI change at 375, 820 and 1440 (`.cursor/rules/mobile-responsive.mdc`), and 375 and 1280 for the ship
+  card's before and after; the layouts differ (bottom tab bar on phones, sidebar on desktop).
 - Local data and the test user only. When the data lacks what a journey needs, the journey fails and the reason
   goes in that feature's Gotchas. Never weaken a journey to make it pass.
 
