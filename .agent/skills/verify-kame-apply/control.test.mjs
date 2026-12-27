@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import {
+  LOCAL_DB,
+  evidencePath,
+  ownedBy,
+  parseArgs,
+  readPassword,
+  sameOrigin,
+} from "./control.mjs";
+
+const CONTROL = fileURLToPath(new URL("./control.mjs", import.meta.url));
+const ROOT = path.resolve(path.dirname(CONTROL), "../../..");
+const run = (...argv) => spawnSync(process.execPath, [CONTROL, ...argv], { encoding: "utf8" });
+
+describe("parseArgs", () => {
+  it("parses commands, arguments and flags", () => {
+    assert.equal(parseArgs([]).command, "help");
+    assert.equal(parseArgs(["--help"]).command, "help");
+    assert.deepEqual(parseArgs(["click", "button", "New search"]), {
+      command: "click",
+      args: ["button", "New search"],
+      flags: {},
+    });
+    assert.deepEqual(
+      parseArgs(["screenshot", "--width", "375", "--name", "today-375", "--full"]).flags,
+      {
+        width: 375,
+        name: "today-375",
+        full: true,
+      },
+    );
+    assert.deepEqual(parseArgs(["screenshot", "--width=768", "--pr=12"]).flags, {
+      width: 768,
+      pr: "12",
+    });
+    assert.deepEqual(parseArgs(["open", "/tracks?view=all"]).args, ["/tracks?view=all"]);
+    assert.deepEqual(parseArgs(["click", "button", "More", "--nth", "2"]).flags, { nth: 2 });
+  });
+
+  it("treats everything after -- as text", () => {
+    assert.deepEqual(parseArgs(["fill", "Notes", "--", "--help"]).args, ["Notes", "--help"]);
+    assert.deepEqual(parseArgs(["press", "--", "--"]).args, ["--"]);
+  });
+
+  for (const [argv, error] of [
+    [["deploy"], /unknown command/],
+    [["fill", "Email", "--help"], /does not take --help/],
+    [["open", "/tracks", "--full"], /does not take --full/],
+    [["click", "button"], /takes 2 argument/],
+    [["up", "extra"], /takes 0 argument/],
+    [["open", "https://example.com"], /path like \/tracks/],
+    [["screenshot", "--width"], /--width needs a value/],
+    [["screenshot", "--width", "--full"], /--width needs a value/],
+    [["screenshot", "--name="], /--name needs a value/],
+    [["screenshot", "--full=yes"], /takes no value/],
+    [["screenshot", "--width", "1024"], /375, 768 or 1280/],
+    [["screenshot", "--name", "../x"], /--name must be/],
+    [["screenshot", "--name", "Today"], /--name must be/],
+    [["screenshot", "--pr", "12; rm"], /PR number/],
+    [["click", "button", "More", "--nth", "0"], /--nth must be/],
+    [["fill", "Email", "x", "--nth", "1"], /does not take --nth/],
+  ]) {
+    it(`rejects ${JSON.stringify(argv)}`, () => assert.throws(() => parseArgs(argv), error));
+  }
+});
+
+describe("sameOrigin", () => {
+  const base = "http://127.0.0.1:3721";
+  it("accepts paths on the same origin", () => {
+    assert.equal(sameOrigin("/tracks", base), true);
+    assert.equal(sameOrigin(`${base}/jobs?x=1`, base), true);
+  });
+
+  it("refuses everything that leaves the origin", () => {
+    for (const target of [
+      "//evil.example/x",
+      "/\\evil.example",
+      "https://127.0.0.1:3721/",
+      "http://127.0.0.1:37210/",
+      "http://127.0.0.1:372/",
+      "http://localhost:3721/",
+      "javascript:alert(1)",
+      "http://[",
+    ]) {
+      assert.equal(sameOrigin(target, base), false, target);
+    }
+  });
+});
+
+describe("evidencePath", () => {
+  const root = "/home/me/kame-ops/state/evidence";
+  const worktree = "/home/me/orca/workspaces/kame-apply/x";
+  const base = {
+    root,
+    worktree,
+    folder: "kame-apply-local",
+    head: "df500fcca3a0",
+    name: "today-375",
+  };
+
+  it("builds <root>/<folder>/<head>/<name>.png", () => {
+    assert.equal(evidencePath(base), `${root}/kame-apply-local/df500fcca3a0/today-375.png`);
+    assert.equal(
+      evidencePath({ ...base, folder: "kame-apply-33" }),
+      `${root}/kame-apply-33/df500fcca3a0/today-375.png`,
+    );
+  });
+
+  it("refuses paths outside the evidence root or inside the worktree", () => {
+    assert.throws(() => evidencePath({ ...base, name: "../../../../etc/x" }), /outside/);
+    assert.throws(
+      () => evidencePath({ ...base, folder: "../kame-apply-local" }),
+      /bad evidence folder/,
+    );
+    assert.throws(() => evidencePath({ ...base, head: "HEAD" }), /bad evidence folder/);
+    assert.throws(
+      () => evidencePath({ ...base, root: `${worktree}/.local/evidence` }),
+      /inside the worktree/,
+    );
+  });
+});
+
+describe("ownedBy", () => {
+  const record = { pid: 4242, start: "Mon Dec 21 06:20:44 2026", cwd: "/w/.local/verify/run" };
+  it("accepts only the same PID, start time and folder", () => {
+    assert.equal(ownedBy(record, { start: record.start, cwd: record.cwd }), true);
+    assert.equal(ownedBy(record, { start: "Mon Dec 21 07:00:00 2026", cwd: record.cwd }), false);
+    assert.equal(ownedBy(record, { start: record.start, cwd: "/elsewhere" }), false);
+    assert.equal(ownedBy(record, { start: "", cwd: undefined }), false);
+    assert.equal(ownedBy({ ...record, start: "" }, { start: "", cwd: record.cwd }), false);
+    assert.equal(ownedBy({ ...record, pid: -1 }, { start: record.start, cwd: record.cwd }), false);
+    assert.equal(ownedBy(null, { start: record.start, cwd: record.cwd }), false);
+  });
+});
+
+describe("single sources", () => {
+  it("reads the test password from e2e/helpers.ts", () => {
+    const source = fs.readFileSync(path.join(ROOT, "e2e/helpers.ts"), "utf8");
+    assert.ok(readPassword(source).length >= 10);
+    assert.throws(() => readPassword("export const OTHER = 1;"), /no PASSWORD/);
+  });
+
+  it("uses the API's own local database credentials", () => {
+    for (const url of Object.values(LOCAL_DB)) assert.match(url, /@127\.0\.0\.1:5442\/$/);
+    const config = fs.readFileSync(path.join(ROOT, "apps/api/app/core/config.py"), "utf8");
+    assert.ok(config.includes(`"${LOCAL_DB.app}kame_apply"`), "database_url default changed");
+    assert.ok(
+      config.includes(`"${LOCAL_DB.owner}kame_apply"`),
+      "migration_database_url default changed",
+    );
+  });
+});
+
+describe("CLI", () => {
+  it("prints help with exit 0 and a JSON error with exit 1", () => {
+    const help = run("--help");
+    assert.equal(help.status, 0);
+    assert.match(help.stdout, /Usage: node \.agent\/skills\/verify-kame-apply\/control\.mjs/);
+    const bad = run("deploy");
+    assert.equal(bad.status, 1);
+    assert.deepEqual(
+      { command: "deploy", ok: false },
+      (({ command, ok }) => ({ command, ok }))(JSON.parse(bad.stdout)),
+    );
+  });
+});

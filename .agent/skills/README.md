@@ -10,6 +10,10 @@ Canonical skills live here and are symlinked into `.claude/skills/` and `.cursor
 
 `source-adapter` (P5) · `ats-adapter` (P13/15) · `dbos-workflows` · `pydantic-ai-features` · `ai-evals` · `industry-pack` (IND) · `wxt-extension` (P13) · `live-view` (P16)
 
+## Verification
+
+`verify-kame-apply`: run this worktree's app on its own local database and drive it like a user (`control.mjs`), with a feature map of how to prove each feature.
+
 ## Frontend (Vue / Nuxt / Saasto, written fresh)
 
 `vue-query-data` · `vee-validate-forms` · `tanstack-table-vue` · `field-notes-components`

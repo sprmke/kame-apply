@@ -57,6 +57,7 @@
     "capture:design-screenshots": "bash scripts/dev/capture-design-screenshots.sh",
     "check:token-contrast": "node scripts/dev/check-token-contrast.mjs",
     "test:e2e": "playwright test",
+    "test:verify-skill": "node --test .agent/skills/verify-kame-apply/control.test.mjs",
     "check:design-slop": "bash scripts/dev/check-design-slop.sh",
     "deploy:runner:dev": "bash scripts/deploy/deploy-runner.sh dev",
     "migrate:host:dev": "bash scripts/deploy/migrate-host.sh dev",
