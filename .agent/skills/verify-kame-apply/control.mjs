@@ -351,6 +351,7 @@ const alembic = (action) =>
     "uv",
     [
       "run",
+      ...(action === "heads" ? ["--no-sync"] : []),
       "--project",
       API_DIR,
       "python",
@@ -492,7 +493,10 @@ async function claim() {
     if (state?.phase === "ready") return state;
     if (state?.owner && !owned(state.owner)) {
       await stopRecorded(state);
-      fs.rmSync(STATE_FILE, { force: true });
+      const now = readState();
+      if (now?.owner?.pid === state.owner.pid && now.owner.start === state.owner.start) {
+        fs.rmSync(STATE_FILE, { force: true });
+      }
       continue;
     }
     await sleep(1000);
@@ -679,7 +683,9 @@ async function down() {
 
 async function connect(state) {
   const { chromium } = await import("@playwright/test");
-  if (!owned(state.browser)) {
+  const width = state.width ?? 1280;
+  if (owned(state.browser) && !state.browser.cdpPort) await stopRecorded({ browser: state.browser });
+  if (!owned(state.browser) || !state.browser.cdpPort) {
     const portFile = path.join(PROFILE, "DevToolsActivePort");
     fs.rmSync(portFile, { force: true });
     const flags = [
@@ -687,27 +693,33 @@ async function connect(state) {
       "--remote-debugging-port=0",
       "--no-first-run",
       "--no-default-browser-check",
-      "--window-size=1280,900",
+      `--window-size=${width},${WIDTHS[width]}`,
       `--user-data-dir=${PROFILE}`,
       "about:blank",
     ];
-    const record = spawnTracked("browser", chromium.executablePath(), flags, {
+    state.browser = spawnTracked("browser", chromium.executablePath(), flags, {
       cwd: DIR,
       env: baseEnv(),
     });
+    writeState(state);
     const cdpPort = await waitFor(
       () => fs.existsSync(portFile) && Number(fs.readFileSync(portFile, "utf8").split("\n")[0]),
       20_000,
       200,
     );
     if (!cdpPort) fail("headless Chrome did not start", "read .local/verify/browser.log, run down");
-    state.browser = { ...record, cdpPort };
+    state.browser.cdpPort = cdpPort;
     writeState(state);
   }
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${state.browser.cdpPort}`);
   const context = browser.contexts()[0];
   const page = context.pages()[0] ?? (await context.newPage());
-  const width = state.width ?? 1280;
+  const cdp = await context.newCDPSession(page);
+  const { windowId } = await cdp.send("Browser.getWindowForTarget");
+  await cdp.send("Browser.setWindowBounds", {
+    windowId,
+    bounds: { width, height: WIDTHS[width] },
+  });
   await page.setViewportSize({ width, height: WIDTHS[width] });
   const inflight = new Set();
   page.on("request", (r) => r.resourceType() !== "eventsource" && inflight.add(r));
@@ -882,8 +894,9 @@ async function capture(page, flags) {
     name: flags.name ?? `${slug || "today"}-${width}`,
   });
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  if (!inside(fs.realpathSync(EVIDENCE_ROOT), fs.realpathSync(path.dirname(file)))) {
-    fail(`${file} resolves outside ${EVIDENCE_ROOT}`);
+  const resolved = fs.realpathSync(path.dirname(file));
+  if (!inside(fs.realpathSync(EVIDENCE_ROOT), resolved) || inside(ROOT, resolved)) {
+    fail(`${file} resolves to ${resolved}, outside ${EVIDENCE_ROOT} or inside the worktree`);
   }
   await page.screenshot({ path: file, fullPage: Boolean(flags.full) });
   return { file, width, head: commit, dirty: dirty() };

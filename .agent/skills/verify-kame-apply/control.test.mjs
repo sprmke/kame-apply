@@ -192,7 +192,8 @@ describe("errorFeed", () => {
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const command = async () => {
       let port;
-      while (!port) {
+      for (const deadline = Date.now() + 20_000; !port; ) {
+        if (chrome.exitCode !== null || chrome.signalCode !== null || Date.now() > deadline) throw new Error("Chrome did not start");
         await sleep(100);
         port = Number(
           fs.readFileSync(path.join(profile, "DevToolsActivePort"), { flag: "a+" }).toString().split("\n")[0],

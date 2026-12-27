@@ -25,7 +25,7 @@ Preconditions: `doctor` ok.
 | Sign out          | `node $C click button "Account menu"`, then `node $C click menuitem "Sign out"` | `"url"` ends `/login`                                                    |
 | Signed-out guard  | `node $C open /tracks`                                                      | `"url"` ends `/login?next=/tracks`                                       |
 | Open sign-up      | `node $C open /register`                                                    | snapshot has `heading "Create your account"`                             |
-| Fill the form     | `node $C fill Name "New Tester"`, `fill Email verify-new-<n>@example.com`, `fill Password "local only 2026"` | each `ok`, `errors` empty                    |
+| Fill the form     | `node $C fill Name "New Tester"`, `node $C fill Email verify-new-<n>@example.com`, `node $C fill Password "local only 2026"` | each `ok`, `errors` empty                    |
 | Create account    | `node $C click button "Create account"`                                     | `"url"` ends `/start`; snapshot has `Confirm verify-new-<n>@example.com` |
 | Verification mail | `curl -s 'http://127.0.0.1:8125/api/v1/search?query=to:verify-new-<n>@example.com'` | `messages_count` 1, subject "Verify your email"                 |
 | Back to test user | `node $C login`                                                             | `"user": "verify@example.com"`                                           |

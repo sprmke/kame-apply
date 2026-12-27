@@ -63,6 +63,8 @@ node $C console                                 # errors since the last command
 - Every command checks the page is on this worktree's exact web origin before and after it acts, then waits
   until requests finish and the layout stops moving (`"settled": true`; when false, `pending` lists open
   requests). The first visit to a route in `nuxt dev` compiles it; run `wait-settle` if it did not settle.
+  `settled` only covers requests started during that command. Requests an earlier command left in `pending` are
+  not tracked, so after `"settled": false` check the page with `snapshot` before trusting the next result.
 - `errors` lists console errors, uncaught page errors and failed requests since the previous command. Chrome
   keeps what the current page logged while no command ran and hands it to the next command, so a late error is
   still reported. It drops that when the page navigates on its own between commands (a timed redirect): after
@@ -71,7 +73,9 @@ node $C console                                 # errors since the last command
   loads signed out (the app checks for a session).
 - `login` clears the browser's cookies and local storage first, so it always ends signed in as the test user.
 - One headless Chrome per worktree stays open between commands, so a dialog or menu opened by one command is
-  still open for the next. Run drive commands one at a time: two at once can each start a Chrome.
+  still open for the next. Run drive commands one at a time: two at once can each start a Chrome. The window
+  keeps the `--width` between commands too (headless Chrome's window is at least 500 px wide, so 320 to 414 sit
+  at 500 between commands, below the app's 1024 and 1280 breakpoints).
 - Handles are roles, accessible names and labels; never coordinates.
 
 ## Evidence
@@ -116,3 +120,5 @@ it after every failed attempt too.
   then `up`.
 - Nothing calls a hosted service: no `.env` is read, all URLs are loopback, and `up` refuses a web app that calls
   any API but its own. AI, job discovery and Google sign-in need keys or the internet, so they are not driven.
+  One exception: `nuxt dev` fetches icons missing from its local bundle from `api.iconify.design` (icon names
+  only). A slow fetch shows up as `"settled": false` with that URL in `pending`; run the command again.
