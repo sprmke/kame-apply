@@ -96,6 +96,11 @@ describe("FnCheckbox", () => {
     expect(w.find("label").text()).toContain("Remember me");
     expect(w.find('[role="checkbox"]').exists()).toBe(true);
   });
+
+  it("points the checkbox at its help text when given describedby", () => {
+    const w = mount(FnCheckbox, { props: { label: "Remember me", describedby: "remember-help" } });
+    expect(w.find('[role="checkbox"]').attributes("aria-describedby")).toBe("remember-help");
+  });
 });
 
 describe("FnRiskSeal", () => {
