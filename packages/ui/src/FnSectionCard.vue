@@ -3,16 +3,20 @@ import { computed, useId } from "vue";
 
 /** Standard settings or explanation block: title, one intro line, body, one summary line,
  *  and a single "More options" fold. Keeps every page's section rhythm identical. */
-defineProps<{
-  title: string;
-  /** One short line under the title. About 12 words. Omit when the title is unmistakable. */
-  intro?: string;
-  /** One sentence, generated from current values, stating what will happen. */
-  summary?: string;
-  /** Label for the advanced fold. Set to false to hide the fold entirely. */
-  moreLabel?: string | false;
-  tone?: "plain" | "quiet";
-}>();
+withDefaults(
+  defineProps<{
+    title: string;
+    /** One short line under the title. About 12 words. Omit when the title is unmistakable. */
+    intro?: string;
+    /** One sentence, generated from current values, stating what will happen. */
+    summary?: string;
+    /** Label for the advanced fold. Set to false to hide the fold entirely. */
+    moreLabel?: string | false;
+    tone?: "plain" | "quiet";
+  }>(),
+  // An explicit default stops Vue from casting the absent `string | false` prop to false.
+  { moreLabel: undefined },
+);
 const uid = useId();
 const titleId = computed(() => `s-${uid}`);
 </script>
