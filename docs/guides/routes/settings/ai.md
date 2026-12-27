@@ -40,7 +40,7 @@ Amount in USD.
 
 ## Models by tier
 
-Provider and model per tier, plus fallback to another provider if a key is rejected. A line under the fallback checkbox says the order: your main provider first, then Anthropic, OpenAI, Gemini and the rest.
+Provider and model per tier, plus fallback to another provider if a key is rejected. A line under the fallback checkbox says the order: the provider chosen for the task first, then Anthropic, OpenAI, Gemini and the rest.
 
 ## API reference
 

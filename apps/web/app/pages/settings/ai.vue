@@ -403,8 +403,14 @@ watch(connectPath, (value) => startConnect(value));
               /></FnField>
             </div>
             <div>
-              <FnCheckbox v-model="fallback" :label="t('ai.fallback')" />
-              <p class="text-sm text-text-secondary">{{ t("ai.fallbackHelp") }}</p>
+              <FnCheckbox
+                v-model="fallback"
+                :label="t('ai.fallback')"
+                describedby="ai-fallback-help"
+              />
+              <p id="ai-fallback-help" class="text-sm text-text-secondary">
+                {{ t("ai.fallbackHelp") }}
+              </p>
             </div>
             <div>
               <FnButton type="submit" :loading="saveSettings.isPending.value">{{
