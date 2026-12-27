@@ -9,7 +9,7 @@ description: Launch this worktree's Kame Apply (API and web) on its own local da
 exits 1 with `error` and `hint`. From the worktree root: `C=.agent/skills/verify-kame-apply/control.mjs`, then
 `node $C --help`. Feature map: [features/README.md](features/README.md).
 
-Needs `pnpm install && uv sync --all-packages` in the worktree and Docker running. Never `playwright install`.
+Needs `pnpm install && uv sync --all-packages` in the worktree and Docker running on a local socket (`up` refuses a remote Docker context). Never `playwright install`.
 
 ## Launch
 

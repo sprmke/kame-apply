@@ -300,7 +300,28 @@ function baseEnv(extra, source = process.env) {
   return { ...env, ...extra };
 }
 
-export const dockerEnv = (source) => baseEnv({ COMPOSE_DISABLE_ENV_FILE: "true" }, source);
+export const dockerEnv = (host, source) =>
+  baseEnv({ DOCKER_HOST: host, COMPOSE_DISABLE_ENV_FILE: "true" }, source);
+
+export function localDockerHost(host) {
+  if (!host.startsWith("unix:///")) {
+    fail(
+      `Docker points at ${host || "no endpoint"}, not a local socket`,
+      "switch to a local Docker context (docker context use desktop-linux or default), then up",
+    );
+  }
+  return host;
+}
+
+let dockerHost;
+const localDocker = () => {
+  dockerHost ??= localDockerHost(
+    probe("docker", ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], {
+      env: baseEnv(),
+    }),
+  );
+  return dockerEnv(dockerHost);
+};
 
 function apiEnv(api, web) {
   const env = {
@@ -336,7 +357,7 @@ const psql = (db, sql) =>
     db,
     "-c",
     sql,
-  ], { env: dockerEnv() });
+  ], { env: localDocker() });
 
 function ensureDatabase() {
   const exists = psql("postgres", `select 1 from pg_database where datname = '${DB_NAME}'`);
@@ -556,7 +577,7 @@ async function up() {
           "run pnpm install && uv sync --all-packages",
         );
     }
-    sh("pnpm", ["run", "dev:docker"], { env: dockerEnv() });
+    sh("pnpm", ["run", "dev:docker"], { env: localDocker() });
     state.database = ensureDatabase();
     alembic("upgrade");
     const ports = await pickPorts();

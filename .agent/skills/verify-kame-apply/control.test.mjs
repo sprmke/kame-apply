@@ -13,6 +13,7 @@ import {
   errorFeed,
   evidencePath,
   listenerArgs,
+  localDockerHost,
   nuxtArgs,
   ownedBy,
   parseArgs,
@@ -167,8 +168,19 @@ describe("process arguments", () => {
   });
 
   it("gives every Docker command the local endpoint and no Compose .env", () => {
-    const env = dockerEnv({ PATH: "/bin", DOCKER_HOST: "tcp://far:2375", DOCKER_CONTEXT: "far" });
-    assert.deepEqual(env, { PATH: "/bin", COMPOSE_DISABLE_ENV_FILE: "true" });
+    const source = { PATH: "/bin", DOCKER_HOST: "tcp://far:2375", DOCKER_CONTEXT: "far" };
+    assert.deepEqual(dockerEnv("unix:///run/docker.sock", source), {
+      PATH: "/bin",
+      DOCKER_HOST: "unix:///run/docker.sock",
+      COMPOSE_DISABLE_ENV_FILE: "true",
+    });
+  });
+
+  it("accepts only a local Docker socket", () => {
+    assert.equal(localDockerHost("unix:///run/docker.sock"), "unix:///run/docker.sock");
+    for (const host of ["tcp://far:2375", "ssh://me@far", "npipe:////./pipe/docker", ""]) {
+      assert.throws(() => localDockerHost(host), /not a local socket/);
+    }
   });
 
   it("keeps nuxt dev off every .env file", () => {
