@@ -110,7 +110,6 @@ test.describe("Setup from a resume", () => {
   test("tablet widths keep the save buttons above the tab bar", async ({ page }) => {
     await signUp(page, undefined, "Cara Lim");
     await startSetup(page);
-    // The only visible "Main" navigation below 1024 px is the bottom tab bar.
     const tabBar = page.getByRole("navigation", { name: "Main" });
     for (const width of [768, 820, 1023]) {
       await page.setViewportSize({ width, height: 900 });
