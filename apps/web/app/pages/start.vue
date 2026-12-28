@@ -41,6 +41,7 @@ import {
   decisionFor,
   fieldKey,
   groupItems,
+  isCountedAnswer,
   isKept,
   isSearchKept,
   itemValueText,
@@ -168,7 +169,7 @@ const keptCounts = computed(() => {
   for (const item of items.value) {
     if (hiddenSalaryTargets.has(item.target)) continue;
     if (item.group === "profile" && isKept(decisions.value, item)) counts.profile += 1;
-    if (item.group === "answers" && isKept(decisions.value, item)) counts.answers += 1;
+    if (item.group === "answers" && isCountedAnswer(decisions.value, item)) counts.answers += 1;
   }
   counts.searches = searches.value.filter((row) => isSearchKept(decisions.value, row)).length;
   return counts;

@@ -263,6 +263,15 @@ export function isKept(decisions: Decisions, item: ReviewItem): boolean {
   return !["skip", "keep_current"].includes(action);
 }
 
+/** A kept row can still be a question with no answer, or lack the country it is stored under. */
+export function isCountedAnswer(decisions: Decisions, item: ReviewItem): boolean {
+  if (!isKept(decisions, item)) return false;
+  const decision = decisions.items[item.id];
+  if (item.needs_country && !decision?.country) return false;
+  if (!item.needs_you) return true;
+  return Boolean((decision?.value as { answer?: string } | null)?.answer?.trim());
+}
+
 export function setKept(decisions: Decisions, item: ReviewItem, kept: boolean): Decisions {
   return {
     ...decisions,

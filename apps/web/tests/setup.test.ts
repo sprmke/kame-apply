@@ -8,6 +8,7 @@ import {
   decisionFor,
   fieldKey,
   groupItems,
+  isCountedAnswer,
   isKept,
   isSearchKept,
   parseAmount,
@@ -207,6 +208,61 @@ describe("review helpers", () => {
   it("never keeps a blocked row", () => {
     const decisions = { items: {}, seen_pages: [] };
     expect(isKept(decisions, { ...item, blocked: "duplicate" } as never)).toBe(false);
+  });
+
+  it("counts a question only the user can answer once it has an answer", () => {
+    const question = {
+      ...item,
+      id: "answers.relocation",
+      group: "answers",
+      target: "answers.relocation",
+      value: null,
+      needs_you: true,
+    };
+    const untouched = { items: {}, seen_pages: [] };
+    expect(isKept(untouched as never, question as never)).toBe(true);
+    expect(isCountedAnswer(untouched as never, question as never)).toBe(false);
+
+    const answered = (answer: string) =>
+      setValue(untouched as never, question as never, { answer, approved: true });
+    expect(isCountedAnswer(answered("Yes"), question as never)).toBe(true);
+    expect(isCountedAnswer(answered(""), question as never)).toBe(false);
+    expect(isCountedAnswer(answered("   "), question as never)).toBe(false);
+    expect(
+      isCountedAnswer(setKept(answered("Yes"), question as never, false), question as never),
+    ).toBe(false);
+  });
+
+  it("counts a country-scoped answer only once it has a country", () => {
+    const auth = {
+      ...item,
+      id: "answers.work_authorization",
+      group: "answers",
+      target: "answers.work_authorization",
+      value: null,
+      needs_you: true,
+      needs_country: true,
+    };
+    const value = { answer: "Yes", approved: true };
+    const without = setValue({ items: {}, seen_pages: [] } as never, auth as never, value);
+    expect(isCountedAnswer(without, auth as never)).toBe(false);
+    const withCountry = setValue(without, auth as never, value, "PH");
+    expect(isCountedAnswer(withCountry, auth as never)).toBe(true);
+  });
+
+  it("counts a prefilled answer while it is kept", () => {
+    const prefilled = {
+      ...item,
+      id: "answers.eeo_race",
+      group: "answers",
+      target: "answers.eeo_race",
+      value: { answer: "Decline to self-identify", approved: true },
+    };
+    const untouched = { items: {}, seen_pages: [] };
+    expect(isCountedAnswer(untouched as never, prefilled as never)).toBe(true);
+    expect(
+      isCountedAnswer(setKept(untouched as never, prefilled as never, false), prefilled as never),
+    ).toBe(false);
   });
 
   it("records an edited value", () => {
