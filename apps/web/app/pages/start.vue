@@ -1008,9 +1008,9 @@ onBeforeUnmount(() => {
           >
             <FnInput
               :id="id"
+              v-model="lowestAmount"
               :describedby="describedby"
               :invalid="invalid"
-              v-model="lowestAmount"
               inputmode="numeric"
               :placeholder="t('setup.lowestPayPlaceholder')"
               @blur="commitLowestPay"
