@@ -49,6 +49,7 @@ import {
   itemValueText,
   normalizeCountryCode,
   parseAmount,
+  restoredPay,
   salaryText,
   searchSkillText,
   searchTitleText,
@@ -220,15 +221,14 @@ function hydrate(data: SetupRead) {
   hydrating = true;
   draft.value = data;
   const saved = (data.decisions ?? {}) as Partial<Decisions>;
+  const detected = restoredPay(saved, data.bundle?.lowest_pay as LowestPay | null | undefined);
   decisions.value = {
     items: saved.items ?? {},
     searches: saved.searches ?? {},
-    lowest_pay: saved.lowest_pay ?? null,
+    lowest_pay: detected,
     lowest_pay_set: saved.lowest_pay_set ?? false,
     seen_pages: saved.seen_pages ?? [],
   };
-  const detected =
-    saved.lowest_pay ?? (data.bundle?.lowest_pay as LowestPay | null | undefined) ?? null;
   if (detected) {
     lowestAmount.value = String(detected.amount);
     lowestCurrency.value = detected.currency;
@@ -346,9 +346,12 @@ async function start() {
   }
 }
 
-async function saveDecisions() {
+/** False when the server refused the choices; the toast says why. */
+async function saveDecisions(): Promise<boolean> {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = null;
   const current = draft.value;
-  if (!current || current.status !== "ready") return;
+  if (!current || current.status !== "ready") return true;
   saving.value = true;
   try {
     const { data } = await patchDecisionsApiV1OnboardingSetupsDraftIdDecisionsPatch({
@@ -363,8 +366,10 @@ async function saveDecisions() {
       throwOnError: true,
     });
     if (data) draft.value = data as SetupRead;
+    return true;
   } catch (error) {
     toast.push({ title: apiError(error), tone: "danger" });
+    return false;
   } finally {
     saving.value = false;
   }
@@ -480,11 +485,7 @@ async function apply() {
   applying.value = true;
   try {
     // Flush the debounced autosave first: a typed answer must reach the server before apply.
-    if (saveTimer) {
-      clearTimeout(saveTimer);
-      saveTimer = null;
-    }
-    await saveDecisions();
+    if (!(await saveDecisions())) return;
     const check = await validateSetupApiV1OnboardingSetupsDraftIdValidatePost({
       path: { draft_id: draft.value.id },
       throwOnError: true,
@@ -608,7 +609,8 @@ function saveSearchEdit() {
   editOpen.value = false;
 }
 
-function saveForLater() {
+async function saveForLater() {
+  if (!(await saveDecisions())) return;
   toast.push({ title: t("setup.savedForLater") });
   void navigateTo("/");
 }

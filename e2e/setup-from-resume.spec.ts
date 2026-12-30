@@ -69,9 +69,9 @@ function makePdf(lines: string[]): Buffer {
   return Buffer.from(pdf, "latin1");
 }
 
-async function startSetup(page: Parameters<typeof open>[0]) {
+async function startSetup(page: Parameters<typeof open>[0], resume = RESUME) {
   await open(page, "/start");
-  await page.getByLabel("Or paste your resume").fill(RESUME);
+  await page.getByLabel("Or paste your resume").fill(resume);
   await page.getByLabel("What do you want next?").fill("Support lead, remote from the Philippines");
   await page.getByRole("button", { name: "Read my resume" }).click();
   await expect(page.getByText("Keep what is right. Change anything below.")).toBeVisible({
@@ -214,6 +214,60 @@ test.describe("Setup from a resume", () => {
 
     await page.getByRole("button", { name: "Not sure yet", exact: true }).click();
     await expect(page.getByRole("textbox", { name: "Sponsorship" })).toHaveValue("Not sure yet");
+  });
+
+  test("pay cleared on the Check step stays cleared after a reload", async ({ page }) => {
+    await signUp(page, undefined, "Cara Lim");
+    await startSetup(
+      page,
+      RESUME.replace("Skills:", "Expected salary: PHP 60,000 per month\n\nSkills:"),
+    );
+    const amount = page.getByRole("textbox", { name: "Amount" });
+    await expect(amount).toHaveValue("60000");
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().includes("/decisions") &&
+        response.request().postDataJSON()?.lowest_pay_set === true &&
+        response.request().postDataJSON()?.lowest_pay === null,
+    );
+    await amount.fill("");
+    await saved;
+
+    await page.reload();
+    await page.waitForSelector("html[data-hydrated]");
+    await expect(page.getByRole("textbox", { name: "Notice period" })).toHaveValue("30 days");
+    await expect(amount).toHaveValue("");
+  });
+
+  test("Save for later keeps an edit made just before it", async ({ page }) => {
+    await signUp(page, undefined, "Cara Lim");
+    await startSetup(page);
+    await page.getByRole("textbox", { name: "Notice period" }).fill("");
+    await page.getByRole("button", { name: "Save for later" }).click();
+    await expect(page).not.toHaveURL(/\/start/);
+
+    await open(page, "/start");
+    await expect(page.getByRole("textbox", { name: "Sponsorship" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Notice period" })).toHaveValue("");
+  });
+
+  test("a choice the server refuses stops the save", async ({ page }) => {
+    await signUp(page, undefined, "Cara Lim");
+    await startSetup(page);
+    let applied = false;
+    page.on("request", (request) => {
+      if (request.url().endsWith("/apply")) applied = true;
+    });
+    await page.getByRole("textbox", { name: "Amount" }).fill("20000000");
+    const refused = page.waitForResponse(
+      (response) => response.url().includes("/decisions") && response.status() === 422,
+    );
+    const apply = page.getByRole("button", { name: "Use these and start searching" });
+    await apply.click();
+    await refused;
+    await expect(apply).toBeEnabled();
+    await expect(page).toHaveURL(/\/start/);
+    expect(applied).toBe(false);
   });
 
   test("editing a search opens the sheet", async ({ page }) => {

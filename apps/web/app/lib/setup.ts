@@ -322,7 +322,18 @@ export function setValue(
 
 /** Forget an answer that can no longer be saved, so an earlier autosave is not applied. */
 export function clearAnswer(decisions: Decisions, item: ReviewItem): Decisions {
-  return decisions.items[item.id]?.edited ? setValue(decisions, item, null, null) : decisions;
+  const decision = decisions.items[item.id];
+  if (!decision?.edited) return decisions;
+  const cleared = { action: decision.action, value: null, edited: true };
+  return { ...decisions, items: { ...decisions.items, [item.id]: cleared } };
+}
+
+/** Pay found on the resume is only a starting point: once the user decided, even on empty, keep it. */
+export function restoredPay(
+  saved: Partial<Decisions>,
+  found: LowestPay | null | undefined,
+): LowestPay | null {
+  return saved.lowest_pay ?? (saved.lowest_pay_set ? null : (found ?? null));
 }
 
 export function salaryText(pay: LowestPay): string {

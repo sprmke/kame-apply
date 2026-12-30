@@ -606,7 +606,7 @@ async def apply_bundle(
         "kept": kept,
         "skipped": skipped,
         "created": sum(len(v) for v in created.values()),
-        "needs_you": sum(1 for item in bundle.items if item.needs_you),
+        "needs_you": needs_you_count(bundle, decisions),
     }
     links = {
         "profile": "/profile",
@@ -615,21 +615,13 @@ async def apply_bundle(
         "studio": "/studio",
         "improve": f"/tracks/{search_ids[0]}/improve" if search_ids else "/tracks",
     }
-    needs_you = 0
-    for item in bundle.items:
-        if not item.needs_you:
-            continue
-        decision = decisions.items.get(item.id)
-        value = _decision_value(item, decision) if decision is not None else item.value
-        if value in (None, "", [], {}):
-            needs_you += 1
     return ApplyOutcome(
         draft_id=draft.id,
         profile_id=profile.id,
         applied_at=now,
         created=created,
         updated=updated,
-        counts={**counts, "needs_you": needs_you},
+        counts=counts,
         links=links,
         before=before,
         written=written,

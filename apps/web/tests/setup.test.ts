@@ -14,6 +14,7 @@ import {
   isSearchKept,
   clearAnswer,
   parseAmount,
+  restoredPay,
   salaryText,
   searchSkillText,
   searchTitleText,
@@ -314,6 +315,18 @@ describe("review helpers", () => {
     const cleared = clearAnswer(saved, auth as never);
     expect(cleared.items[auth.id]).toEqual({ action: "add", value: null, edited: true });
     expect(isCountedAnswer(cleared, auth as never)).toBe(false);
+
+    const skipped = clearAnswer(setKept(saved, auth as never, false), auth as never);
+    expect(skipped.items[auth.id]).toEqual({ action: "skip", value: null, edited: true });
+  });
+
+  it("restores pay found on the resume only until the user decides", () => {
+    const found = { amount: 60000, currency: "PHP", period: "month" } as const;
+    const own = { ...found, amount: 45000 };
+    expect(restoredPay({}, found)).toEqual(found);
+    expect(restoredPay({}, null)).toBeNull();
+    expect(restoredPay({ lowest_pay: own, lowest_pay_set: true }, found)).toEqual(own);
+    expect(restoredPay({ lowest_pay: null, lowest_pay_set: true }, found)).toBeNull();
   });
 
   it("records an edited value", () => {
