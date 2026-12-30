@@ -38,10 +38,12 @@ import {
   answerCountry,
   answerLabelKey,
   criteriaSummary,
+  clearAnswer,
+  countKept,
   decisionFor,
   fieldKey,
   groupItems,
-  isCountedAnswer,
+  isHiddenPay,
   isKept,
   isSearchKept,
   itemValueText,
@@ -164,23 +166,14 @@ const needsYouCount = computed(
     items.value.filter((item) => item.needs_you).length +
     searches.value.filter((row) => row.blocked !== "ok").length,
 );
-const keptCounts = computed(() => {
-  const counts = { profile: 0, answers: 0, searches: 0 };
-  for (const item of items.value) {
-    if (hiddenSalaryTargets.has(item.target)) continue;
-    if (item.group === "profile" && isKept(decisions.value, item)) counts.profile += 1;
-    if (item.group === "answers" && isCountedAnswer(decisions.value, item)) counts.answers += 1;
-  }
-  counts.searches = searches.value.filter((row) => isSearchKept(decisions.value, row)).length;
-  return counts;
-});
-const keptSummary = computed(() => summarySentence(keptCounts.value));
+const keptSummary = computed(() =>
+  summarySentence(countKept(decisions.value, items.value, searches.value)),
+);
 const industryLabel = computed(() => {
   const hint = bundle.value?.industry;
   if (!hint) return "";
   return t(hint.label_key || `industry.${hint.pack_key}.label`);
 });
-const hiddenSalaryTargets = new Set(["profile.salary_prefs", "answers.salary_expectation"]);
 const visibleItems = computed(() => {
   const out: ReviewItem[] = [];
   for (const group of ["profile", "answers"] as const) {
@@ -427,6 +420,7 @@ function commitValue(item: ReviewItem) {
     } else if (itemErrors.value[item.id]) {
       itemErrors.value = omitKey(itemErrors.value, item.id);
     }
+    decisions.value = clearAnswer(decisions.value, item);
     return;
   }
   if (itemErrors.value[item.id]) itemErrors.value = omitKey(itemErrors.value, item.id);
@@ -837,7 +831,7 @@ onBeforeUnmount(() => {
         <div class="flex flex-col divide-y divide-border">
           <div
             v-for="item in visibleItems.filter(
-              (row) => row.group === 'profile' && !hiddenSalaryTargets.has(row.target),
+              (row) => row.group === 'profile' && !isHiddenPay(row),
             )"
             :key="item.id"
             class="flex flex-col gap-2 py-3"
@@ -905,7 +899,7 @@ onBeforeUnmount(() => {
         <div class="flex flex-col divide-y divide-border">
           <div
             v-for="item in visibleItems.filter(
-              (row) => row.group === 'answers' && !hiddenSalaryTargets.has(row.target),
+              (row) => row.group === 'answers' && !isHiddenPay(row),
             )"
             :key="item.id"
             class="flex flex-col gap-2 py-3"
@@ -1151,9 +1145,7 @@ onBeforeUnmount(() => {
     >
       <div class="flex flex-col divide-y divide-border">
         <div
-          v-for="item in items.filter(
-            (row) => row.group === 'profile' && !hiddenSalaryTargets.has(row.target),
-          )"
+          v-for="item in items.filter((row) => row.group === 'profile' && !isHiddenPay(row))"
           :key="item.id"
           class="flex flex-col gap-1 py-3"
         >

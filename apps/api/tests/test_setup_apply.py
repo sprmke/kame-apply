@@ -416,6 +416,78 @@ async def test_lowest_pay_fans_out_to_profile_answer_and_searches(env_apply):
         assert row["structured"]["salary"]["currency"] == "PHP"
 
 
+async def _saved_answers(c, me: Who, profile_id: str) -> dict[str, str]:
+    rows = (await c.get(f"/api/v1/profiles/{profile_id}/answers", headers=me.h(me.personal))).json()
+    return {row["key"]: row["answer"] for row in rows}
+
+
+async def test_empty_lowest_pay_writes_no_salary_answer(env_apply):
+    c, _app = env_apply
+    me = await signup(c)
+    r = await c.post(
+        S, json={"text": RESUME_NO_COUNTRY, "with_ai": False}, headers=me.h(me.personal)
+    )
+    draft = r.json()
+    targets = {item["target"] for item in draft["bundle"]["items"]}
+    assert "answers.salary_expectation" in targets
+    assert draft["bundle"]["lowest_pay"] is None
+
+    applied = await _apply(c, me, draft["id"], "no-pay-key")
+    assert applied.status_code == 200, applied.text
+    answers = await _saved_answers(c, me, applied.json()["profile_id"])
+    assert answers["notice_period"]
+    assert "salary_expectation" not in answers
+
+
+async def test_cleared_lowest_pay_drops_the_stated_salary(env_apply):
+    c, _app = env_apply
+    me = await signup(c)
+    draft = await _draft(c, me)
+    assert draft["bundle"]["lowest_pay"]["amount"] == 60000
+    patched = await c.patch(
+        f"{S}/{draft['id']}/decisions",
+        json={"items": {}, "lowest_pay": None, "lowest_pay_set": True},
+        headers=me.h(me.personal),
+    )
+    assert patched.status_code == 200, patched.text
+
+    applied = await _apply(c, me, draft["id"], "cleared-pay-key")
+    assert applied.status_code == 200, applied.text
+    profile_id = applied.json()["profile_id"]
+    assert "salary_expectation" not in await _saved_answers(c, me, profile_id)
+    profile = (await c.get(f"/api/v1/profiles/{profile_id}", headers=me.h(me.personal))).json()
+    assert not profile["salary_prefs"]
+    assert all(not row["structured"].get("salary") for row in await _track_criteria(draft["id"]))
+
+
+@pytest.mark.parametrize("blank", ["", "   "])
+async def test_blank_answers_are_not_saved_and_stay_in_the_reminder(env_apply, blank):
+    c, _app = env_apply
+    me = await signup(c)
+    draft = await _draft(c, me)
+    items = {item["id"]: item for item in draft["bundle"]["items"]}
+    assert items["answers.relocation"]["needs_you"] is True
+    assert items["answers.notice_period"]["value"]["answer"]
+    blank_value = {"action": "add", "edited": True, "value": {"answer": blank, "approved": True}}
+    patched = await c.patch(
+        f"{S}/{draft['id']}/decisions",
+        json={"items": {"answers.relocation": blank_value, "answers.notice_period": blank_value}},
+        headers=me.h(me.personal),
+    )
+    assert patched.status_code == 200, patched.text
+
+    applied = await _apply(c, me, draft["id"], "blank-key")
+    assert applied.status_code == 200, applied.text
+    result = applied.json()
+    answers = await _saved_answers(c, me, result["profile_id"])
+    assert "relocation" not in answers
+    assert "notice_period" not in answers
+    questions = sum(1 for item in items.values() if item["needs_you"])
+    assert result["counts"]["needs_you"] == questions
+    reminder = (await c.get("/api/v1/needs-you", headers=me.h(me.personal))).json()
+    assert f"{questions} answers only you can give" in str(reminder)
+
+
 async def test_search_override_is_applied_with_guards(env_apply):
     c, _app = env_apply
     me = await signup(c)

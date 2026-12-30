@@ -5,12 +5,14 @@ import {
   answerLabelKey,
   answerSlotKey,
   buildAnswerWrites,
+  countKept,
   decisionFor,
   fieldKey,
   groupItems,
   isCountedAnswer,
   isKept,
   isSearchKept,
+  clearAnswer,
   parseAmount,
   salaryText,
   searchSkillText,
@@ -263,6 +265,55 @@ describe("review helpers", () => {
     expect(
       isCountedAnswer(setKept(untouched as never, prefilled as never, false), prefilled as never),
     ).toBe(false);
+    const cleared = setValue(untouched as never, prefilled as never, {
+      answer: " ",
+      approved: true,
+    });
+    expect(isCountedAnswer(cleared, prefilled as never)).toBe(false);
+  });
+
+  it("counts pay from Lowest pay, never from the rows the Check step hides", () => {
+    const rows = [
+      { ...item, group: "profile" },
+      { ...item, id: "pay", group: "profile", target: "profile.salary_prefs" },
+      {
+        ...item,
+        id: "salary",
+        group: "answers",
+        target: "answers.salary_expectation",
+        value: { answer: "Open to discussion", approved: false },
+      },
+    ];
+    const noPay = { items: {}, searches: {}, lowest_pay: null };
+    expect(countKept(noPay as never, rows as never, [])).toEqual({
+      profile: 1,
+      answers: 0,
+      searches: 0,
+    });
+    const withPay = { ...noPay, lowest_pay: { amount: 45000, currency: "PHP", period: "month" } };
+    expect(countKept(withPay as never, rows as never, [])).toEqual({
+      profile: 2,
+      answers: 1,
+      searches: 0,
+    });
+  });
+
+  it("drops an earlier country answer once its country is gone", () => {
+    const auth = {
+      ...item,
+      id: "answers.work_authorization",
+      group: "answers",
+      target: "answers.work_authorization",
+      value: null,
+      needs_you: true,
+      needs_country: true,
+    };
+    const untouched = { items: {}, seen_pages: [] } as never;
+    expect(clearAnswer(untouched, auth as never)).toBe(untouched);
+    const saved = setValue(untouched, auth as never, { answer: "Yes", approved: true }, "PH");
+    const cleared = clearAnswer(saved, auth as never);
+    expect(cleared.items[auth.id]).toEqual({ action: "add", value: null, edited: true });
+    expect(isCountedAnswer(cleared, auth as never)).toBe(false);
   });
 
   it("records an edited value", () => {

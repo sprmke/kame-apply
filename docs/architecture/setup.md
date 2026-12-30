@@ -126,9 +126,9 @@ Error codes: `setup_open_exists` (409, with the open draft id), `setup_not_found
 1. **Lock** the draft row (`FOR UPDATE`).
 2. **Idempotency**: applied with the same `Idempotency-Key` returns the stored result; a different key is `409 setup_already_applied`; `applying` is `409 setup_apply_in_progress`.
 3. **Stale check** compares the `base` snapshot (profile `updated_at`, active search ids, touched answers) and returns `409 setup_stale` with item ids. Only those rows refresh in the UI.
-4. **Validate** every selected value through its target and the owning service schema. Any error returns `422 setup_invalid_items` with per-item messages; nothing is written.
+4. **Validate** every selected value through its target and the owning service schema. Any error returns `422 setup_invalid_items` with per-item messages; nothing is written. An answer that is empty or only spaces is not an error: it is not saved, and a needs-you one stays in the Needs you count.
 5. **One transaction**, in this order: profile header, profile facts, answers, writing preset, lowest pay, searches and schedules, Studio base resume, account name and timezone. Each call goes through the existing service and writes its own audit row.
-6. **Lowest pay fans out**: one reviewed amount (currency and period included) writes the profile pay floor, the `salary_expectation` answer as approved, and the minimum on every selected search. Leaving it empty writes none of the three.
+6. **Lowest pay fans out**: one reviewed amount (currency and period included) writes the profile pay floor, the `salary_expectation` answer as approved, and the minimum on every selected search. Leaving it empty writes none of the three, also when the bundle holds a pay item (stated, or the "Open to discussion" default): the review does not show those items, so apply never writes them.
 7. **Record** created and updated ids plus before-values and written values in `result`, then set `applied`, `applied_at`, and `apply_key`. Setup adds one `setup.applied` row with counts only.
 8. **After commit**, outside the transaction: refresh the gap plan for each new search. The first discovery run starts in dev and prod when **Find jobs now** is on. A Needs you entry ("N answers only you can give") points to Answers for 30 days.
 

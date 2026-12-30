@@ -268,8 +268,26 @@ export function isCountedAnswer(decisions: Decisions, item: ReviewItem): boolean
   if (!isKept(decisions, item)) return false;
   const decision = decisions.items[item.id];
   if (item.needs_country && !decision?.country) return false;
-  if (!item.needs_you) return true;
-  return Boolean((decision?.value as { answer?: string } | null)?.answer?.trim());
+  const value = decision?.edited ? decision.value : item.value;
+  return Boolean((value as { answer?: string } | null)?.answer?.trim());
+}
+
+/** The Check step shows Lowest pay instead of these rows, and only Lowest pay saves them. */
+export function isHiddenPay(item: ReviewItem): boolean {
+  return ["profile.salary_prefs", "answers.salary_expectation"].includes(item.target);
+}
+
+/** What apply will save, per group. */
+export function countKept(decisions: Decisions, items: ReviewItem[], searches: ReviewSearch[]) {
+  const pay = decisions.lowest_pay ? 1 : 0;
+  const counts = { profile: pay, answers: pay, searches: 0 };
+  for (const item of items) {
+    if (isHiddenPay(item)) continue;
+    if (item.group === "profile" && isKept(decisions, item)) counts.profile += 1;
+    if (item.group === "answers" && isCountedAnswer(decisions, item)) counts.answers += 1;
+  }
+  counts.searches = searches.filter((row) => isSearchKept(decisions, row)).length;
+  return counts;
 }
 
 export function setKept(decisions: Decisions, item: ReviewItem, kept: boolean): Decisions {
@@ -300,6 +318,11 @@ export function setValue(
   const chosen = country === undefined ? previous.country : country;
   if (chosen) next.country = chosen;
   return { ...decisions, items: { ...decisions.items, [item.id]: next } };
+}
+
+/** Forget an answer that can no longer be saved, so an earlier autosave is not applied. */
+export function clearAnswer(decisions: Decisions, item: ReviewItem): Decisions {
+  return decisions.items[item.id]?.edited ? setValue(decisions, item, null, null) : decisions;
 }
 
 export function salaryText(pay: LowestPay): string {

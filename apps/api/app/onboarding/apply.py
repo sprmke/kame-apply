@@ -96,9 +96,11 @@ class ApplyOutcome:
 
 
 def _decision_value(item: s.SetupItem, decision: s.ItemDecision | None) -> Any:
-    if decision is not None and decision.edited:
-        return decision.value
-    return item.value
+    value = decision.value if decision is not None and decision.edited else item.value
+    text = value.get("answer") if isinstance(value, dict) else value
+    if item.target.startswith(ANSWER_PREFIX) and isinstance(text, str) and not text.strip():
+        return None  # an answer left blank is no answer
+    return value
 
 
 def _answer_payload(value: Any) -> Any:
@@ -122,13 +124,12 @@ def resolve(
         if item.blocked not in {"ok"} or action in {"skip", "keep_current"}:
             continue
         value = _decision_value(item, decision)
-        if item.needs_you:
-            if value in (None, "", [], {}):
-                continue
-            value = _answer_payload(value)
         if value in (None, "", [], {}):
-            errors[item.id] = "Add a value or skip this row."
+            if not item.needs_you and not item.target.startswith(ANSWER_PREFIX):
+                errors[item.id] = "Add a value or skip this row."
             continue
+        if item.needs_you:
+            value = _answer_payload(value)
         target = answer_target_with_country(item.target, decision.country if decision else None)
         try:
             validated = validate_target(target, value)
@@ -472,12 +473,12 @@ async def apply_bundle(
         if decisions.lowest_pay_set
         else (bundle.lowest_pay if decisions.lowest_pay is None else decisions.lowest_pay)
     )
-    if lowest is not None:
-        writes = [
-            write
-            for write in writes
-            if write.item.target not in {"profile.salary_prefs", "answers.salary_expectation"}
-        ]
+    # The review never shows these two rows: pay is saved from Lowest pay or not at all.
+    writes = [
+        write
+        for write in writes
+        if write.item.target not in {"profile.salary_prefs", "answers.salary_expectation"}
+    ]
 
     await _write_profile_header(ctx, profile, writes, created, before)
     if "profile" in before:

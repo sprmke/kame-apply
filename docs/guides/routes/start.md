@@ -47,8 +47,9 @@ The page starts a server draft and reviews it. Nothing is saved to the profile, 
 - Apply failure: the whole transaction rolls back and the draft stays ready.
 - Viewer role: the API refuses with 403; the page shows the error.
 - Search edits are re-validated on apply: must-have skills stay a subset of the person's skills, and languages, education, and clearance stay empty.
-- Lowest pay cleared: nothing is written to the profile floor, salary answer, or searches.
-- A work authorization answer without a country: the row stays unsaved and shows **Add a country to save this answer**. The API refuses a country-less value with `422 setup_invalid_value`, so the page never queues one.
+- Lowest pay empty or cleared: nothing is written to the profile floor, salary answer, or searches.
+- An answer that is empty or only spaces is not saved. The **We will add** line counts only what will be saved; a set Lowest pay adds one profile addition and one answer.
+- A work authorization answer without a country: the row stays unsaved and shows **Add a country to save this answer**. The API refuses a country-less value with `422 setup_invalid_value`, so the page never queues one. Removing the country later also drops the answer saved before.
 - The full history editor is not on this screen. Facts are reviewed in summary form, edited in Profile after saving.
 - After apply, the marker line on Profile, Answers, Writing style, What to look for, and Studio says where the content came from and points at that page's AI control. **Got it** hides it for this user.
 
