@@ -124,6 +124,8 @@ let pollTimer: ReturnType<typeof setInterval> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let hydrating = false;
 let lastSave: Promise<boolean> = Promise.resolve(true);
+let edits = 0;
+let savedEdits = 0;
 
 const bundle = computed(() => draft.value?.bundle ?? null);
 const items = computed<ReviewItem[]>(() => (bundle.value?.items ?? []) as ReviewItem[]);
@@ -361,17 +363,21 @@ function saveDecisions(): Promise<boolean> {
   return lastSave;
 }
 
-/** Saves until nothing is waiting. False when the server refused the choices. */
+/** Saves until the server has every edit. False when it does not. */
 async function flushDecisions(): Promise<boolean> {
   let ok = await saveDecisions();
-  while (ok && saveTimer) ok = await saveDecisions();
+  while (ok && savedEdits !== edits) ok = await saveDecisions();
   return ok;
 }
 
 /** False when the server refused the choices; the toast says why. */
 async function sendDecisions(): Promise<boolean> {
+  const sending = edits;
   const current = draft.value;
-  if (!current || current.status !== "ready") return true;
+  if (!current || current.status !== "ready") {
+    savedEdits = sending;
+    return true;
+  }
   saving.value = true;
   try {
     const { data } = await patchDecisionsApiV1OnboardingSetupsDraftIdDecisionsPatch({
@@ -386,6 +392,7 @@ async function sendDecisions(): Promise<boolean> {
       throwOnError: true,
     });
     if (data) draft.value = data as SetupRead;
+    savedEdits = sending;
     return true;
   } catch (error) {
     toast.push({ title: apiError(error), tone: "danger" });
@@ -401,13 +408,15 @@ function commitLowestPay() {
   decisions.value = {
     ...decisions.value,
     lowest_pay:
-      amount && currency.length === 3 ? { amount, currency, period: lowestPeriod.value } : null,
+      amount && !lowestPayError.value && currency.length === 3
+        ? { amount, currency, period: lowestPeriod.value }
+        : null,
     lowest_pay_set: true,
   };
 }
 
 const lowestPayError = computed(() =>
-  (decisions.value.lowest_pay?.amount ?? 0) > MAX_LOWEST_PAY
+  (parseAmount(lowestAmount.value) ?? 0) > MAX_LOWEST_PAY
     ? t("setup.lowestPayTooHigh", { max: MAX_LOWEST_PAY.toLocaleString() })
     : "",
 );
@@ -421,6 +430,7 @@ watch(
   decisions,
   () => {
     if (hydrating) return;
+    edits += 1;
     clearSaveTimer();
     saveTimer = setTimeout(() => void saveDecisions(), 700);
   },
@@ -505,8 +515,15 @@ async function cancel() {
   }
 }
 
+/** Points at an amount that cannot be saved, before anything is sent. */
+function focusLowestPayError(): boolean {
+  if (!lowestPayError.value) return false;
+  document.getElementById("lowest-pay-amount")?.focus();
+  return true;
+}
+
 async function apply() {
-  if (!draft.value) return;
+  if (!draft.value || focusLowestPayError()) return;
   itemErrors.value = {};
   applying.value = true;
   try {
@@ -531,7 +548,7 @@ async function apply() {
       headers: { "Idempotency-Key": key },
       throwOnError: true,
     });
-    clearSaveTimer();
+    draft.value = { ...draft.value, status: "applied" };
     await qc.invalidateQueries();
     const firstSearch = data?.created?.searches?.[0];
     toast.push({ title: t("setup.applied"), tone: "success" });
@@ -637,6 +654,7 @@ function saveSearchEdit() {
 }
 
 async function saveForLater() {
+  if (focusLowestPayError()) return;
   leaving.value = true;
   try {
     if (!(await flushDecisions())) return;
@@ -722,12 +740,24 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   stopPolling();
-  if (saveTimer) void saveDecisions();
+  clearSaveTimer();
+});
+
+onBeforeRouteLeave(async (to) => {
+  if (to.path === "/login") return true;
+  if (step.value !== "review" || (savedEdits === edits && !lowestPayError.value)) return true;
+  leaving.value = true;
+  try {
+    const saved = await flushDecisions();
+    return (saved && !lowestPayError.value) || window.confirm(t("common.unsaved"));
+  } finally {
+    leaving.value = false;
+  }
 });
 </script>
 
 <template>
-  <div class="mx-auto flex w-full flex-col gap-5 pb-24">
+  <div class="mx-auto flex w-full flex-col gap-5 pb-24" :inert="applying || leaving">
     <VerifyEmailBanner />
     <!-- eslint-disable vue/html-self-closing (prettier keeps the slash on void elements) -->
     <PageHeader :title="t('setup.title')" :lede="t('setup.intro')" />
@@ -1003,6 +1033,7 @@ onBeforeUnmount(() => {
         <div class="grid gap-2 sm:grid-cols-[1fr_90px_130px]">
           <FnField
             v-slot="{ id, describedby, invalid }"
+            for="lowest-pay-amount"
             :label="t('setup.lowestPayAmount')"
             :error="lowestPayError"
           >
@@ -1032,7 +1063,7 @@ onBeforeUnmount(() => {
             />
           </FnField>
         </div>
-        <p class="text-sm text-text-secondary">
+        <p v-if="!lowestPayError" class="text-sm text-text-secondary">
           {{
             decisions.lowest_pay
               ? t("setup.lowestPaySummary", { value: salaryText(decisions.lowest_pay) })
