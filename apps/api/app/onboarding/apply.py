@@ -67,6 +67,8 @@ FACT_TARGETS: dict[str, tuple[str, type, type]] = {
 }
 
 ANSWER_PREFIX = "answers."
+# The review never shows these two rows: pay is saved from Lowest pay or not at all.
+HIDDEN_PAY_TARGETS = {"profile.salary_prefs", "answers.salary_expectation"}
 SEARCH_PREFIX = "searches."
 REVERT_WINDOW = timedelta(days=7)
 
@@ -119,6 +121,8 @@ def resolve(
     writes: list[Resolved] = []
     errors: dict[str, str] = {}
     for item in bundle.items:
+        if item.target in HIDDEN_PAY_TARGETS:
+            continue
         decision = decisions.items.get(item.id)
         action = decision.action if decision is not None and decision.action else item.action
         if item.blocked not in {"ok"} or action in {"skip", "keep_current"}:
@@ -473,12 +477,6 @@ async def apply_bundle(
         if decisions.lowest_pay_set
         else (bundle.lowest_pay if decisions.lowest_pay is None else decisions.lowest_pay)
     )
-    # The review never shows these two rows: pay is saved from Lowest pay or not at all.
-    writes = [
-        write
-        for write in writes
-        if write.item.target not in {"profile.salary_prefs", "answers.salary_expectation"}
-    ]
 
     await _write_profile_header(ctx, profile, writes, created, before)
     if "profile" in before:

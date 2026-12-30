@@ -269,7 +269,8 @@ export function isCountedAnswer(decisions: Decisions, item: ReviewItem): boolean
   const decision = decisions.items[item.id];
   if (item.needs_country && !decision?.country) return false;
   const value = decision?.edited ? decision.value : item.value;
-  return Boolean((value as { answer?: string } | null)?.answer?.trim());
+  const answer = typeof value === "string" ? value : (value as { answer?: string } | null)?.answer;
+  return Boolean(answer?.trim());
 }
 
 /** The Check step shows Lowest pay instead of these rows, and only Lowest pay saves them. */
@@ -335,6 +336,9 @@ export function restoredPay(
 ): LowestPay | null {
   return saved.lowest_pay ?? (saved.lowest_pay_set ? null : (found ?? null));
 }
+
+/** The most the API takes for Lowest pay (`SalaryInput.amount`). */
+export const MAX_LOWEST_PAY = 10_000_000;
 
 export function salaryText(pay: LowestPay): string {
   return `${pay.currency} ${pay.amount.toLocaleString()} a ${pay.period}`;

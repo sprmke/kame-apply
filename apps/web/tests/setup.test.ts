@@ -230,6 +230,9 @@ describe("review helpers", () => {
       setValue(untouched as never, question as never, { answer, approved: true });
     expect(isCountedAnswer(answered("Yes"), question as never)).toBe(true);
     expect(isCountedAnswer(answered(""), question as never)).toBe(false);
+    const plain = (answer: string) => setValue(untouched as never, question as never, answer);
+    expect(isCountedAnswer(plain("Yes"), question as never)).toBe(true);
+    expect(isCountedAnswer(plain(" "), question as never)).toBe(false);
     expect(isCountedAnswer(answered("   "), question as never)).toBe(false);
     expect(
       isCountedAnswer(setKept(answered("Yes"), question as never, false), question as never),

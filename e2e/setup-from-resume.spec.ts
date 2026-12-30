@@ -268,6 +268,84 @@ test.describe("Setup from a resume", () => {
     await expect(apply).toBeEnabled();
     await expect(page).toHaveURL(/\/start/);
     expect(applied).toBe(false);
+
+    const amount = page.getByRole("textbox", { name: "Amount" });
+    await expect(amount).toHaveAccessibleDescription(/up to 10,000,000/);
+    await amount.fill("45000");
+    await expect(amount).not.toHaveAttribute("aria-invalid");
+  });
+
+  test("a slow autosave cannot overwrite a newer edit", async ({ page }) => {
+    await signUp(page, undefined, "Cara Lim");
+    await startSetup(page);
+    const notice = page.getByRole("textbox", { name: "Notice period" });
+    const later = page.getByRole("button", { name: "Save for later" });
+
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const sent: string[] = [];
+    await page.route("**/decisions", async (route) => {
+      const body = route.request().postDataJSON();
+      const answer = body.items["answers.notice_period"]?.value?.answer ?? "";
+      sent.push(answer);
+      if (answer === "older") await held;
+      await route.continue();
+    });
+    const olderSaved = page.waitForResponse(
+      (response) =>
+        response.url().includes("/decisions") &&
+        response.request().postData()?.includes("older") === true,
+    );
+    await notice.fill("older");
+    await notice.blur();
+    await expect.poll(() => sent.includes("older")).toBe(true);
+    await notice.fill("newer");
+    await later.click();
+    await page.waitForTimeout(1500);
+    const whileHeld = {
+      sentNewer: sent.includes("newer"),
+      onStart: page.url().endsWith("/start"),
+    };
+    release();
+    await olderSaved;
+    expect(whileHeld).toEqual({ sentNewer: false, onStart: true });
+
+    await expect(page).not.toHaveURL(/\/start/);
+    await open(page, "/start");
+    await expect(notice).toHaveValue("newer");
+  });
+
+  test("both save buttons wait while the last edits are saved", async ({ page }) => {
+    await signUp(page, undefined, "Cara Lim");
+    await startSetup(page);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/decisions", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.getByRole("button", { name: "Save for later" }).click();
+    await expect(page.getByRole("button", { name: "Save for later" })).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Use these and start searching" }),
+    ).toBeDisabled();
+    release();
+    await expect(page).not.toHaveURL(/\/start/);
+  });
+
+  test("leaving through the menu keeps the last edit", async ({ page }) => {
+    await signUp(page, undefined, "Cara Lim");
+    await startSetup(page);
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" &&
+        response.request().postData()?.includes("45 days") === true,
+    );
+    await page.getByRole("textbox", { name: "Notice period" }).fill("45 days");
+    await page.getByRole("link", { name: "Jobs", exact: true }).first().click();
+    await saved;
+    await open(page, "/start");
+    await expect(page.getByRole("textbox", { name: "Notice period" })).toHaveValue("45 days");
   });
 
   test("editing a search opens the sheet", async ({ page }) => {

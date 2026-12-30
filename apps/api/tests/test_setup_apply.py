@@ -11,6 +11,8 @@ from sqlalchemy import text
 from app.core.config import Settings
 from app.core.mail import Outbox
 from app.main import create_app
+from app.onboarding.apply import resolve
+from app.onboarding.schemas import SetupBundle, SetupDecisions
 from tests.conftest import TEST_DB_URL
 from tests.test_workspaces import Who, signup
 
@@ -486,6 +488,44 @@ async def test_blank_answers_are_not_saved_and_stay_in_the_reminder(env_apply, b
     assert result["counts"]["needs_you"] == questions
     reminder = (await c.get("/api/v1/needs-you", headers=me.h(me.personal))).json()
     assert f"{questions} answers only you can give" in str(reminder)
+
+
+async def test_applied_event_counts_the_questions_left_open(env_apply):
+    c, _app = env_apply
+    me = await signup(c)
+    draft = await _draft(c, me)
+    questions = sum(1 for item in draft["bundle"]["items"] if item["needs_you"])
+    answer = {"action": "add", "edited": True, "value": {"answer": "No", "approved": True}}
+    patched = await c.patch(
+        f"{S}/{draft['id']}/decisions",
+        json={"items": {"answers.relocation": answer}},
+        headers=me.h(me.personal),
+    )
+    assert patched.status_code == 200, patched.text
+    applied = await _apply(c, me, draft["id"], "audit-key")
+    assert applied.status_code == 200, applied.text
+
+    events = (
+        await c.get("/api/v1/activity?action=setup.applied", headers=me.h(me.personal))
+    ).json()
+    rows = events["items"] if isinstance(events, dict) else events
+    assert rows[0]["after"]["counts"]["needs_you"] == questions - 1
+
+
+async def test_hidden_pay_rows_never_block_the_save(env_apply):
+    c, _app = env_apply
+    me = await signup(c)
+    bundle = SetupBundle.model_validate((await _draft(c, me))["bundle"])
+    bad = {"action": "add", "edited": True, "value": 5}
+    decisions = SetupDecisions.model_validate(
+        {"items": {"answers.salary_expectation": bad, "profile.salary_prefs": bad}}
+    )
+    writes, errors = resolve(bundle, decisions)
+    assert errors == {}
+    assert not {write.item.target for write in writes} & {
+        "answers.salary_expectation",
+        "profile.salary_prefs",
+    }
 
 
 async def test_search_override_is_applied_with_guards(env_apply):

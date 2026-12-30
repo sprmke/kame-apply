@@ -47,6 +47,7 @@ import {
   isKept,
   isSearchKept,
   itemValueText,
+  MAX_LOWEST_PAY,
   normalizeCountryCode,
   parseAmount,
   restoredPay,
@@ -118,9 +119,11 @@ const applying = ref(false);
 const itemErrors = ref<Record<string, string>>({});
 const showAll = ref(false);
 const saving = ref(false);
+const leaving = ref(false);
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let hydrating = false;
+let lastSave: Promise<boolean> = Promise.resolve(true);
 
 const bundle = computed(() => draft.value?.bundle ?? null);
 const items = computed<ReviewItem[]>(() => (bundle.value?.items ?? []) as ReviewItem[]);
@@ -346,10 +349,27 @@ async function start() {
   }
 }
 
-/** False when the server refused the choices; the toast says why. */
-async function saveDecisions(): Promise<boolean> {
+function clearSaveTimer() {
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = null;
+}
+
+/** One save at a time, each sending the choices as they are then, so an older save never lands last. */
+function saveDecisions(): Promise<boolean> {
+  clearSaveTimer();
+  lastSave = lastSave.then(sendDecisions);
+  return lastSave;
+}
+
+/** Saves until nothing is waiting. False when the server refused the choices. */
+async function flushDecisions(): Promise<boolean> {
+  let ok = await saveDecisions();
+  while (ok && saveTimer) ok = await saveDecisions();
+  return ok;
+}
+
+/** False when the server refused the choices; the toast says why. */
+async function sendDecisions(): Promise<boolean> {
   const current = draft.value;
   if (!current || current.status !== "ready") return true;
   saving.value = true;
@@ -386,6 +406,12 @@ function commitLowestPay() {
   };
 }
 
+const lowestPayError = computed(() =>
+  (decisions.value.lowest_pay?.amount ?? 0) > MAX_LOWEST_PAY
+    ? t("setup.lowestPayTooHigh", { max: MAX_LOWEST_PAY.toLocaleString() })
+    : "",
+);
+
 watch([lowestAmount, lowestCurrency, lowestPeriod], () => {
   if (hydrating) return;
   commitLowestPay();
@@ -395,7 +421,7 @@ watch(
   decisions,
   () => {
     if (hydrating) return;
-    if (saveTimer) clearTimeout(saveTimer);
+    clearSaveTimer();
     saveTimer = setTimeout(() => void saveDecisions(), 700);
   },
   { deep: true },
@@ -485,7 +511,7 @@ async function apply() {
   applying.value = true;
   try {
     // Flush the debounced autosave first: a typed answer must reach the server before apply.
-    if (!(await saveDecisions())) return;
+    if (!(await flushDecisions())) return;
     const check = await validateSetupApiV1OnboardingSetupsDraftIdValidatePost({
       path: { draft_id: draft.value.id },
       throwOnError: true,
@@ -505,6 +531,7 @@ async function apply() {
       headers: { "Idempotency-Key": key },
       throwOnError: true,
     });
+    clearSaveTimer();
     await qc.invalidateQueries();
     const firstSearch = data?.created?.searches?.[0];
     toast.push({ title: t("setup.applied"), tone: "success" });
@@ -610,9 +637,14 @@ function saveSearchEdit() {
 }
 
 async function saveForLater() {
-  if (!(await saveDecisions())) return;
-  toast.push({ title: t("setup.savedForLater") });
-  void navigateTo("/");
+  leaving.value = true;
+  try {
+    if (!(await flushDecisions())) return;
+    toast.push({ title: t("setup.savedForLater") });
+    await navigateTo("/");
+  } finally {
+    leaving.value = false;
+  }
 }
 
 function sourceLabel(source: string) {
@@ -690,7 +722,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   stopPolling();
-  if (saveTimer) clearTimeout(saveTimer);
+  if (saveTimer) void saveDecisions();
 });
 </script>
 
@@ -969,9 +1001,15 @@ onBeforeUnmount(() => {
 
       <FnSectionCard :title="t('setup.lowestPayTitle')" :intro="t('setup.lowestPayIntro')">
         <div class="grid gap-2 sm:grid-cols-[1fr_90px_130px]">
-          <FnField v-slot="{ id }" :label="t('setup.lowestPayAmount')">
+          <FnField
+            v-slot="{ id, describedby, invalid }"
+            :label="t('setup.lowestPayAmount')"
+            :error="lowestPayError"
+          >
             <FnInput
               :id="id"
+              :describedby="describedby"
+              :invalid="invalid"
               v-model="lowestAmount"
               inputmode="numeric"
               :placeholder="t('setup.lowestPayPlaceholder')"
@@ -1117,10 +1155,20 @@ onBeforeUnmount(() => {
           }}
           <span v-if="saving" class="text-text-muted">{{ t("setup.savingChoices") }}</span>
         </p>
-        <FnButton tone="quiet" @click="saveForLater">{{ t("setup.saveForLater") }}</FnButton>
-        <FnButton tone="primary" :loading="applying" @click="apply">{{
-          t("setup.applyAndSearch")
-        }}</FnButton>
+        <FnButton
+          tone="quiet"
+          :loading="leaving"
+          :disabled="applying || leaving"
+          @click="saveForLater"
+          >{{ t("setup.saveForLater") }}</FnButton
+        >
+        <FnButton
+          tone="primary"
+          :loading="applying"
+          :disabled="applying || leaving"
+          @click="apply"
+          >{{ t("setup.applyAndSearch") }}</FnButton
+        >
       </div>
     </template>
 

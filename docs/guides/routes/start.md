@@ -48,7 +48,8 @@ The page starts a server draft and reviews it. Nothing is saved to the profile, 
 - Viewer role: the API refuses with 403; the page shows the error.
 - Search edits are re-validated on apply: must-have skills stay a subset of the person's skills, and languages, education, and clearance stay empty.
 - Lowest pay empty or cleared: nothing is written to the profile floor, salary answer, or searches. A cleared amount stays cleared after a reload, also when the resume states one.
-- If the server refuses the latest choices, **Use these** and **Save for later** stop and a message says so.
+- If the server refuses the latest choices, **Use these** and **Save for later** stop and a message says so. A Lowest pay above the accepted range is marked on the **Amount** field.
+- Saves run one at a time, so an older save never replaces a newer edit. Both buttons stay off until the last edits are saved, and leaving through the menu saves them too.
 - An answer that is empty or only spaces is not saved. The **We will add** line counts only what will be saved; a set Lowest pay adds one profile addition and one answer.
 - A work authorization answer without a country: the row stays unsaved and shows **Add a country to save this answer**. The API refuses a country-less value with `422 setup_invalid_value`, so the page never queues one. Removing the country later also drops the answer saved before.
 - The full history editor is not on this screen. Facts are reviewed in summary form, edited in Profile after saving.
