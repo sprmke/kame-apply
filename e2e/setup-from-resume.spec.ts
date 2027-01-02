@@ -107,6 +107,21 @@ test.describe("Setup from a resume", () => {
     await expect(sponsorshipRow.getByRole("textbox")).toHaveValue("No");
   });
 
+  test("tablet widths keep the save buttons above the tab bar", async ({ page }) => {
+    await signUp(page, undefined, "Cara Lim");
+    await startSetup(page);
+    const tabBar = page.getByRole("navigation", { name: "Main" });
+    for (const width of [768, 820, 1023]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const tabs = (await tabBar.boundingBox())!;
+      for (const name of ["Save for later", "Use these and start searching"]) {
+        const button = (await page.getByRole("button", { name }).boundingBox())!;
+        expect(button.y + button.height, `${name} at ${width}px`).toBeLessThanOrEqual(tabs.y);
+      }
+    }
+  });
+
   test("undo setup keeps the pages but removes what setup added", async ({ page }) => {
     await signUp(page, undefined, "Cara Lim");
     await startSetup(page);

@@ -1167,7 +1167,7 @@ const jobMoreActions = computed((): MenuItem[] => {
 
     <div
       v-if="mobileDetail && selected"
-      class="fixed inset-x-0 bottom-16 z-20 flex gap-2 md:bottom-0 border-t border-border bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(16,24,40,0.35)] lg:hidden"
+      class="fixed inset-x-0 bottom-16 z-20 flex gap-2 border-t border-border bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-20px_rgba(16,24,40,0.35)] lg:hidden"
     >
       <FnButton size="sm" tone="quiet" class="shrink-0" @click="triage('shortlist')">{{
         t("jobs.shortlist")

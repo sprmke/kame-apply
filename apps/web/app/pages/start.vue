@@ -1110,7 +1110,7 @@ onBeforeUnmount(() => {
       </FnSectionCard>
 
       <div
-        class="sticky bottom-20 z-20 -mx-1 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-float)] md:bottom-0"
+        class="sticky bottom-20 z-20 -mx-1 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-float)] lg:bottom-0"
       >
         <p class="min-w-0 flex-1 text-sm text-text-secondary">
           {{
