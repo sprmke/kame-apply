@@ -67,6 +67,8 @@ FACT_TARGETS: dict[str, tuple[str, type, type]] = {
 }
 
 ANSWER_PREFIX = "answers."
+# The review never shows these two rows: pay is saved from Lowest pay or not at all.
+HIDDEN_PAY_TARGETS = {"profile.salary_prefs", "answers.salary_expectation"}
 SEARCH_PREFIX = "searches."
 REVERT_WINDOW = timedelta(days=7)
 
@@ -96,9 +98,11 @@ class ApplyOutcome:
 
 
 def _decision_value(item: s.SetupItem, decision: s.ItemDecision | None) -> Any:
-    if decision is not None and decision.edited:
-        return decision.value
-    return item.value
+    value = decision.value if decision is not None and decision.edited else item.value
+    text = value.get("answer") if isinstance(value, dict) else value
+    if item.target.startswith(ANSWER_PREFIX) and isinstance(text, str) and not text.strip():
+        return None  # an answer left blank is no answer
+    return value
 
 
 def _answer_payload(value: Any) -> Any:
@@ -117,18 +121,19 @@ def resolve(
     writes: list[Resolved] = []
     errors: dict[str, str] = {}
     for item in bundle.items:
+        if item.target in HIDDEN_PAY_TARGETS:
+            continue
         decision = decisions.items.get(item.id)
         action = decision.action if decision is not None and decision.action else item.action
         if item.blocked not in {"ok"} or action in {"skip", "keep_current"}:
             continue
         value = _decision_value(item, decision)
-        if item.needs_you:
-            if value in (None, "", [], {}):
-                continue
-            value = _answer_payload(value)
         if value in (None, "", [], {}):
-            errors[item.id] = "Add a value or skip this row."
+            if not item.needs_you and not item.target.startswith(ANSWER_PREFIX):
+                errors[item.id] = "Add a value or skip this row."
             continue
+        if item.needs_you:
+            value = _answer_payload(value)
         target = answer_target_with_country(item.target, decision.country if decision else None)
         try:
             validated = validate_target(target, value)
@@ -472,12 +477,6 @@ async def apply_bundle(
         if decisions.lowest_pay_set
         else (bundle.lowest_pay if decisions.lowest_pay is None else decisions.lowest_pay)
     )
-    if lowest is not None:
-        writes = [
-            write
-            for write in writes
-            if write.item.target not in {"profile.salary_prefs", "answers.salary_expectation"}
-        ]
 
     await _write_profile_header(ctx, profile, writes, created, before)
     if "profile" in before:
@@ -605,7 +604,7 @@ async def apply_bundle(
         "kept": kept,
         "skipped": skipped,
         "created": sum(len(v) for v in created.values()),
-        "needs_you": sum(1 for item in bundle.items if item.needs_you),
+        "needs_you": needs_you_count(bundle, decisions),
     }
     links = {
         "profile": "/profile",
@@ -614,21 +613,13 @@ async def apply_bundle(
         "studio": "/studio",
         "improve": f"/tracks/{search_ids[0]}/improve" if search_ids else "/tracks",
     }
-    needs_you = 0
-    for item in bundle.items:
-        if not item.needs_you:
-            continue
-        decision = decisions.items.get(item.id)
-        value = _decision_value(item, decision) if decision is not None else item.value
-        if value in (None, "", [], {}):
-            needs_you += 1
     return ApplyOutcome(
         draft_id=draft.id,
         profile_id=profile.id,
         applied_at=now,
         created=created,
         updated=updated,
-        counts={**counts, "needs_you": needs_you},
+        counts=counts,
         links=links,
         before=before,
         written=written,

@@ -5,12 +5,16 @@ import {
   answerLabelKey,
   answerSlotKey,
   buildAnswerWrites,
+  countKept,
   decisionFor,
   fieldKey,
   groupItems,
+  isCountedAnswer,
   isKept,
   isSearchKept,
+  clearAnswer,
   parseAmount,
+  restoredPay,
   salaryText,
   searchSkillText,
   searchTitleText,
@@ -207,6 +211,125 @@ describe("review helpers", () => {
   it("never keeps a blocked row", () => {
     const decisions = { items: {}, seen_pages: [] };
     expect(isKept(decisions, { ...item, blocked: "duplicate" } as never)).toBe(false);
+  });
+
+  it("counts a question only the user can answer once it has an answer", () => {
+    const question = {
+      ...item,
+      id: "answers.relocation",
+      group: "answers",
+      target: "answers.relocation",
+      value: null,
+      needs_you: true,
+    };
+    const untouched = { items: {}, seen_pages: [] };
+    expect(isKept(untouched as never, question as never)).toBe(true);
+    expect(isCountedAnswer(untouched as never, question as never)).toBe(false);
+
+    const answered = (answer: string) =>
+      setValue(untouched as never, question as never, { answer, approved: true });
+    expect(isCountedAnswer(answered("Yes"), question as never)).toBe(true);
+    expect(isCountedAnswer(answered(""), question as never)).toBe(false);
+    const plain = (answer: string) => setValue(untouched as never, question as never, answer);
+    expect(isCountedAnswer(plain("Yes"), question as never)).toBe(true);
+    expect(isCountedAnswer(plain(" "), question as never)).toBe(false);
+    expect(isCountedAnswer(answered("   "), question as never)).toBe(false);
+    expect(
+      isCountedAnswer(setKept(answered("Yes"), question as never, false), question as never),
+    ).toBe(false);
+  });
+
+  it("counts a country-scoped answer only once it has a country", () => {
+    const auth = {
+      ...item,
+      id: "answers.work_authorization",
+      group: "answers",
+      target: "answers.work_authorization",
+      value: null,
+      needs_you: true,
+      needs_country: true,
+    };
+    const value = { answer: "Yes", approved: true };
+    const without = setValue({ items: {}, seen_pages: [] } as never, auth as never, value);
+    expect(isCountedAnswer(without, auth as never)).toBe(false);
+    const withCountry = setValue(without, auth as never, value, "PH");
+    expect(isCountedAnswer(withCountry, auth as never)).toBe(true);
+  });
+
+  it("counts a prefilled answer while it is kept", () => {
+    const prefilled = {
+      ...item,
+      id: "answers.eeo_race",
+      group: "answers",
+      target: "answers.eeo_race",
+      value: { answer: "Decline to self-identify", approved: true },
+    };
+    const untouched = { items: {}, seen_pages: [] };
+    expect(isCountedAnswer(untouched as never, prefilled as never)).toBe(true);
+    expect(
+      isCountedAnswer(setKept(untouched as never, prefilled as never, false), prefilled as never),
+    ).toBe(false);
+    const cleared = setValue(untouched as never, prefilled as never, {
+      answer: " ",
+      approved: true,
+    });
+    expect(isCountedAnswer(cleared, prefilled as never)).toBe(false);
+  });
+
+  it("counts pay from Lowest pay, never from the rows the Check step hides", () => {
+    const rows = [
+      { ...item, group: "profile" },
+      { ...item, id: "pay", group: "profile", target: "profile.salary_prefs" },
+      {
+        ...item,
+        id: "salary",
+        group: "answers",
+        target: "answers.salary_expectation",
+        value: { answer: "Open to discussion", approved: false },
+      },
+    ];
+    const noPay = { items: {}, searches: {}, lowest_pay: null };
+    expect(countKept(noPay as never, rows as never, [])).toEqual({
+      profile: 1,
+      answers: 0,
+      searches: 0,
+    });
+    const withPay = { ...noPay, lowest_pay: { amount: 45000, currency: "PHP", period: "month" } };
+    expect(countKept(withPay as never, rows as never, [])).toEqual({
+      profile: 2,
+      answers: 1,
+      searches: 0,
+    });
+  });
+
+  it("drops an earlier country answer once its country is gone", () => {
+    const auth = {
+      ...item,
+      id: "answers.work_authorization",
+      group: "answers",
+      target: "answers.work_authorization",
+      value: null,
+      needs_you: true,
+      needs_country: true,
+    };
+    const untouched = { items: {}, seen_pages: [] } as never;
+    expect(clearAnswer(untouched, auth as never)).toBe(untouched);
+    const saved = setValue(untouched, auth as never, { answer: "Yes", approved: true }, "PH");
+    const cleared = clearAnswer(saved, auth as never);
+    expect(cleared.items[auth.id]).toEqual({ action: "add", value: null, edited: true });
+    expect(isCountedAnswer(cleared, auth as never)).toBe(false);
+
+    const skipped = clearAnswer(setKept(saved, auth as never, false), auth as never);
+    expect(skipped.items[auth.id]).toEqual({ action: "skip", value: null, edited: true });
+  });
+
+  it("restores pay found on the resume only until the user decides", () => {
+    const found = { amount: 60000, currency: "PHP", period: "month" } as const;
+    const own = { ...found, amount: 45000 };
+    expect(restoredPay({}, found)).toEqual(found);
+    expect(restoredPay({}, null)).toBeNull();
+    expect(restoredPay({ lowest_pay: own, lowest_pay_set: true }, found)).toEqual(own);
+    expect(restoredPay({ lowest_pay: null, lowest_pay_set: true }, found)).toBeNull();
   });
 
   it("records an edited value", () => {

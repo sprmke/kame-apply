@@ -137,7 +137,7 @@ After apply, the **Strengthen your profile** drawer already lists the top three 
 | --- | --- | --- | --- | --- |
 | `linkedin_url`, `github_url`, `portfolio_url` | Resume links | Same matching as `bank_draft._links` | resume | on, approved when kept |
 | `notice_period` | Explicit statement ("Available immediately", "30 days notice") | §5.6. Otherwise empty | resume / needs you | needs you |
-| `salary_expectation` | Explicit statement, or the review screen's **Lowest pay** | Otherwise "Open to discussion" as a recommended default, unapproved | resume / you_said / default | on |
+| `salary_expectation` | Explicit statement, or the review screen's **Lowest pay** | Saved only when **Lowest pay** is set. Otherwise the bundle holds an unapproved "Open to discussion" default that is never shown or saved | resume / you_said / default | on |
 | `relocation` | Explicit statement or the role sentence ("open to moving to Dubai") | Otherwise empty | resume / you_said | needs you |
 | `remote_preference` | Role sentence or the work modes picked on the review screen | | you_said | on |
 | `work_authorization` (per country) | Explicit statement ("US citizen", "Permanent resident, AU", "Needs sponsorship") with its evidence span | Otherwise one empty slot for the resume's country, marked needs you. Never from nationality, birthplace, or where the person studied | resume / needs you | needs you |

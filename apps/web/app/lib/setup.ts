@@ -263,6 +263,34 @@ export function isKept(decisions: Decisions, item: ReviewItem): boolean {
   return !["skip", "keep_current"].includes(action);
 }
 
+/** A kept row can still be a question with no answer, or lack the country it is stored under. */
+export function isCountedAnswer(decisions: Decisions, item: ReviewItem): boolean {
+  if (!isKept(decisions, item)) return false;
+  const decision = decisions.items[item.id];
+  if (item.needs_country && !decision?.country) return false;
+  const value = decision?.edited ? decision.value : item.value;
+  const answer = typeof value === "string" ? value : (value as { answer?: string } | null)?.answer;
+  return Boolean(answer?.trim());
+}
+
+/** The Check step shows Lowest pay instead of these rows, and only Lowest pay saves them. */
+export function isHiddenPay(item: ReviewItem): boolean {
+  return ["profile.salary_prefs", "answers.salary_expectation"].includes(item.target);
+}
+
+/** What apply will save, per group. */
+export function countKept(decisions: Decisions, items: ReviewItem[], searches: ReviewSearch[]) {
+  const pay = decisions.lowest_pay ? 1 : 0;
+  const counts = { profile: pay, answers: pay, searches: 0 };
+  for (const item of items) {
+    if (isHiddenPay(item)) continue;
+    if (item.group === "profile" && isKept(decisions, item)) counts.profile += 1;
+    if (item.group === "answers" && isCountedAnswer(decisions, item)) counts.answers += 1;
+  }
+  counts.searches = searches.filter((row) => isSearchKept(decisions, row)).length;
+  return counts;
+}
+
 export function setKept(decisions: Decisions, item: ReviewItem, kept: boolean): Decisions {
   return {
     ...decisions,
@@ -292,6 +320,25 @@ export function setValue(
   if (chosen) next.country = chosen;
   return { ...decisions, items: { ...decisions.items, [item.id]: next } };
 }
+
+/** Forget an answer that can no longer be saved, so an earlier autosave is not applied. */
+export function clearAnswer(decisions: Decisions, item: ReviewItem): Decisions {
+  const decision = decisions.items[item.id];
+  if (!decision?.edited) return decisions;
+  const cleared = { action: decision.action, value: null, edited: true };
+  return { ...decisions, items: { ...decisions.items, [item.id]: cleared } };
+}
+
+/** Pay found on the resume is only a starting point: once the user decided, even on empty, keep it. */
+export function restoredPay(
+  saved: Partial<Decisions>,
+  found: LowestPay | null | undefined,
+): LowestPay | null {
+  return saved.lowest_pay ?? (saved.lowest_pay_set ? null : (found ?? null));
+}
+
+/** The most the API takes for Lowest pay (`SalaryInput.amount`). */
+export const MAX_LOWEST_PAY = 10_000_000;
 
 export function salaryText(pay: LowestPay): string {
   return `${pay.currency} ${pay.amount.toLocaleString()} a ${pay.period}`;

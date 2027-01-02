@@ -645,16 +645,8 @@ async def apply_setup(
         draft.status = "applying"
         await session.flush()
         outcome = await apply_module.apply_bundle(worker, draft, bundle, decisions)
-        needs_you = 0
-        for item in bundle.items:
-            if not item.needs_you:
-                continue
-            decision = decisions.items.get(item.id)
-            value = decision.value if decision is not None and decision.edited else item.value
-            if value in (None, "", [], {}):
-                needs_you += 1
         result = {
-            "needs_you": needs_you,
+            "needs_you": apply_module.needs_you_count(bundle, decisions),
             "created": {key: [str(i) for i in ids] for key, ids in outcome.created.items()},
             "updated": {key: [str(i) for i in ids] for key, ids in outcome.updated.items()},
             "counts": outcome.counts,
